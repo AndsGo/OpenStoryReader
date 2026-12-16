@@ -4,16 +4,18 @@ from threading import Lock
 
 import pymupdf as fitz
 
+from .vocabulary import page_words
+
 _render_lock = Lock()
 
 
-def render_book_page(book, pdf, page, part=None):
+def render_book_page(book, pdf, page, part=None, lookup=False):
     with _render_lock:
-        return render_page(pdf, pdf.stat().st_mtime_ns, bool(book.get("migration")), page_layout(book, page), page, part)
+        return render_page(pdf, pdf.stat().st_mtime_ns, bool(book.get("migration")), page_layout(book, page), page, part, lookup)
 
 
 @lru_cache(maxsize=96)
-def render_page(pdf, modified, detect_rotation, layout, page, part=None):
+def render_page(pdf, modified, detect_rotation, layout, page, part=None, lookup=False):
     with fitz.open(pdf) as doc:
         sheet = doc[page - 1]
         rect = sheet.rect
@@ -43,6 +45,8 @@ def render_page(pdf, modified, detect_rotation, layout, page, part=None):
         scale = min(3, 1500 / max(clip.width, clip.height))
         matrix = fitz.Matrix(scale, scale)
         if not rotations or not any(rotations):
+            if lookup:
+                return page_words(sheet, clip, lookup == 'scan')
             return sheet.get_pixmap(matrix=matrix, clip=clip, alpha=False).tobytes('jpeg')
         with fitz.open() as display:
             upright = display.new_page(width=rect.width, height=rect.height)
@@ -50,6 +54,8 @@ def render_page(pdf, modified, detect_rotation, layout, page, part=None):
                       fitz.Rect(0, middle, rect.width, rect.height))
             for half, rotation in zip(halves, rotations):
                 upright.show_pdf_page(half, doc, page - 1, clip=half, rotate=rotation)
+            if lookup:
+                return page_words(upright, clip, lookup == 'scan')
             return upright.get_pixmap(matrix=matrix, clip=clip, alpha=False).tobytes('jpeg')
 
 

@@ -36,6 +36,7 @@ packaging/StartReader.cmd
 packaging/assets.sha256
 packaging/build.ps1
 packaging/check_release.py
+packaging/dictionary.py
 packaging/guest.cmd
 packaging/image_inventory.py
 packaging/licenses/expat.txt
@@ -70,6 +71,7 @@ src/openstoryreader/__init__.py
 src/openstoryreader/__main__.py
 src/openstoryreader/access.py
 src/openstoryreader/book_packages.py
+src/openstoryreader/english.tsv
 src/openstoryreader/environment.py
 src/openstoryreader/examples/books/DEMO-0001/book.json
 src/openstoryreader/examples/books/DEMO-0001/book.pdf
@@ -96,6 +98,7 @@ src/openstoryreader/static/plan.js
 src/openstoryreader/static/reader.js
 src/openstoryreader/static/start.js
 src/openstoryreader/static/studio.js
+src/openstoryreader/static/words.js
 src/openstoryreader/studio.py
 src/openstoryreader/tools/__init__.py
 src/openstoryreader/tools/batch_import.py
@@ -103,6 +106,8 @@ src/openstoryreader/tools/import_book.py
 src/openstoryreader/tools/narration.py
 src/openstoryreader/tools/narration_text.py
 src/openstoryreader/tools/page_audio.py
+src/openstoryreader/vocabulary.py
+src/openstoryreader/voice.py
 start.cmd
 tests/access_helpers.py
 tests/check_library.py
@@ -118,3 +123,4 @@ tests/test_reader.py
 tests/test_studio.py
 tests/test_sync.py
 tests/test_wizard.py
+tests/test_words.py

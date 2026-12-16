@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.1.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.2.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,14 @@ Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Tr
 | --- | --- |
 | ![Recent books with saved positions](docs/media/shelf.png) | ![The green light page and audio controls](docs/media/reading.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+
+### Tap a word and review it later
+
+In the Python or Docker reader, open **The Night Train** and tap **train**. The story pauses while a local English voice reads the word. The card shows Chinese meanings. Use **点读查词** to pick a word from the page or type one. For image-only pages, choose **识别扫描页** with English OCR installed.
+
+Choose **＋ 加入生词本**, return to the shelf and open **生词本 → 开始复习**. Try to recall the meaning before revealing it. Mark the card **再练一次** to keep it for the next round or **已掌握** to set it aside. Each reader has a separate list that syncs through the family server and travels with database backups.
+
+The [offline dictionary](NOTICE.md#offline-english-dictionary--离线英汉词典) includes common ECDICT entries and inflections. Meanings and synthetic US English pronunciation are independent of sentence context. Unlisted words can still be spoken and saved. The static Pages demo remains a reading preview.
 
 ### Make a narrated book
 

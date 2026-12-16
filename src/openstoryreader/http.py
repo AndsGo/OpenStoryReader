@@ -27,6 +27,8 @@ from .access import access
 from .parent import parent
 from .environment import initialize
 from .reading_pages import render_book_page
+from .vocabulary import meaning
+from .voice import pronounce
 from .book_packages import PACKAGE_ID, discover_packages
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -157,10 +159,10 @@ class Reader(BaseHTTPRequestHandler):
                 role = self.rights()['role']
                 if self.server.portal and role != 'parent':
                     return self.send_error(403)
-                if role == 'blocked' or (role != 'parent' and data.get('action') not in ('read', 'load')):
+                if role == 'blocked' or (role != 'parent' and data.get('action') not in ('read', 'load', 'word')):
                     return self.send_error(403)
                 limited = role not in ('parent', 'all')
-                if limited and data.get('action') == 'read' and data.get('id') != role:
+                if limited and data.get('action') in ('read', 'word') and data.get('id') != role:
                     return self.send_error(403)
                 if data.get('role') != role:
                     data.pop('revision', None)
@@ -250,15 +252,24 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_bytes(file.read_bytes(), mime)
         if path == '/icon.svg':
             return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml')
-        if path in ('/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
+        if path in ('/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
             return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
         if self.server.portal:
             return self.send_error(403)
+        lookup = re.fullmatch(r"/meaning/([a-z']{1,48})", path)
+        speech = re.fullmatch(r"/pronounce/([a-z']{1,48})", path)
+        if speech:
+            try:
+                return self.send_bytes(pronounce(speech[1]), 'audio/wav')
+            except (ImportError, OSError, ValueError):
+                return self.send_error(503)
+        if lookup:
+            return self.reply(meaning(lookup[1]))
         if path == '/catalog':
             with self.server.lock:
                 public = list(catalog(self.server.books))
             return self.send_bytes(json.dumps(public, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
-        match = re.fullmatch(rf'/book/({PACKAGE_ID})/(audio|reading-pages|page/(\d+)(?:/([01]))?)', path)
+        match = re.fullmatch(rf'/book/({PACKAGE_ID})/(audio|reading-pages|(?:(?:words|scan)/)?page/(\d+)(?:/([01]))?)', path)
         book = self.server.books.get(match[1]) if match else None
         if not book:
             return self.send_error(404)
@@ -270,6 +281,8 @@ class Reader(BaseHTTPRequestHandler):
                 if not 1 <= page <= book['pdfPages']:
                     return self.send_error(404)
                 part = int(match[4]) if match[4] is not None else None
+                if match[2].startswith(('words/', 'scan/')):
+                    return self.reply(render_book_page(book, media(book, 'pdf'), page, part, lookup=match[2].split("/")[0]))
                 return self.send_bytes(render_book_page(book, media(book, 'pdf'), page, part), 'image/jpeg')
             return self.serve_audio(media(book, 'audio'))
         except FileNotFoundError:

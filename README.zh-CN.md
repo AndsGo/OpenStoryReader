@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.1.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.2.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,14 @@ python -m openstoryreader --root src/openstoryreader/examples
 | --- | --- |
 | ![最近阅读中的三本样书和各自进度](docs/media/shelf.png) | ![火车绘本第 2 页及朗读控制区](docs/media/reading.png) |
 | 每个孩子都有独立档案，分别保存收藏和阅读进度。 | 上下拼版和左右拼版都可以拆开读，还能单页重复和调整语速。 |
+
+### 点读查词与生词本
+
+在 Python 或 Docker 阅读器中，打开 **The Night Train**，轻点第一页的 **train**。整书朗读会暂停，单词卡会自动读出英文，显示「火车；训练」。关闭卡片后可点「继续听读」。小屏幕上也可以点「点读查词」从本页选词或手动输入。纯图片页可点「识别扫描页」，需先配置英文 OCR。
+
+点 **＋ 加入生词本**，返回书架，选择 **生词本 → 开始复习**。先听发音，回想词义，再点「查看释义」。选「再练一次」保留到下一轮，选「已掌握」暂时移出待复习队列。每位读者的生词和掌握状态单独保存，随家庭服务同步、备份和恢复。
+
+[离线词典](NOTICE.md#offline-english-dictionary--离线英汉词典)包含 ECDICT 常用词和词形。中文释义及美式合成发音不结合句子语境，未收录的词仍可发音和收藏。GitHub Pages 在线试读暂不含生词本。
 
 ### 家长如何制作有声绘本
 

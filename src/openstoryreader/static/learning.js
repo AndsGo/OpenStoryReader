@@ -1,5 +1,5 @@
 const learning = (() => {
-  const make = name => ({name, speed:1, books:{}, days:[], listened:0});
+  const make = name => ({name, speed:1, vocabulary:{}, books:{}, days:[], listened:0});
   let key, data, child, record, loop, timer, lastPosition, lastTick, view='all';
 
   const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
@@ -349,5 +349,10 @@ const learning = (() => {
     if (!reader || result.epoch!==data.epoch) throw Error('档案已变更，请刷新。');
     return {...reader,epoch:result.epoch};
   }
-  return {init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
+  function mark(word,status) {
+    if (status==='remove') delete child.vocabulary[word];
+    else child.vocabulary[word]=Number(status==='known');
+    send({action:'word',id:child.id,word,status});
+  }
+  return {mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
 })();

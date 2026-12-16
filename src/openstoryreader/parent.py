@@ -8,9 +8,9 @@ import re
 import sqlite3
 from uuid import uuid4
 
-from .learning import clean_entry, days, nickname, number, require, speed
+from .learning import check_word, clean_entry, days, nickname, number, require, speed
 
-TABLES = ('libraries', 'profiles', 'progress', 'imports', 'clients', 'daily', 'goals')
+TABLES = ('libraries', 'profiles', 'progress', 'imports', 'clients', 'daily', 'goals', 'vocabulary')
 
 
 def schema(db):
@@ -22,8 +22,9 @@ def validate(source, db):
     source.execute('PRAGMA query_only=ON')
     expected = schema(db)
     actual = schema(source)
-    legacy = {k: v for k, v in expected.items() if k not in ('daily', 'goals')}
-    require(actual in (expected, legacy))
+    previous = {k: v for k, v in expected.items() if k != 'vocabulary'}
+    legacy = {k: v for k, v in previous.items() if k not in ('daily', 'goals')}
+    require(actual in (expected, previous, legacy))
     require(source.execute('PRAGMA quick_check').fetchone() == ('ok',))
     require(not source.execute('PRAGMA foreign_key_check').fetchone())
     libraries = dict(source.execute('SELECT * FROM libraries'))
@@ -43,6 +44,10 @@ def validate(source, db):
         clean_entry(book, json.loads(entry))
     for scope, client, seq, result in source.execute('SELECT * FROM clients'):
         require(scope in scopes and type(seq) is int and isinstance(json.loads(result), dict))
+    if 'vocabulary' in actual:
+        for pid, word, known in source.execute('SELECT * FROM vocabulary'):
+            check_word(word)
+            require(pid and known in (0, 1))
     if 'daily' in actual:
         for pid, day, book, routes, seconds in source.execute('SELECT * FROM daily'):
             date.fromisoformat(day)

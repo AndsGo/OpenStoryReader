@@ -1,5 +1,4 @@
 """Original Paper Harbour edition. Generate into a NEW review directory only."""
-import ctypes as c
 import hashlib
 import json
 from pathlib import Path
@@ -105,30 +104,8 @@ def scene(page, number, step, x, y, w, h, text):
 
 
 def synth():
-    import espeakng_loader
-    lib = espeakng_loader.load_library()
-    lib.espeak_Info.restype = c.c_char_p
-    if lib.espeak_Info(None) != b'1.52.0':
-        raise ValueError('Expected eSpeak NG 1.52.0')
-    rate = lib.espeak_Initialize(2,0,espeakng_loader.get_data_path().encode(),0)
-    if rate != 22050 or lib.espeak_SetVoiceByName(b'en-us'):
-        raise ValueError('Cannot initialize en-us')
-    chunks = []
-
-    @c.CFUNCTYPE(c.c_int,c.c_void_p,c.c_int,c.c_void_p)
-    def capture(samples,count,events):
-        if samples:
-            chunks.append(c.string_at(samples,2*count))
-        return 0
-
-    def say(text):
-        lib.espeak_SetSynthCallback(capture)
-        chunks.clear()
-        raw = text.encode()
-        if lib.espeak_Synth(raw,len(raw)+1,0,1,0,4097,None,None):
-            raise ValueError('Synthesis failed')
-        return b''.join(chunks)
-    return say
+    from openstoryreader.voice import synth as initialize
+    return initialize()
 
 
 def write(path, data):

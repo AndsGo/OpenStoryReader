@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Thread
 from urllib.request import Request, urlopen
 
+from openstoryreader.vocabulary import meaning
 from openstoryreader.http import create_server, Reader
 
 
@@ -22,6 +23,7 @@ def check(root, expected):
         assert len(items) == expected, len(items)
         timed = 0
         sampled = set()
+        text_pages = hits = words = 0
         for item in items:
             key = item['id']
             folder = root / 'books' / key
@@ -38,8 +40,15 @@ def check(root, expected):
             if level not in sampled:
                 for r, _ in (pages[0], pages[len(pages)//2], pages[-1]):
                     assert get(route + r).startswith(b'\xff\xd8'), key
+                    boxes = json.loads(get(route + 'words/' + r))
+                    text_pages += bool(boxes)
+                    for word, x, y, w, h in boxes:
+                        assert 0 <= x < x+w <= 1.00001 and 0 <= y < y+h <= 1.00001
+                        words += 1
+                        hits += bool(meaning(word.lower()))
                 sampled.add(level)
         server.shutdown()
+        print(text_pages, 'text pages,', hits, 'glosses for', words, 'word occurrences')
         print(len(items), 'books,', timed, 'cues,', len(sampled), 'shelves sampled')
 
 

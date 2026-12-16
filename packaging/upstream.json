@@ -96,5 +96,19 @@
     "Python-3.13.18.tar.xz",
     "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz",
     "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68"
+  ],
+  [
+    "espeakng-loader",
+    "0.2.4",
+    "espeakng-loader-0.2.4.tar.gz",
+    "https://codeload.github.com/thewh1teagle/espeakng-loader/tar.gz/0ddc87adf77e5850d7eeb542ac8a87d421b64daa",
+    "c52fde6a08f790dc9f150b68205a35d3ce0aa95dbd5fa8be7b22989b26d1ba09"
+  ],
+  [
+    "espeak-ng",
+    "1.52.0",
+    "espeak-ng-1.52.0.tar.gz",
+    "https://codeload.github.com/espeak-ng/espeak-ng/tar.gz/4870adfa25b1a32b4361592f1be8a40337c58d6c",
+    "cd83f84c4e495f281ac14e919aecf2834306ec1ea1b498de8ef6000f3a0f90de"
   ]
 ]

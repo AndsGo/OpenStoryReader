@@ -125,6 +125,19 @@ button,select,input[type=search]{min-height:44px}
 #studio #reviewNote{margin-bottom:10px}
 #studio #continuous{width:auto}
 #studio .inline{display:flex;align-items:center;gap:5px}
+#paper{position:relative;max-width:100%;touch-action:pan-y pinch-zoom}
+#page{display:block}
+#hotspots{position:absolute;inset:0;pointer-events:none}
+#hotspots button{position:absolute;pointer-events:auto;background:transparent;color:inherit;border:0;border-radius:3px;min-width:0;min-height:0;padding:0;touch-action:pan-y pinch-zoom}
+#hotspots button:is(:hover,:focus-visible){background:#f7bc3d4d;outline:2px solid #d49819}
+#wordHint{text-align:center;font-size:14px;margin-top:10px}
+#words .controls{justify-content:space-between;gap:8px;margin:8px 0;flex-wrap:wrap}
+#words h2{font-size:30px;overflow-wrap:anywhere;max-width:100%}
+#wordList{display:flex;flex-wrap:wrap;gap:8px;max-height:55dvh;overflow:auto;padding:4px}
+#wordList p,#wordList .primary{width:100%}
+#wordList button{overflow-wrap:anywhere;max-width:100%}
+#gloss,#reveal{background:#eef4e8;color:#173d31;padding:18px;border-radius:12px;font-size:18px;margin:16px 0;width:100%}
+#voiceError{color:#963910}
 </style>
 </head>
 <body>
@@ -139,7 +152,7 @@ button,select,input[type=search]{min-height:44px}
 <section id="library">
 <div id="learnerBar">
 <label for="profile">读者</label><select id="profile"></select>
-<button id="profiles" hidden>管理档案</button><button id="statsButton">阅读统计</button><button id="openPlan" hidden>家长管理</button>
+<button id="profiles" hidden>管理档案</button><button id="notebook" hidden>生词本</button><button id="statsButton">阅读统计</button><button id="openPlan" hidden>家长管理</button>
 </div>
 <div class="controls"><span class="muted" id="syncState" role="status">正在连接…</span>
 <button id="exportOld" hidden>导出本机旧记录</button><button id="syncNow">同步记录</button><button id="migrate" hidden>迁移本机旧记录</button></div>
@@ -153,20 +166,33 @@ button,select,input[type=search]{min-height:44px}
 </div></section>
 <section id="reader" hidden>
 <div class="toolbar"><button id="back">返回书架</button><h2 id="title"></h2><button id="favorite" aria-pressed="false">☆ 收藏</button><button id="edit">编辑书目</button><button id="align" class="primary">智能对齐</button></div>
-<div class="sheet"><img id="page" alt=""></div>
+<div class="sheet"><div id="paper"><img id="page" alt=""><div id="hotspots"></div></div></div>
 <div class="controls">
 <button id="prev">上一页</button><span id="counter"></span><button id="next">下一页</button>
 <label id="autoLabel" hidden><input type="checkbox" id="auto" checked> 自动翻页</label>
 </div>
 <div class="controls playback"><button class="primary" id="listen">开始听读</button><audio controls id="audio"></audio></div>
-<div id="practice"><button id="restart">从头读</button>
+<div id="practice"><button id="pageWords">点读查词</button><button id="restart">从头读</button>
 <label id="rateLabel">语速 <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select> ×</label>
 <button id="repeat" aria-pressed="false">单页循环</button></div>
+<p id="wordHint" class="muted" role="status"></p>
 <p id="status" class="muted" role="status"></p>
 </section>
 <p id="error" role="alert"></p>
-<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.1.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
+<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.2.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
 </main>
+<dialog id="words" aria-labelledby="wordsHeading">
+<div class="controls"><strong id="wordsHeading"></strong><button id="closeWords">关闭</button></div>
+<div id="wordList"></div>
+<div id="card" hidden>
+<div class="controls"><h2 id="term" lang="en"></h2><button id="say">听发音</button></div>
+<p id="voiceError" role="alert"></p>
+<p id="gloss" aria-live="polite"></p>
+<button id="reveal" class="primary">查看释义</button>
+<div class="controls" id="grade"><button id="practiceAgain">再练一次</button><button id="known" class="primary">已掌握</button></div>
+<div class="controls"><button id="saveWord"></button><button id="returnWords">返回列表</button></div>
+</div>
+</dialog>
 <dialog id="profileDialog">
 <form id="profileForm"><h2>读者档案</h2>
 <p>选用昵称即可。档案与学习记录由家庭共享。所有已连接的家庭成员都可查看和管理档案。删除将影响全部设备。</p>
@@ -316,6 +342,7 @@ button,select,input[type=search]{min-height:44px}
 <script src="/plan.js"></script>
 <script src="/learning.js"></script>
 <script src="/studio.js"></script>
+<script src="/words.js"></script>
 <script src="/start.js"></script>
 </body>
 </html>

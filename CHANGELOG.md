@@ -1,3 +1,9 @@
+# 1.2.0 · 2026-12-16
+
+Tap English words for offline pronunciation and Chinese glosses. Save per-reader cards, review with hidden meanings and sync mastery through the family database. Existing media and timing files stay unchanged.
+
+点读英文单词、查看中文释义，按读者收藏并复习。支持扫描页按需识别。升级前请备份学习数据库，重新安装依赖或重建 Docker 镜像。
+
 # 1.1.0 · 2026-12-16
 
 Create a narrated book directly from import. Check local tools, optionally install a verified English Whisper model and listen through pending pages before publishing.

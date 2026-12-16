@@ -8,6 +8,8 @@
 
 **v1.1.0** · Guided audiobook creation / 有声绘本制作向导。导入时检测环境，支持英文模型安装、逐页试听、校时和发布。
 
+**v1.2.0** · Tap-to-hear vocabulary / 点读查词与生词本。支持本地发音、离线中文释义、按读者收藏与复习，词表和许可见 [NOTICE.md](NOTICE.md)。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。
@@ -15,7 +17,6 @@ These are discussion topics without delivery dates. 以下是讨论方向，尚�
 | Version | Proposed focus | 方向与验证目标 |
 | --- | --- | --- |
 | Future | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
-| 1.2 | Word lookup and vocabulary | 探索点读、翻译和生词本，说明词典来源 |
 | 1.3 | Read-aloud practice | 研究跟读和反馈，先明确录音授权、存储与删除 |
 | 1.4 | Optional story discussion | 探索伴读问答，先评估儿童隐私和内容安全 |
 

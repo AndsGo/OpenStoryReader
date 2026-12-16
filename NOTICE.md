@@ -1,6 +1,6 @@
-# OpenStoryReader 1.1.0 · 资源、许可与对应源码 / Notices and source
+# OpenStoryReader 1.2.0 · 资源、许可与对应源码 / Notices and source
 
-## v1.1.0 source and Docker recipes / 源码和构建配方
+## v1.2.0 source and Docker recipes / 源码和构建配方
 
 The source ZIP includes project files, Paper Harbour samples, presentation assets and license notices. Installers fetch dependencies separately. No executable, wheel, third-party source archive or container image accompanies this edition. Instructions below for binary distribution apply only to future binary releases.
 
@@ -25,14 +25,48 @@ The project records identify Pip Sets Sail, The Night Train and Lantern Steps as
 - CPython 3.13.7 for Windows uses the PSF license and historical terms. Preserve Python.txt, the separate Microsoft CRT conditions and native library notices. SQLite is public domain. OpenSSL 3.0.16 uses Apache-2.0, libffi 3.4.4 uses MIT, Tcl/Tk 8.6.15 use their permissive terms and zlib 1.3.1 uses the zlib license.
 - PyInstaller 6.22.3 uses GPL-2.0-or-later with its bootloader exception. Its runtime hooks use Apache-2.0. Community hooks 2026.11 use GPL-2.0-or-later for ordinary hooks and Apache-2.0 for runtime hooks.
 - Build tools include altgraph 0.17.5, pefile 2024.8.26 and setuptools 84.2.1 under MIT, packaging 26.4 under Apache-2.0 OR BSD-2-Clause and pywin32-ctypes 0.2.3 under BSD-3-Clause. Versions and full notices are in the Windows licenses folder.
-- Docker uses a digest-pinned Python slim image with CPython 3.13.18. Its source hash matches PYTHON_SHA256 in the image. Preserve system package notices. The companion covers the listed application dependencies, not every base image component. Review the exact image separately before distributing an image. External FFmpeg, OCR, eSpeak NG, Whisper models and optional development tools are not shipped.
+- Docker uses a digest-pinned Python slim image with CPython 3.13.18. Its source hash matches PYTHON_SHA256 in the image. Preserve system package notices. The companion covers the listed application dependencies, not every base image component. Review the exact image separately before distributing an image. External FFmpeg, OCR, Whisper models and optional development tools are not shipped.
 
 This is an inventory, not legal clearance. Review the signed artifact, native binary provenance, source availability and applicable rights before publication.
 
 ## Pages build tool
 
-The demo generator uses espeakng-loader 0.2.4 and eSpeak NG 1.52.0 for synthetic English narration. These tools are development dependencies and are absent from the deployed site. See [sample provenance](docs/rights.md) and the [eSpeak NG license](https://github.com/espeak-ng/espeak-ng#license).
+The demo generator uses espeakng-loader 0.2.4 and eSpeak NG 1.52.0 for synthetic English narration. The Python app and Docker build now install this speech engine for offline pronunciation. It is absent from the static Pages site. See [loader source](https://github.com/thewh1teagle/espeakng-loader/tree/0ddc87adf77e5850d7eeb542ac8a87d421b64daa), [engine source](https://github.com/espeak-ng/espeak-ng/tree/4870adfa25b1a32b4361592f1be8a40337c58d6c) and the hashes in packaging/upstream.json. See [sample provenance](docs/rights.md) and the [eSpeak NG license](https://github.com/espeak-ng/espeak-ng#license).
 
 ## Optional English models
 
 Base.en and Tiny.en are separate downloads from [whisper.cpp GGML files](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1). The pinned sizes and SHA-256 values are in src/openstoryreader/model_download.py. No weights are bundled. See the [Whisper project](https://github.com/openai/whisper) for model provenance and terms.
+
+## Offline English dictionary / 离线英汉词典
+
+The English word list, inflections and abridged Chinese glosses in english.tsv
+derive from [ECDICT](https://github.com/skywind3000/ECDICT/tree/39cfb9672c0906b63569e0453c2e6abfb9ab182a)
+under the MIT license below. To reproduce, download ecdict.csv from this revision
+(SHA-256 d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc)
+and run `python packaging/dictionary.py ecdict.csv`. The converter selects tagged
+or common entries, shortens senses and links inflected forms to headwords.
+Sample reading hints are maintained separately in vocabulary.py.
+
+词表、词形与精简中文释义来自上述版本的 ECDICT。释义供参考，未按语境自动消歧。
+
+MIT License
+
+Copyright (c) 2025 Linwei
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

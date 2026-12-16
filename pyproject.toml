@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openstoryreader"
-version = "1.1.0"
+version = "1.2.0"
 description = "Local PDF bookshelf with synchronized narration"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-only"
-dependencies = ["PyMuPDF>=1.27.2.3,<2", "Werkzeug>=3.1.9,<4", "psutil>=7.2.2,<8"]
+dependencies = ["espeakng-loader==0.2.4", "PyMuPDF>=1.27.2.3,<2", "Werkzeug>=3.1.9,<4", "psutil>=7.2.2,<8"]
 
 [project.optional-dependencies]
 pack = ["pyinstaller>=6.22.3,<7"]
-dev = ["playwright>=1.45,<2", "espeakng-loader==0.2.4"]
+dev = ["playwright>=1.45,<2"]
 align = ["numpy", "scipy"]
 ocr = [
   "winrt-Windows.Globalization; sys_platform == 'win32'",
@@ -30,4 +30,4 @@ openstoryreader = "openstoryreader.http:main"
 include-package-data = false
 
 [tool.setuptools.package-data]
-openstoryreader = ["static/icon.svg", "static/*.html", "static/*.js", "examples/books/DEMO-0001/book.json", "examples/books/DEMO-0001/book.pdf", "examples/books/DEMO-0001/narration.mp3", "examples/books/DEMO-0001/page-cues.json", "examples/books/DEMO-0002/book.json", "examples/books/DEMO-0002/book.pdf", "examples/books/DEMO-0002/narration.mp3", "examples/books/DEMO-0002/page-cues.json", "examples/books/DEMO-0003/book.json", "examples/books/DEMO-0003/book.pdf", "release/LICENSE", "release/NOTICE.md", "release/SECURITY.md", "release/PRIVACY.md", "release/source.zip"]
+openstoryreader = ["english.tsv", "static/icon.svg", "static/*.html", "static/*.js", "examples/books/DEMO-0001/book.json", "examples/books/DEMO-0001/book.pdf", "examples/books/DEMO-0001/narration.mp3", "examples/books/DEMO-0001/page-cues.json", "examples/books/DEMO-0002/book.json", "examples/books/DEMO-0002/book.pdf", "examples/books/DEMO-0002/narration.mp3", "examples/books/DEMO-0002/page-cues.json", "examples/books/DEMO-0003/book.json", "examples/books/DEMO-0003/book.pdf", "release/LICENSE", "release/NOTICE.md", "release/SECURITY.md", "release/PRIVACY.md", "release/source.zip"]

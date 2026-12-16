@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS profiles(
 CREATE TABLE IF NOT EXISTS progress(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, book TEXT, entry TEXT,
  PRIMARY KEY(profile,book));
+CREATE TABLE IF NOT EXISTS vocabulary(
+ profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, word TEXT, known INTEGER NOT NULL,
+ PRIMARY KEY(profile,word));
 CREATE TABLE IF NOT EXISTS imports(scope TEXT, digest TEXT, PRIMARY KEY(scope,digest));
 CREATE TABLE IF NOT EXISTS clients(scope TEXT, client TEXT, seq INTEGER, result TEXT, PRIMARY KEY(scope,client));
 CREATE TABLE IF NOT EXISTS goals(
@@ -67,6 +70,10 @@ def clean_entry(key, entry):
                 favorite=entry.get('favorite') is True)
 
 
+def check_word(word):
+    require(isinstance(word, str) and len(word) <= 48 and re.fullmatch("[a-z]+(?:'[a-z]+)?", word))
+
+
 def snapshot(db, scope):
     children = []
     for pid, name, rate, duration, dates in db.execute(
@@ -80,7 +87,8 @@ def snapshot(db, scope):
             totals = daily.setdefault(day, dict(pages=0, seconds=0))
             totals['pages'] += len(json.loads(routes))
             totals['seconds'] += seconds
-        children.append(dict(id=pid, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
+        vocabulary = dict(db.execute('SELECT word,known FROM vocabulary WHERE profile=? ORDER BY rowid DESC', (pid,)))
+        children.append(dict(id=pid, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
     return children
 
 
@@ -126,6 +134,15 @@ def change(db, scope, request):
         if db.execute('SELECT COUNT(*) FROM profiles WHERE scope=?', (scope,)).fetchone()[0] <= 1:
             raise ValueError('至少保留一个读者。')
         db.execute('DELETE FROM profiles WHERE id=?', (pid,))
+    elif action == 'word':
+        word, status = request['word'], request['status']
+        check_word(word)
+        require(status in ('remove', 'new', 'known'))
+        if status == 'remove':
+            db.execute('DELETE FROM vocabulary WHERE profile=? AND word=?', (pid, word))
+        else:
+            db.execute('INSERT INTO vocabulary VALUES (?,?,?) ON CONFLICT(profile,word) DO UPDATE SET known=excluded.known',
+                       (pid, word, int(status == 'known')))
     elif action == 'read':
         key = request['book']
         entry = clean_entry(key, request['entry'])

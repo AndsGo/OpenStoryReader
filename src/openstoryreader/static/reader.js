@@ -33,6 +33,7 @@ function showPage(n) {
   $('counter').textContent = n + ' / ' + readingPages.length;
   $('prev').disabled = n === 1;
   $('next').disabled = n === readingPages.length;
+  vocabulary.page();
   learning.visit();
 }
 function sync() {
@@ -99,10 +100,10 @@ async function openBook(item, reset=false) {
 $('search').oninput = shelf;
 $('level').onchange = () => { $('search').value = ''; shelf(); };
 let touchStart;
-$('page').addEventListener('touchstart', e => {
+$('paper').addEventListener('touchstart', e => {
   touchStart = e.touches.length === 1 ? e.touches[0] : null;
 }, {passive:true});
-$('page').addEventListener('touchend', e => {
+$('paper').addEventListener('touchend', e => {
   if (!touchStart || e.touches.length || window.visualViewport?.scale > 1) return;
   const dx = e.changedTouches[0].clientX - touchStart.clientX;
   const dy = e.changedTouches[0].clientY - touchStart.clientY;
@@ -126,6 +127,7 @@ $('listen').onclick = async () => {
   } catch { $('status').textContent = '音频播放失败，请重试。'; }
 };
 $('back').onclick = () => {
+  vocabulary.clear();
   learning.leave();
   book = null;
   audio.pause();
@@ -355,6 +357,7 @@ async function init() {
     $('portalHelp').textContent='选择读者管理档案与每日目标。打开「家长管理」可备份或恢复全部学习记录。';
     return;
   }
+  $('notebook').hidden=false;
   if (!state.parent) {
     $('openPlan').textContent='学习计划';
     $('goalSettings').hidden=$('backupSettings').hidden=true;

@@ -72,6 +72,7 @@ class Access(unittest.TestCase):
                     headers:{...permissions.headers(),'X-Reader':'learning','Content-Type':'application/json'},
                     body:JSON.stringify({scope:state.scope,action,id})}).then(r=>r.status)""", [action,pid])
             self.assertEqual(attempt(phone,'read',ids[0]),403)
+            self.assertEqual(attempt(phone,'word',ids[0]),403)
             self.assertEqual(attempt(phone,'remove',ids[1]),403)
             phone.click('.book')
             phone.click('#back')
