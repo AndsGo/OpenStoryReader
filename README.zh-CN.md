@@ -1,7 +1,8 @@
 <p align="center"><img src="docs/media/logo.png" width="104" alt="OpenStoryReader"></p>
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.0.1 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.0.2 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -11,6 +12,8 @@
 ![Local-first](https://img.shields.io/badge/local--first-24624c)
 
 导入绘本和朗读，手动标记每页的开口，或用本机 Whisper 生成候选时间。复核发布后，孩子可以在电脑、手机或平板上一页一页跟着听。书库和阅读记录保存在家里，无需云端账号。
+
+在线试读含 11 页英文合成朗读，支持自动翻页、调速和单页循环，不保存进度。下方动图展示本地版，保留未朗读页供手动翻页练习。
 
 ![从最近阅读选择夜班火车，自动翻两页后手动查看结尾](docs/media/demo.gif)
 

@@ -89,3 +89,12 @@ The build signs the final executable before compression with SHA-256 file and ti
 - [ ] 完成签核和文件修改后从最终提交重新构建。将项目源码和对应依赖源码与二进制一同提供，保留许可文件，仅发布 Docker 构建配方。运行 packaging/public-check.ps1，并对签名包在干净 Windows 上复验，重新核对 SHA256SUMS。
 
 Windows 真实对齐基准用 Base.en，Tiny.en 用于模型切换测试。末句测试需保留 0.12 秒容差。模型改变时单列结果，不沿用其他模型的验收结论。
+
+## v1.0.2 · GitHub Pages
+
+[在线体验](https://andsgo.github.io/OpenStoryReader/) 由 gh-pages 分支根目录提供。主分支仅保存构建源文件。不要直接部署仓库或个人书库。
+
+1. 安装 Python 3.11+、FFmpeg（含 libmp3lame）和浏览器。运行 python packaging/prepare.py --public-source、python -m pip install ".[dev]" 和 python -m playwright install chromium。
+2. 在仓库根目录运行 python packaging/pages.py build/site，目标必须不存在。脚本读取三本原创书和页面顺序，通过 espeakng-loader 0.2.4 生成专用音轨。常规阅读不需要安装此开发依赖。
+3. 检查输出只有 index.html、icon.svg、.nojekyll、11 个 JPEG 和 3 个 MP3。将这 17 个文件同步到独立的 gh-pages 检出目录，检查变更后提交。保留原部署历史。
+4. 确认 Pages 部署成功，设置 OSR_DEMO_URL 为上述 HTTPS 网址并运行 python -m unittest discover -s tests -p test_pages.py -v。未设置此变量时测试使用新生成的本地副本。检查双语 README、仓库 Website 和源码链接。

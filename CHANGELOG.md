@@ -1,3 +1,9 @@
+# 1.0.2 · 2026-12-16
+
+[Live demo / 在线体验](https://andsgo.github.io/OpenStoryReader/) · Read all 11 pages of three original stories with synchronized English narration. No account, installation or saved progress. Local examples remain unchanged.
+
+电脑、手机和平板打开链接即可阅读。点击播放后跟随合成朗读翻页，支持手动翻页、语速调节和单页循环。在线版为《夜班火车》补读结尾，为 Lantern Steps 补读四页。
+
 # 1.0.1 · 2026-12-16
 
 Start with all books, search across levels and play directly on laptop screens. Fixed a shelf error during first PIN setup. See the [Python and Docker guide](README.md).

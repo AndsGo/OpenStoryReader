@@ -6,7 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-import espeakng_loader
 import pymupdf as pdf
 
 BOOKS = [
@@ -106,6 +105,7 @@ def scene(page, number, step, x, y, w, h, text):
 
 
 def synth():
+    import espeakng_loader
     lib = espeakng_loader.load_library()
     lib.espeak_Info.restype = c.c_char_p
     if lib.espeak_Info(None) != b'1.52.0':

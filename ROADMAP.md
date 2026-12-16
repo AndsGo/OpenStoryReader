@@ -4,7 +4,7 @@
 
 **v1.0.1** · First use / 首次体验。完善安装引导和部署对照，优化 PIN 设置、全部绘本、跨级搜索及播放按钮布局。
 
-**v1.0.2** · Planned online demo / 计划用三本原创样书提供免安装在线试读。Windows 免安装包与签名仍暂缓。
+**v1.0.2** · [Live demo / 在线体验](https://andsgo.github.io/OpenStoryReader/) · 三本样书共 11 页，含英文合成朗读、自动翻页、语速和循环控制。Windows 免安装包与签名仍暂缓。
 
 ## Proposed directions · 后续提案
 

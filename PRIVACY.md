@@ -7,3 +7,9 @@ OpenStoryReader 1.0.0 stores profiles, nicknames, reading dates, playback estima
 Only use a trusted private network. Plain HTTP is unencrypted. Family members can see every permitted profile. New browsers may select all readers until approval is enabled. After granting access, review existing devices separately. Protect the host account and data volume. Neither database nor downloaded snapshots are encrypted by the app.
 
 删除档案会删除对应进度、目标和每日记录，不会清除已下载的备份、浏览器旧记录和恢复前快照。清除站点数据会移除本机记录与设备标识。确认同步后再清理。整库备份可包含多个书库的家庭记录，恢复会替换现有数据。请在本机妥善保管，不要上传到问题跟踪系统。
+
+## GitHub Pages demo / 在线试读
+
+The public demo serves three fixed stories on GitHub Pages. It has no upload form, analytics script, account or progress database. Your browser requests public assets from GitHub. The hosting provider may process network information under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+在线试读只展示三本固定样书。无需登录，不连接本地书库，不记录个人阅读进度。浏览器会向 GitHub 请求页面、图片和音频。私人绘本请在本地版本中打开。

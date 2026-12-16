@@ -4,7 +4,7 @@
 
 Read local PDF picture books with optional MP3 narration and synchronized page turns. The Chinese-language web interface supports search, single pages, horizontal and vertical spreads, explicit reading order and manual pages. No account or hosted service is required.
 
-## 1.0.1 source installation
+## 1.0.2 source installation
 
 Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. The 0.9 schema and volume layout are unchanged. For rollback stop all services and restore the matching application and data together.
 

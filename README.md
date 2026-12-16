@@ -1,7 +1,8 @@
 <p align="center"><img src="docs/media/logo.png" width="104" alt="OpenStoryReader"></p>
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.0.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.0.2 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -11,6 +12,8 @@
 ![Local-first](https://img.shields.io/badge/local--first-24624c)
 
 Mark where each page starts or use local Whisper to suggest timings. Review and publish them so children can listen and follow along on a computer, tablet or phone. Books and family records stay on your devices. The interface is in Chinese. No cloud account required.
+
+The live demo narrates all 11 pages with synthetic English speech, automatic turns, speed controls and repeat. It saves no progress. The local examples below keep silent pages for manual practice.
 
 ![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo.gif)
 

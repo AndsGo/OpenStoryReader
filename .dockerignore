@@ -53,6 +53,8 @@
 !packaging/native.py
 !packaging/offline.html
 !packaging/offline.py
+!packaging/pages.html
+!packaging/pages.py
 !packaging/prepare.py
 !packaging/public-check.ps1
 !packaging/runtime.txt
@@ -109,6 +111,7 @@
 !tests/test_family.py
 !tests/test_learning.py
 !tests/test_management.py
+!tests/test_pages.py
 !tests/test_parent.py
 !tests/test_portal.py
 !tests/test_reader.py

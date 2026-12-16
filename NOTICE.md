@@ -1,6 +1,6 @@
-# OpenStoryReader 1.0.1 · 资源、许可与对应源码 / Notices and source
+# OpenStoryReader 1.0.2 · 资源、许可与对应源码 / Notices and source
 
-## v1.0.1 source and Docker recipes / 源码和构建配方
+## v1.0.2 source and Docker recipes / 源码和构建配方
 
 The source ZIP includes project files, Paper Harbour samples, presentation assets and license notices. Installers fetch dependencies separately. No executable, wheel, third-party source archive or container image accompanies this edition. Instructions below for binary distribution apply only to future binary releases.
 
@@ -28,3 +28,7 @@ The project records identify Pip Sets Sail, The Night Train and Lantern Steps as
 - Docker uses a digest-pinned Python slim image with CPython 3.13.18. Its source hash matches PYTHON_SHA256 in the image. Preserve system package notices. The companion covers the listed application dependencies, not every base image component. Review the exact image separately before distributing an image. External FFmpeg, OCR, eSpeak NG, Whisper models and optional development tools are not shipped.
 
 This is an inventory, not legal clearance. Review the signed artifact, native binary provenance, source availability and applicable rights before publication.
+
+## Pages build tool
+
+The demo generator uses espeakng-loader 0.2.4 and eSpeak NG 1.52.0 for synthetic English narration. These tools are development dependencies and are absent from the deployed site. See [sample provenance](docs/rights.md) and the [eSpeak NG license](https://github.com/espeak-ng/espeak-ng#license).
