@@ -4,7 +4,7 @@
 
 Read local PDF picture books with optional MP3 narration and synchronized page turns. The Chinese-language web interface supports search, single pages, horizontal and vertical spreads, explicit reading order and manual pages. No account or hosted service is required.
 
-## 1.0.2 source installation
+## 1.1.0 source installation
 
 Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. The 0.9 schema and volume layout are unchanged. For rollback stop all services and restore the matching application and data together.
 
@@ -94,6 +94,10 @@ Use Python 3.11+ in an activated virtual environment. From this checkout run
 6. Open an imported audio book to align it in the browser. The [offline tools](tools.md) remain available.
 
 ## Processing settings
+
+Adding an MP3 checks ffprobe, the FFmpeg Whisper filter, selected model and OCR. Auto layout checks each reading page for English words. Picture-only pages may also be flagged. Manual timing skips OCR and transcription.
+
+In 环境与模型 choose Base.en (141 MiB, recommended) or Tiny.en (74 MiB, faster). Keep the server running while downloading. Reopen settings to see progress. After verification select the model and save. Models go in ~/.openstoryreader/models/. Retry failed transfers. Existing files are preserved. Move conflicting files aside before retrying or use the offline setup below.
 
 Open **处理环境** for OS, CPU, RAM, GPU inventory, PyMuPDF, FFmpeg, ffprobe, the whisper filter and English OCR availability. Reading needs no OCR, GPU or model. Defaults are automatic OCR and CPU transcription.
 

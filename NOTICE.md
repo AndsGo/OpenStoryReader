@@ -1,6 +1,6 @@
-# OpenStoryReader 1.0.2 · 资源、许可与对应源码 / Notices and source
+# OpenStoryReader 1.1.0 · 资源、许可与对应源码 / Notices and source
 
-## v1.0.2 source and Docker recipes / 源码和构建配方
+## v1.1.0 source and Docker recipes / 源码和构建配方
 
 The source ZIP includes project files, Paper Harbour samples, presentation assets and license notices. Installers fetch dependencies separately. No executable, wheel, third-party source archive or container image accompanies this edition. Instructions below for binary distribution apply only to future binary releases.
 
@@ -32,3 +32,7 @@ This is an inventory, not legal clearance. Review the signed artifact, native bi
 ## Pages build tool
 
 The demo generator uses espeakng-loader 0.2.4 and eSpeak NG 1.52.0 for synthetic English narration. These tools are development dependencies and are absent from the deployed site. See [sample provenance](docs/rights.md) and the [eSpeak NG license](https://github.com/espeak-ng/espeak-ng#license).
+
+## Optional English models
+
+Base.en and Tiny.en are separate downloads from [whisper.cpp GGML files](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1). The pinned sizes and SHA-256 values are in src/openstoryreader/model_download.py. No weights are bundled. See the [Whisper project](https://github.com/openai/whisper) for model provenance and terms.

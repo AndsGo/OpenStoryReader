@@ -10,7 +10,8 @@ from uuid import uuid4
 import pymupdf as fitz
 
 from .book_packages import LAYOUTS, _media_hash, discover_packages, file_hash, read_package
-from .reading_pages import _render_lock
+from .reading_pages import _render_lock, halves_for_layout
+from .tools.narration_text import words
 from .tools.import_book import probe_audio
 from .studio import studio
 from .environment import environment
@@ -86,11 +87,19 @@ def detect(page):
     return 'horizontal' if horizontal else 'vertical'
 
 
-def inspect_pdf(path):
+def inspect_pdf(path, scans=None):
     with _render_lock, fitz.open(path) as doc:
         if not doc.is_pdf or doc.needs_pass or not len(doc):
             raise ValueError('需要未加密的有效 PDF。')
-        return [detect(page) for page in doc]
+        layouts = []
+        for page in doc:
+            layout = detect(page)
+            layouts.append(layout)
+            if scans is not None:
+                for clip in halves_for_layout(page.rect, layout) or (page.rect,):
+                    if not words(page.get_text(clip=clip)):
+                        scans.append(page.number)
+        return layouts
 
 
 def metadata(form):
@@ -103,7 +112,7 @@ def metadata(form):
 def manage(server, action, form, files):
     if form.get('generation') != server.generation:
         raise ValueError('书库已切换，请刷新网页。')
-    if action in ('environment', 'preferences', 'benchmark'):
+    if action in ('environment', 'preferences', 'benchmark', 'model-install', 'model-status'):
         return environment(server, action, form)
     if action == 'choose':
         return dict(path=choose_folder())
@@ -149,9 +158,10 @@ def manage(server, action, form, files):
         for book in server.books.values():
             if digest == _media_hash(book['folder'] / 'book.pdf'):
                 raise ValueError(f"PDF 已存在 · {book['id']} {book['title']}")
-        layouts = inspect_pdf(pdf)
+        scans = []
+        layouts = inspect_pdf(pdf, scans if action == 'inspect' else None)
         if action == 'inspect':
-            return dict(counts=Counter(layouts))
+            return dict(counts=Counter(layouts), ocrPages=len(scans))
         fields = metadata(form)
         same = [b for b in server.books.values() if all(
             b[k].strip().casefold() == fields[k].casefold() for k in ('title', 'series'))]

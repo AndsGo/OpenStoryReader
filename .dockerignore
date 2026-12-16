@@ -85,6 +85,7 @@
 !src/openstoryreader/http.py
 !src/openstoryreader/learning.py
 !src/openstoryreader/manage.py
+!src/openstoryreader/model_download.py
 !src/openstoryreader/parent.py
 !src/openstoryreader/reading_pages.py
 !src/openstoryreader/static/access.js
@@ -117,3 +118,4 @@
 !tests/test_reader.py
 !tests/test_studio.py
 !tests/test_sync.py
+!tests/test_wizard.py

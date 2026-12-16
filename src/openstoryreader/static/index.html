@@ -107,6 +107,24 @@ button,select,input[type=search]{min-height:44px}
   #reader .toolbar{order:-2}
   #reader .playback{order:-1;margin:0 0 8px}
 }
+#editor,#settings{width:min(640px,95vw);scroll-padding-bottom:86px}
+#details,#preferences{gap:10px}
+#editor #drop{padding:14px 10px}
+#details>.controls,#preferences>.controls{position:sticky;bottom:0;background:white;padding:8px 0;border-top:1px solid #d4e1d6}
+#problem:empty,#envStatus:empty,#downloadStatus:empty{display:none}
+#editor .pair,#preferences select{min-width:0}
+#editor .guide,#settings .guide{padding:10px 12px}
+#settings summary{cursor:pointer}
+#studioTitle{overflow-wrap:anywhere}
+#studio .guide{margin:8px 0}
+.guide{background:#edf6ee;border-radius:12px;padding:12px 16px;line-height:1.55;font-size:15px}
+.guide strong{color:#185844}
+#downloadProgress{width:100%;accent-color:#24624c}
+#downloadStatus,#preflight,#readyCheck{white-space:pre-line;overflow-wrap:anywhere}
+#settings .controls,#editor .controls{margin:6px 0}
+#studio #reviewNote{margin-bottom:10px}
+#studio #continuous{width:auto}
+#studio .inline{display:flex;align-items:center;gap:5px}
 </style>
 </head>
 <body>
@@ -147,7 +165,7 @@ button,select,input[type=search]{min-height:44px}
 <p id="status" class="muted" role="status"></p>
 </section>
 <p id="error" role="alert"></p>
-<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.0.2 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
+<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.1.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
 </main>
 <dialog id="profileDialog">
 <form id="profileForm"><h2>读者档案</h2>
@@ -212,6 +230,7 @@ button,select,input[type=search]{min-height:44px}
 <dialog id="editor">
 <form id="details">
 <h2 id="heading">导入绘本</h2>
+<div class="guide" id="steps"></div>
 <input type="file" id="files" accept=".pdf,.mp3" multiple hidden>
 <button type="button" id="drop">拖入或点击选择 PDF 和可选的 MP3</button>
 <label>书名<input id="nameInput" name="title" maxlength="160" required></label>
@@ -224,14 +243,20 @@ button,select,input[type=search]{min-height:44px}
 <label>页面版式<select id="layout" name="layout"><option value="auto">逐页自动识别</option><option value="single">单页</option><option value="horizontal">左右拼版</option><option value="vertical">上下拼版</option></select></label>
 <label id="sourceLabel">朗读来源<select name="audioSource"><option value="original">原版朗读</option><option value="synthetic">合成朗读</option><option value="video">视频提取</option></select></label>
 </div>
+<section id="audioSetup" class="guide" hidden>
+<strong>制作环境</strong><p id="preflight" role="status"></p>
+<div class="controls"><button id="configureImport" type="button">环境与模型</button><button id="removeTrack" type="button">移除 MP3</button></div>
+</section>
 <p id="summary" class="muted"></p><p id="problem" class="warn" role="alert"></p>
-<div class="controls"><button type="button" id="cancel">取消</button><button class="primary" id="save">确认上架</button></div>
+<div class="controls"><button type="button" id="cancel">取消</button><button id="save">确认上架</button><button class="primary" id="makeBook" hidden>上架并制作 →</button></div>
 </form></dialog>
 <script src="/reader.js"></script>
 <dialog id="studio" aria-labelledby="studioTitle">
 <div class="controls"><h2 id="studioTitle">智能对齐</h2><button id="exitReview" style="margin-left:auto">关闭</button></div>
 <p id="reviewNote" role="status"></p>
 <section id="startReview" hidden>
+<div class="guide"><strong>对齐 → 逐页试听 → 发布翻页</strong>
+<p id="readyCheck" role="status"></p><button id="configureStudio">环境与模型</button></div>
 <p>读取英文正文，扫描页调用已选择的 OCR，再用本机 Whisper 转写英文朗读。生成的候选时间需要逐页试听，发布前不改变阅读效果。</p>
 <div class="controls"><button class="primary" id="generate">生成候选时间</button><button id="manual">手动标记</button></div>
 </section>
@@ -239,7 +264,8 @@ button,select,input[type=search]{min-height:44px}
 <div>
 <img id="proof" alt="当前复核页">
 <audio id="track" controls preload="metadata"></audio>
-<div class="controls"><button id="preview">试听前后句</button><button id="mark">取当前播放位置</button></div>
+<div class="controls"><button id="preview">试听前后句</button><button id="mark">取当前播放位置</button>
+<label class="inline"><input type="checkbox" id="continuous">切页后自动试听</label></div>
 </div>
 <div>
 <progress id="completion" aria-label="复核进度"></progress>
@@ -248,8 +274,8 @@ button,select,input[type=search]{min-height:44px}
 <div class="controls"><button id="minus">−0.1</button><input id="stamp" type="number" aria-label="起点秒数" min="0" step="0.001" placeholder="起点秒数"><button id="plus">+0.1</button></div>
 <p id="suggestion"></p>
 <div class="controls"><button class="primary" id="confirmTime">确认并继续</button><button id="unread">未朗读</button><button id="unsure">存疑</button></div>
-<p class="muted">只发布已确认的时间。未朗读和存疑页仍可手动查看。</p>
-<div class="controls"><button id="saveDraft">保存草稿</button><button id="publish" class="primary">发布翻页</button><button id="discard">丢弃草稿</button></div>
+<p class="guide" id="publishHint" role="status"></p>
+<div class="controls"><button id="pendingPage">下一待确认页</button><button id="saveDraft">保存草稿</button><button id="publish" class="primary">发布翻页</button><button id="discard">丢弃草稿</button></div>
 </div>
 </section>
 <p class="warn" id="reviewError" role="alert"></p>
@@ -263,6 +289,15 @@ button,select,input[type=search]{min-height:44px}
 <option value="windows">Windows OCR</option>
 <option value="tesseract">Tesseract · 跨平台</option>
 </select></label>
+<section class="guide">
+<strong>安装英文 Whisper 模型</strong>
+<p>仅点击「下载并安装」后连接 Hugging Face，绘本和录音留在本机。下载后校验 SHA-256，请保存设置启用所选模型。</p>
+<div class="controls"><select id="downloadChoice" aria-label="待下载模型">
+<option value="base.en">Base.en · 141 MiB · 推荐</option>
+<option value="tiny.en">Tiny.en · 74 MiB · 较快</option>
+</select><button type="button" id="installModel">下载并安装</button></div>
+<progress hidden id="downloadProgress" aria-label="模型下载进度"></progress>
+<p id="downloadStatus" role="status"></p></section>
 <label>Whisper 模型<select name="model" id="model"></select></label>
 <label>转写设备<select name="device" id="device">
 <option value="cpu">CPU · 默认</option><option value="gpu">GPU · 保存时验证实际后端</option>

@@ -183,6 +183,45 @@ $('chooseForm').onsubmit = async e => {
   try { await post('select',new FormData(e.target)); window.location.reload(); }
   catch(err) { $('pickError').textContent = err.message; $('use').disabled = false; }
 };
+let checkSequence = 0, ocrPages;
+async function readiness() {
+  const importing = $('editor').open;
+  const node = importing ? $('preflight') : $('readyCheck');
+  const sequence = ++checkSequence;
+  node.textContent = '正在检测本机环境…';
+  try {
+    const {info,selected,models,ocr} = await post('environment');
+    if (sequence !== checkSequence) return;
+    const missing = [];
+    if (!info.ffprobe) missing.push('ffprobe（导入 MP3 和发布必需）');
+    if (!info.whisper) missing.push('带 Whisper 滤镜的 FFmpeg');
+    if (!selected) missing.push('英文 Whisper 模型');
+    const scanOK = ocr==='auto' ? info.windows || info.tesseract : info[ocr];
+    node.textContent = (missing.length ? '缺少 '+missing.join('、')+'。' :
+      '✓ 转写环境就绪 · '+models[selected]) + '\n' +
+      (scanOK?'✓ 扫描页可使用 OCR。':'扫描页需要另配英文 OCR，文本页无需 OCR。') +
+      (!info.ffprobe?' 请安装 FFmpeg 工具并重启服务，或移除 MP3。':missing.length?' 可先手动标记。':'');
+  } catch(e) {
+    if (sequence===checkSequence) node.textContent=e.message;
+  }
+}
+function audioStep() {
+  $('audioSetup').hidden = $('makeBook').hidden = !mp3;
+  $('sourceLabel').hidden = !mp3;
+  $('save').textContent = mp3?'仅上架':'确认上架';
+  $('save').classList.toggle('primary', !mp3);
+  $('makeBook').disabled = !counts;
+  if (mp3) readiness();
+}
+$('removeTrack').onclick = () => {
+  mp3=null;
+  $('files').value='';
+  $('details').elements.audioSource.selectedIndex=0;
+  $('drop').textContent = pdf?.name || '拖入或点击选择 PDF 和可选的 MP3';
+  audioStep();
+  describe();
+};
+$('configureImport').onclick = () => $('environment').click();
 function edit(item) {
   if (state.demo) return $('picker').showModal();
   editing = item;
@@ -190,14 +229,17 @@ function edit(item) {
   scan++;
   pdf = mp3 = counts = null;
   $('details').reset();
+  $('steps').hidden = !!item;
+  $('steps').textContent = '1　选择 PDF，可同时或分开添加 MP3　→　2　核对书目　→　3　制作朗读';
+  audioStep();
   $('problem').textContent = '';
-  $('heading').textContent = item ? '编辑书目' : '导入绘本';
+  $('heading').textContent = item ? '编辑书目' : '导入与制作绘本';
   $('save').textContent = item ? '保存修改' : '确认上架';
   $('save').disabled = !item;
   $('drop').hidden = $('options').hidden = !!item;
   $('sourceLabel').hidden = true;
   $('drop').textContent = '拖入或点击选择 PDF 和可选的 MP3';
-  $('summary').textContent = item ? '保留原编号、页序、音频和翻页时间。' : '每次一本。新音轨可手动翻页，打开绘本后点击「智能对齐」。';
+  $('summary').textContent = item ? '保留原编号、页序、音频和翻页时间。' : '每次导入一本，PDF 和 MP3 可以分开选择。';
   const current = item || catalog.find(b=>shelfKey(b)===$('level').value);
   $('nameInput').value = item?.title || '';
   $('seriesInput').value = current?.series || '';
@@ -224,12 +266,14 @@ $('drop').ondrop = e => {
 };
 function describe() {
   if (!counts) return;
+  $('steps').innerHTML = '✓ 已选择文件　→　<strong>2　核对书目和版式</strong>　→　'+(mp3?'3　制作朗读':'确认上架');
   const {single=0,horizontal=0,vertical=0} = counts;
   const total = single + horizontal + vertical;
   const mode = $('layout').value;
   const pages = mode==='auto' ? 2*total-single : total*(mode==='single'?1:2);
   $('summary').textContent = '识别结果 · 单页 '+single+'，左右 '+horizontal+'，上下 '+vertical+
-    '。预计 '+pages+' 个阅读页。可手动指定全书版式。'+(mp3?' 上架后打开绘本即可智能对齐。':'');
+    '。预计 '+pages+' 个阅读页。'+
+    (mp3 && mode==='auto' ? (ocrPages ? ocrPages+' 页未检出英文，自动对齐需 OCR。' : '已检测到英文文本，无需 OCR。') : '')+(mp3?' 选择「上架并制作」后可自动对齐或手动标记。':'');
 }
 $('layout').onchange = describe;
 async function addFiles(files) {
@@ -243,12 +287,13 @@ async function addFiles(files) {
   if (docs.length && pdf && pdf!==docs[0]) mp3 = null;
   pdf = docs[0] || pdf;
   mp3 = tracks[0] || mp3;
-  $('sourceLabel').hidden = !mp3;
+  audioStep();
   $('drop').textContent = [pdf?.name||'请添加 PDF',mp3?.name||'可继续添加 MP3'].join(' · ');
   if (!docs.length) return describe();
+  $('steps').textContent = '1　检查文件和版式…';
   const token = ++scan;
   counts = null;
-  $('save').disabled = true;
+  $('makeBook').disabled = $('save').disabled = true;
   $('nameInput').value = pdf.name.slice(0,-4);
   $('summary').textContent = '正在检查重复并识别版式…';
   const data = new FormData();
@@ -256,11 +301,12 @@ async function addFiles(files) {
   try {
     const result = await post('inspect',data);
     if (token!==scan) return;
+    ocrPages = result.ocrPages;
     counts = result.counts;
     describe();
-    $('save').disabled = false;
+    $('makeBook').disabled = $('save').disabled = false;
   } catch(e) {
-    if (token===scan) { $('summary').textContent=''; $('problem').textContent=e.message; }
+    if (token===scan) { $('steps').textContent='1　请重新选择文件'; $('summary').textContent=''; $('problem').textContent=e.message; }
   }
 }
 $('details').onsubmit = async e => {
@@ -273,7 +319,9 @@ $('details').onsubmit = async e => {
     data.set('pdf',pdf);
     if (mp3) data.set('audio',mp3);
   }
-  $('save').disabled = $('drop').disabled = $('cancel').disabled = true;
+  const make = e.submitter === $('makeBook') && !!mp3 && !editing;
+  $('details').inert = true;
+  $('save').disabled = $('makeBook').disabled = $('cancel').disabled = true;
   $('problem').textContent = '正在保存…';
   try {
     let result = await post(editing?'edit':'import',data);
@@ -285,8 +333,12 @@ $('details').onsubmit = async e => {
     }
     await refresh(result.id);
     $('editor').close();
+    if (make) {
+      await openBook(catalog.find(item=>item.id===result.id),true);
+      if (book?.id===result.id) $('align').click();
+    }
   } catch(err) { $('problem').textContent = err.message; }
-  finally { $('save').disabled = $('drop').disabled = $('cancel').disabled = false; }
+  finally { $('details').inert = $('save').disabled = $('makeBook').disabled = $('cancel').disabled = false; }
 };
 async function init() {
   state = await (await fetch('/library')).json();

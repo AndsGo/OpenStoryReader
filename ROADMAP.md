@@ -6,13 +6,15 @@
 
 **v1.0.2** · [Live demo / 在线体验](https://andsgo.github.io/OpenStoryReader/) · 三本样书共 11 页，含英文合成朗读、自动翻页、语速和循环控制。Windows 免安装包与签名仍暂缓。
 
+**v1.1.0** · Guided audiobook creation / 有声绘本制作向导。导入时检测环境，支持英文模型安装、逐页试听、校时和发布。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。
 
 | Version | Proposed focus | 方向与验证目标 |
 | --- | --- | --- |
-| 1.1 | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
+| Future | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
 | 1.2 | Word lookup and vocabulary | 探索点读、翻译和生词本，说明词典来源 |
 | 1.3 | Read-aloud practice | 研究跟读和反馈，先明确录音授权、存储与删除 |
 | 1.4 | Optional story discussion | 探索伴读问答，先评估儿童隐私和内容安全 |

@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.0.2 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.1.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -66,7 +66,13 @@ python -m openstoryreader --root src/openstoryreader/examples
 
 ### 家长如何制作有声绘本
 
-将配套的 PDF 和 MP3 导入可写书库，打开「智能对齐」。可以手动标记时间，也可以配置 [OCR 和转写](docs/guide.zh-CN.md#处理环境)生成候选时间。逐页试听首句，标记未朗读页，最后发布已确认的时间点。图中正在复核第 2 页重复问句的起点 2.44 秒。
+1. 在本机 Python 版进入家长模式，选择自己的可写书库。点 **＋ 导入绘本**，一起或分开添加 PDF 和对应的 MP3，核对书名、系列、拆页和朗读来源。仅有 PDF 可直接上架。
+2. 查看自动检测结果。导入 MP3 需要 ffprobe。**环境与模型 → Base.en → 下载并安装 → 保存设置** 可启用英文模型。自动处理还需要支持 Whisper 的 FFmpeg，扫描页另需英文 OCR。也可离线指定已有模型。
+3. 选 **上架并制作**，再选「生成候选时间」或「手动标记」。若只想先读，点「仅上架」，以后从书内的「智能对齐」继续。
+4. 点「试听前后句」核准首句起点，可用 ±0.1 秒微调。勾选「切页后自动试听」可连贯复核。第 2 页的重复问句从约 2.44 秒开始。
+5. 用「下一待确认页」查漏，标记未朗读或存疑的页面，最后点「发布翻页」。只有已确认的时间生效。中途退出前请保存草稿。
+
+[环境配置与故障排查](docs/guide.zh-CN.md#处理环境) · 下载只在本机家长主动操作时连接 Hugging Face，不发送书页、录音或学习记录。
 
 ![夜班火车第 2 页的手动时间点复核界面](docs/media/review.png)
 

@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.0.2 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.1.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -66,7 +66,13 @@ Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Tr
 
 ### Make a narrated book
 
-Import a matching PDF and MP3 into a writable library. Open **智能对齐** (alignment). Set the times manually or configure [OCR and transcription](docs/guide.md#processing-settings) for suggested times. Preview each opening, mark silent pages and publish the confirmed cues. The example below marks the second question at 2.44 seconds.
+1. In the local Python app unlock parent mode, select a writable library and click **＋ 导入绘本**. Add one PDF and its MP3 together or separately. Check the layout, title, series and audio source. PDF-only books can go straight onto the shelf.
+2. Check the detected tools. MP3 import requires ffprobe. In **环境与模型**, select Base.en, click **下载并安装** (download and install), then **保存设置** (save). Automatic timing also needs FFmpeg with the Whisper filter. Scans need English OCR.
+3. Click **上架并制作** (import and align). Generate suggestions or mark times manually. Alternatively choose **仅上架** to import now and open **智能对齐** later.
+4. Preview the opening in context, adjust by 0.1 seconds and confirm. Enable automatic preview on page changes to keep listening. The second question in this example starts at about 2.44 seconds.
+5. Jump to the next pending page, mark silent or uncertain pages and publish confirmed timings. Save a draft before leaving.
+
+[Processing settings](docs/guide.md#processing-settings) · Only an explicit model download contacts Hugging Face. Books, recordings and profiles stay local. Existing offline models still work.
 
 ![Manual timing review for The Night Train, page 2](docs/media/review.png)
 

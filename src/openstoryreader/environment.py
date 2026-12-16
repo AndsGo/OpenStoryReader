@@ -13,6 +13,7 @@ from time import perf_counter
 import pymupdf as fitz
 import psutil
 
+from .model_download import download
 from .reading_pages import _render_lock
 from .tools.narration import extract_text, transcribe, write_json, tessdata
 
@@ -119,6 +120,8 @@ def model_label(path):
 
 
 def environment(server, action, form):
+    if action in ('model-install','model-status'):
+        return download(server, HOME, action, form)
     available = models(server)
     if action == 'environment':
         return dict(info=detect(), ocr=server.ocr, device=server.device,

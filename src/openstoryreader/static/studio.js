@@ -3,9 +3,23 @@
   const labels = {pending:'待确认', confirmed:'已确认', unread:'未朗读', unresolved:'存疑'};
   let draft, index, timer, stopAt, dirty, busy;
 
+  function publishState() {
+    const rows=draft.pages;
+    const pending=rows.filter(r=>r.status==='pending').length;
+    const confirmed=rows.filter(r=>r.status==='confirmed');
+    const invalid=confirmed.find((r,i)=>i && r.seconds<=confirmed[i-1].seconds);
+    $('publish').disabled=!!pending || !confirmed.length || !!invalid;
+    $('pendingPage').disabled=!pending;
+    $('publishHint').textContent=pending ? '还有 '+pending+' 页待确认，可随时保存草稿。' :
+      !confirmed.length ? '至少确认一个朗读起点。' :
+      invalid ? '第 '+(rows.indexOf(invalid)+1)+' 页起点须晚于前一已确认页。' :
+      '可发布 '+confirmed.length+' 个时间点。未朗读和存疑的 '+(rows.length-confirmed.length)+' 页仍可手动查看。';
+  }
   function draw(seek = true) {
+    publishState();
     const rows = draft.pages, row = rows[index];
     const done = rows.filter(r => r.status !== 'pending').length;
+    $('studioTitle').textContent='逐页复核 · '+book.title;
     $('completion').max = rows.length;
     $('completion').value = done;
     $('reviewNote').textContent = '已复核 ' + done + ' / ' + rows.length +
@@ -60,8 +74,9 @@
         draw(action !== 'save-review');
       } else {
         $('reviewNote').textContent = result.published ? '当前时间表已生效。重新发布前会自动备份。' : '请选择生成方式';
+        readiness();
         $('manual').textContent = result.published ? '复核已有时间表' : '手动标记';
-        $('reviewError').textContent = result.message || (result.model ? '' : '未找到本地模型，请配置 ~/.openstoryreader/whisper.bin 或使用手动标记。');
+        $('reviewError').textContent = result.message || '';
       }
     } catch(e) { $('reviewError').textContent = e.message; }
     finally { busy = false; $('workspace').inert = $('startReview').inert = false; }
@@ -73,6 +88,7 @@
     dirty = false;
     stopAt = null;
     $('startReview').hidden = $('workspace').hidden = true;
+    $('studioTitle').textContent='制作朗读 · '+book.title;
     $('reviewNote').textContent = '正在读取复核进度…';
     track.src = url(book.id,'audio');
     dialog.showModal();
@@ -93,9 +109,20 @@
   $('publish').onclick = () => {
     if (!draft.published || confirm('将备份并替换当前时间表，确认发布？')) request('publish');
   };
-  $('jump').onchange = () => { index = $('jump').selectedIndex; draw(); };
-  $('earlier').onclick = () => { index--; draw(); };
-  $('later').onclick = () => { index++; draw(); };
+  function go(i) {
+    index=i;
+    draw();
+    if ($('continuous').checked && stamp.value!=='') $('preview').click();
+  }
+  function nextPending() {
+    const rows=draft.pages;
+    const i=rows.findIndex((r,n)=>n>index && r.status==='pending');
+    return i<0 ? rows.findIndex(r=>r.status==='pending') : i;
+  }
+  $('pendingPage').onclick=()=>go(nextPending());
+  $('jump').onchange = () => go($('jump').selectedIndex);
+  $('earlier').onclick = () => go(index-1);
+  $('later').onclick = () => go(index+1);
   function adjust(value) {
     const row = draft.pages[index];
     row.seconds = Number.isFinite(value) ? Math.max(0,Math.round(value*1000)/1000) : null;
@@ -103,6 +130,7 @@
     dirty = true;
     $('reviewNote').textContent = '起点已调整，请确认本页并保存。';
     $('completion').value = draft.pages.filter(r=>r.status!=='pending').length;
+    publishState();
     $('jump').options[index].textContent = '第 '+(index+1)+' 页 · 待确认';
   }
   stamp.oninput = () => adjust(stamp.valueAsNumber);
@@ -129,8 +157,9 @@
     $('reviewError').textContent = '';
     Object.assign(draft.pages[index],{status,seconds:status==='confirmed'?seconds:null});
     dirty = true;
-    if (index<draft.pages.length-1) index++;
-    draw();
+    const next=nextPending();
+    if (next>=0) go(next);
+    else draw();
   }
   $('confirmTime').onclick = () => decide('confirmed');
   $('unread').onclick = () => decide('unread');
@@ -172,7 +201,67 @@
     } catch(e) { note.className = 'warn'; note.textContent = e.message; }
     finally { form.inert = false; }
   }
-  $('environment').onclick = () => { settings.showModal(); run('environment'); };
+  let poll, transferring=false;
+  async function transfer(start=false) {
+    if (transferring) return;
+    clearTimeout(poll);
+    poll=null;
+    transferring=true;
+    const button=$('installModel'), progress=$('downloadProgress'), status=$('downloadStatus');
+    button.disabled=true;
+    try {
+      const data=new FormData();
+      data.set('name',$('downloadChoice').value);
+      const job=await post(start?'model-install':'model-status',data);
+      if (!job.name) return;
+      progress.hidden=false;
+      progress.max=job.total;
+      progress.value=job.received;
+      if (job.running) {
+        status.textContent=job.name+' · '+Math.floor(job.received/job.total*100)+'% · '+(job.received/1048576).toFixed(1)+' MiB';
+        if (settings.open) poll=setTimeout(()=>transfer(),600);
+        return;
+      }
+      if (job.error) throw Error(job.error);
+      button.textContent='下载并安装';
+      if (!Array.from($('model').options).some(o=>o.value===job.file)) {
+        if (!$('model').value && $('model').length===1) $('model').replaceChildren();
+        $('model').add(new Option(job.file,job.file));
+      }
+      if (start || status.dataset.active==='yes') $('model').value=job.file;
+      status.dataset.active='';
+      status.textContent=job.name+' 已校验并安装。选择后点击「保存设置」启用。';
+    } catch(e) {
+      status.dataset.active='';
+      status.textContent=e.message;
+      button.textContent='重试下载';
+    } finally {
+      transferring=false;
+      button.disabled=!!poll;
+      $('downloadChoice').disabled=!!poll;
+    }
+  }
+  $('installModel').onclick=()=>{
+    $('downloadChoice').disabled=true;
+    $('downloadStatus').dataset.active='yes';
+    $('downloadStatus').textContent='正在连接 Hugging Face…';
+    $('downloadProgress').hidden=false;
+    $('downloadProgress').removeAttribute('value');
+    transfer(true);
+  };
+  $('environment').onclick = async () => {
+    settings.showModal();
+    $('hardware').textContent='检测本机环境…';
+    await run('environment');
+    if (settings.open) transfer();
+  };
+  settings.onclose=()=>{
+    clearTimeout(poll);
+    poll=null;
+    if ($('editor').open || ($('studio').open && !$('startReview').hidden)) readiness();
+  };
+
+  $('configureStudio').onclick = () => $('environment').click();
   $('closeSettings').onclick = () => settings.close();
   $('recheck').onclick = () => run('environment');
   $('bench').onclick = () => run('benchmark');

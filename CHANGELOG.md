@@ -1,3 +1,9 @@
+# 1.1.0 · 2026-12-16
+
+Create a narrated book directly from import. Check local tools, optionally install a verified English Whisper model and listen through pending pages before publishing.
+
+导入 PDF 和 MP3 后直接进入制作流程。自动检查处理环境，可选安装英文模型，支持连续试听、定位待确认页和发布前时间检查。原有书库及时间表格式不变。
+
 # 1.0.2 · 2026-12-16
 
 [Live demo / 在线体验](https://andsgo.github.io/OpenStoryReader/) · Read all 11 pages of three original stories with synchronized English narration. No account, installation or saved progress. Local examples remain unchanged.
