@@ -190,7 +190,7 @@ const learning = (() => {
       const entry = child.books[item.id];
       if (view==='recent') return !!entry;
       if (view==='favorites') return !!entry?.favorite;
-      return shelfKey(item)===$('level').value;
+      return !!query || !$('level').value || shelfKey(item)===$('level').value;
     });
     if (view!=='all') result.sort((a,b)=>child.books[b.id].last-child.books[a.id].last);
     $('empty').hidden = !!result.length;

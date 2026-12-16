@@ -1,8 +1,10 @@
 # Roadmap · 路线图
 
-**v1.0.0 · Release preparation / 发布准备** — Business features are frozen. Current work covers presentation, installation checks, permissions, privacy and documentation. See the [release checklist](docs/release.md) and [acceptance record](docs/acceptance.md).
+**v1.0.0** · [Published / 已发布](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0) · Source and Docker recipes.
 
-当前冻结业务功能，优先完成项目展示、安装验收、授权、隐私及文档。公开前仍需确认样书和组件授权、私密反馈渠道及 Windows 签名安排。
+**v1.0.1** · First use / 首次体验。完善安装引导和部署对照，优化 PIN 设置、全部绘本、跨级搜索及播放按钮布局。
+
+**v1.0.2** · Planned online demo / 计划用三本原创样书提供免安装在线试读。Windows 免安装包与签名仍暂缓。
 
 ## Proposed directions · 后续提案
 

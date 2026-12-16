@@ -1,18 +1,12 @@
 # OpenStoryReader handbook
 
-If the VC++ runtime is missing, StartReader.cmd opens ReadSamples.html in the default browser. This offline preview supports the three included titles, audio and page turns only. It does not save progress.
-
-Windows x64 requires the system [VC++ v14 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Build Docker locally from the recipe. No image is offered for redistribution. Edition 2 reuses demo IDs, so prior demo progress may carry over.
-
-[简体中文](../README.zh-CN.md) · [Acceptance report](acceptance.md) · [Release notes](v1.0.0.md)
+[简体中文](../README.zh-CN.md) · [Acceptance report](acceptance.md) · [Release notes](../CHANGELOG.md)
 
 Read local PDF picture books with optional MP3 narration and synchronized page turns. The Chinese-language web interface supports search, single pages, horizontal and vertical spreads, explicit reading order and manual pages. No account or hosted service is required.
 
-## Release 1.0
+## 1.0.1 source installation
 
-Read [sample provenance](rights.md) and [private reporting](../SECURITY.md). Public release is on hold pending rights confirmation, a monitored contact and trusted signing. Package source.zip and upstream-source.zip together. Run `python packaging/upstream.py --download` to prepare the latter. See [release checks](release.md).
-
-Choose the Windows ZIP for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. The 0.9 schema and volume layout are unchanged. For rollback stop all services and restore the matching application and data together.
+Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. The 0.9 schema and volume layout are unchanged. For rollback stop all services and restore the matching application and data together.
 
 [Privacy](../PRIVACY.md) · [Security](../SECURITY.md) · [Credits and third-party terms](../NOTICE.md) · [Contributing](../CONTRIBUTING.md) · [Release checks](release.md) · [Changes](../CHANGELOG.md)
 
@@ -48,10 +42,6 @@ Verify downloaded artifacts against SHA256SUMS from a trusted channel. These loc
 4. Default location is `~/.openstoryreader/learning.sqlite3` on the server. OSR_DATA_DIR can select another local directory. Library paths separate records. Set OSR_LIBRARY_ID to the original path to preserve identity after moving. Stop all processes using the database before copying it for backup. Back up books separately. Avoid cloud-synced database folders.
 5. Compose uses a named learning volume for /data/learning.sqlite3 alongside the read-only library. Keep the Compose project name and library ID stable. Ordinary down preserves data. Removing the volume destroys it. Native and container databases are separate by default. Use one deployment for all devices. Keep learning data on trusted networks only.
 
-
-## Windows portable edition
-
-Extract the entire OpenStoryReader-1.0.0-win-x64.zip including _internal. Double-click StartReader.cmd to check for the three required VC++ DLLs before starting. If any are missing, install the Microsoft x64 runtime linked above. OpenStoryReader.exe opens the local management UI on port 8766. Close its console to stop. Reading, MP3 playback and existing cues need no installed Python, FFmpeg or models. Audio imports and publication require ffprobe. For alignment supply FFmpeg, model and OCR data separately. The portable build uses Tesseract. Use the source installation with the ocr extra for WinRT OCR.
 
 ## Family access and mobile reading
 

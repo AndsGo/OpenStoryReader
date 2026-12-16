@@ -67,9 +67,17 @@ class Books(unittest.TestCase):
             self.assertEqual(icon.headers['content-type'], 'image/svg+xml')
             self.assertIn(b'<svg', icon.body())
             expect(page.locator('link[rel=icon]')).to_have_attribute('href', '/icon.svg')
-            expect(page.locator('#level option')).to_have_count(3)
+            expect(page.locator('#level option')).to_have_count(4)
+            page.set_viewport_size({'width':1366,'height':768})
+            expect(page.locator('.book')).to_have_count(3)
+            page.select_option('#level', index=1)
+            expect(page.locator('.book')).to_have_count(1)
+            page.fill('#search', 'night')
+            expect(page.locator('.book')).to_contain_text('Paper Harbour · 2')
+            page.fill('#search', '')
+            expect(page.locator('.book')).to_have_count(1)
             for i in range(3):
-                page.select_option('#level', index=i)
+                page.select_option('#level', index=i+1)
                 page.locator('.book').click()
                 key = f'DEMO-{i+1:04}'
                 book = server.books[key]
@@ -81,6 +89,9 @@ class Books(unittest.TestCase):
                 visible(1)
                 if i < 2:
                     expect(page.locator('#status')).to_contain_text('合成')
+                    for width, height in [(375,667),(844,390),(1280,720),(1366,768)]:
+                        page.set_viewport_size(dict(width=width,height=height))
+                        expect(page.locator('#listen')).to_be_in_viewport(ratio=1)
                     page.click('#listen')
                     visible(2)
                     visible(3)

@@ -27,7 +27,7 @@ def verify_mobile(base, password=None):
                                     has_touch=True, is_mobile=True,
                                     http_credentials=dict(username='family', password=password) if password else None)
             page.goto(base)
-            expect(page.locator('#level option')).to_have_count(3)
+            expect(page.locator('#level option')).to_have_count(4)
             if password:
                 expect(page.locator('#family')).to_be_visible()
                 for button in ('newBook','environment','switch'):
@@ -35,7 +35,7 @@ def verify_mobile(base, password=None):
             def fits():
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             fits()
-            page.select_option('#level', index=1)
+            page.select_option('#level', index=2)
             page.locator('.book').tap()
             # The second device resumes the first device's untimed back page.
             if width == 768:

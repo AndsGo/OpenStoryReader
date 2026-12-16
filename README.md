@@ -1,11 +1,16 @@
 <p align="center"><img src="docs/media/logo.png" width="104" alt="OpenStoryReader"></p>
 <h1 align="center">OpenStoryReader</h1>
-<p align="center">A local picture-book reader that turns the page with the narrator.</p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="docs/v1.0.0.md">v1.0.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.0.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
-Read a PDF on your own computer or home network. Add an MP3, mark where each page begins, and follow the story one page at a time. The interface is in Chinese. No cloud account is required.
+[![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
+[![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
+[![AGPL](https://img.shields.io/badge/license-AGPL--3.0--only-green)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](pyproject.toml)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](compose.yaml)
+![Local-first](https://img.shields.io/badge/local--first-24624c)
 
-**[v1.0.0](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0)** includes source and Docker build recipes. Build locally. Windows binaries and container images are excluded.
+Mark where each page starts or use local Whisper to suggest timings. Review and publish them so children can listen and follow along on a computer, tablet or phone. Books and family records stay on your devices. The interface is in Chinese. No cloud account required.
 
 ![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo.gif)
 
@@ -13,21 +18,41 @@ Read a PDF on your own computer or home network. Add an MP3, mark where each pag
 
 ## Try the three examples
 
-In a new Python 3.11+ virtual environment, run these commands from the project root.
+Extract [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) and open a terminal in the folder containing pyproject.toml. Use Python 3.11+. The examples need no FFmpeg, OCR or models. No portable Windows ZIP or prebuilt image is available.
+
+**Windows PowerShell**
+
+~~~powershell
+python -m venv .venv
+.venv/Scripts/python.exe packaging/prepare.py
+.venv/Scripts/python.exe -m pip install .
+.venv/Scripts/python.exe -m openstoryreader --root src/openstoryreader/examples
+~~~
+
+**macOS / Linux**
 
 ~~~sh
+python3 -m venv .venv
+. .venv/bin/activate
 python packaging/prepare.py
 python -m pip install .
 python -m openstoryreader --root src/openstoryreader/examples
 ~~~
 
-Open [the reader](http://127.0.0.1:8766). Choose **Paper Harbour · 2 → The Night Train → 开始听读** (play). Watch the red train give way to a green light. Use **下一页** (next) for the last page. Stop the server with Ctrl+C.
+Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Train → 开始听读** (play). Watch the red train give way to a green light. Use **下一页** (next) for the last page. Search for Night from any level. Clear the search to return to the selected level. Stop the server with Ctrl+C.
 
-| Setup | What you need |
-| --- | --- |
-| Windows x64 (local build only / 仅本地构建) | Extract the whole ZIP and run StartReader.cmd. Without the VC++ v14 x64 runtime, only the three offline examples open. Progress is not saved in that preview. |
-| Household server | [Build locally with Docker Compose](docs/guide.md#docker-compose-with-read-only-books). The reading library is read-only. The parent portal defaults to the host loopback address. |
-| Your own library | Restart without the sample path and `--root`. Choose an empty folder, set a parent PIN and import a PDF. MP3 import needs ffprobe. |
+## Choose how to run
+
+| Capability | Local Python | Household Docker |
+|---|---|---|
+| Reading, automatic turns, phones and tablets | Enable sharing for LAN | Localhost by default |
+| Progress sync, child profiles and parent controls | Yes | Yes |
+| Import PDFs and MP3s, edit timings | Local management page | Read-only library |
+| OCR and Whisper alignment | Optional tools required | Outside the container |
+
+**Create books** by restarting without `--root src/openstoryreader/examples`. Set a parent PIN and choose an empty folder. MP3 imports need ffprobe. Pages without cues can be turned manually.
+
+**Share at home** by mounting your prepared library with [Docker Compose](docs/guide.md#docker-compose-with-read-only-books). The reader defaults to port 8767 and parent management to 8768.
 
 ## Inside the reader
 

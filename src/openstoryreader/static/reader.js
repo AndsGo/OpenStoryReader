@@ -17,7 +17,7 @@ function shelf() {
     cover.alt = '';
     cover.src = url(item.id, item.coverPage || 'page/1');
     const label = document.createElement('small');
-    label.textContent = item.id + (hasCues(item) ? ' · 自动翻页' : '') + (item.syntheticPages?.length || item.audioSource === 'synthetic' ? ' · 含合成朗读' : '');
+    label.textContent = item.id + (query || !$('level').value ? ' · ' + shelfKey(item) : '') + (hasCues(item) ? ' · 自动翻页' : '') + (item.syntheticPages?.length || item.audioSource === 'synthetic' ? ' · 含合成朗读' : '');
     const title = document.createElement('span');
     title.textContent = item.title;
     button.append(cover, label, title);
@@ -156,7 +156,9 @@ async function refresh(id) {
   if (!res.ok) throw Error('无法加载书架');
   catalog = await res.json();
   const levels = [...new Set(catalog.map(shelfKey))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
-  $('level').replaceChildren(...levels.map(l=>new Option(l,l)));
+  const options = levels.map(l=>new Option(l,l));
+  if (levels.length > 1) options.unshift(new Option('全部绘本',''));
+  $('level').replaceChildren(...options);
   const item = catalog.find(b=>b.id===id);
   if (item) { $('level').value = shelfKey(item); learning.all(); }
   else if (levels.includes(selected)) $('level').value = selected;

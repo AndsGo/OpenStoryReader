@@ -1,18 +1,12 @@
 # OpenStoryReader 使用指南 · 绘本听读
 
-未安装 VC++ 时，StartReader.cmd 会用默认浏览器打开 ReadSamples.html。也可直接双击该网页，离线试读三本内置样书，支持朗读和翻页。试读模式不保存进度，不能打开私人书库。
-
-Windows x64 需要系统提供 [VC++ v14 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)。Docker 只提供本机构建配方，不发布预构建镜像。新版样书沿用演示编号，旧样书进度可能沿用。
-
-[English](../README.md) · [验收记录](acceptance.md) · [发布说明](v1.0.0.zh-CN.md)
+[English](../README.md) · [验收记录](acceptance.md) · [发布说明](../CHANGELOG.md)
 
 本地打开 PDF 绘本，配合 MP3 和逐页时间表自动翻页。支持按系列和级别选书、搜索、单页阅读、上下或左右拆页、自定义页序。无需账号，默认只监听本机。
 
-## 1.0 本地候选版
+## 1.0.1 源码部署
 
-公开发布前请核对[样书与朗读证据](rights.md)、[私密反馈](../SECURITY.md)和[签名检查](release.md)。权属、有效收件渠道及签名尚待确认。分发时须同时提供 source.zip 和 upstream-source.zip，后者可用 `python packaging/upstream.py --download` 生成。
-
-单台电脑可用 Windows 免安装包，家庭服务器可用 Docker Compose。先用三本样书设置 PIN、验证备份和恢复。升级前保留旧程序，停服复制两个数据库。沿用 0.9 的表结构、卷和书库标识。回退时先停服，配套还原旧程序与数据。
+单台电脑使用 Python，家庭服务器可用 Docker Compose。先用三本样书设置 PIN、验证备份和恢复。升级前保留旧程序，停服复制两个数据库。沿用 0.9 的表结构、卷和书库标识。回退时先停服，配套还原旧程序与数据。
 
 [隐私说明](../PRIVACY.md) · [安全说明](../SECURITY.md) · [资源与依赖许可](../NOTICE.md) · [参与贡献](../CONTRIBUTING.md) · [发布检查](release.md) · [变更记录](../CHANGELOG.md)
 
@@ -49,10 +43,6 @@ Windows x64 需要系统提供 [VC++ v14 运行库](https://learn.microsoft.com/
 5. 默认数据库为服务器用户主目录下的 `.openstoryreader/learning.sqlite3`，可指定 OSR_DATA_DIR 为本机数据目录。按书库路径隔离，搬迁书库前可设置 OSR_LIBRARY_ID 为原路径并保持稳定。备份时先停止所有使用该数据库的服务，复制数据库文件，另行备份书库。勿将数据库放入同步网盘目录。
 6. Docker Compose 将 /data/learning.sqlite3 放在独立的 learning 命名卷，书库仍只读。保持 Compose 项目名和 OSR_LIBRARY_ID 稳定。普通 down 保留数据，删除卷会丢失学习记录。Docker 和原生版默认使用不同数据库，家庭设备应统一连接同一部署。仅在可信家庭网络中使用，学习数据没有额外加密。
 
-
-## Windows 免安装版
-
-完整解压 OpenStoryReader-1.0.0-win-x64.zip，保留 _internal 目录。建议双击 StartReader.cmd，先检查 3 个必需的 VC++ DLL。若缺失，请按文首链接安装微软 x64 运行库。OpenStoryReader.exe 启动后自动打开本机管理页（8766），关闭控制台即停止。阅读、播放 MP3 和使用已有时间表无需系统 Python、FFmpeg 或模型。导入音频和发布时间表另需 ffprobe；智能处理需要外置 FFmpeg、模型和 OCR 数据。免安装版使用 Tesseract，Windows OCR 可通过源码版的 ocr 可选依赖使用。
 
 ## 家庭共享与移动阅读
 

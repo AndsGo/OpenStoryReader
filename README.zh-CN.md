@@ -1,11 +1,16 @@
 <p align="center"><img src="docs/media/logo.png" width="104" alt="OpenStoryReader"></p>
 <h1 align="center">OpenStoryReader</h1>
-<p align="center">读自己的绘本，让书页跟着朗读翻动。</p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="docs/v1.0.0.zh-CN.md">v1.0.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.0.1 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
-在自己的电脑或家庭局域网打开 PDF，配上 MP3，标记每一页的开口时间。孩子可以一边听一边看，每次只显示一页。界面为中文，无需注册云端账号。
+[![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
+[![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
+[![AGPL](https://img.shields.io/badge/license-AGPL--3.0--only-green)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](pyproject.toml)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](compose.yaml)
+![Local-first](https://img.shields.io/badge/local--first-24624c)
 
-**[v1.0.0](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0)** 提供源码和 Docker 构建配方，请在本地构建。暂不提供 Windows 包或容器镜像。
+导入绘本和朗读，手动标记每页的开口，或用本机 Whisper 生成候选时间。复核发布后，孩子可以在电脑、手机或平板上一页一页跟着听。书库和阅读记录保存在家里，无需云端账号。
 
 ![从最近阅读选择夜班火车，自动翻两页后手动查看结尾](docs/media/demo.gif)
 
@@ -13,21 +18,41 @@
 
 ## 先听一本样书
 
-使用 Python 3.11 或更高版本。激活新的虚拟环境后，在项目根目录运行以下命令。
+下载 [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) 并解压，在含 pyproject.toml 的目录打开终端。需要 Python 3.11 或更高版本。三本样书试读无需安装 FFmpeg、OCR 或模型。暂不提供 Windows 免安装包或预构建镜像。
+
+**Windows PowerShell**
+
+~~~powershell
+python -m venv .venv
+.venv/Scripts/python.exe packaging/prepare.py
+.venv/Scripts/python.exe -m pip install .
+.venv/Scripts/python.exe -m openstoryreader --root src/openstoryreader/examples
+~~~
+
+**macOS / Linux**
 
 ~~~sh
+python3 -m venv .venv
+. .venv/bin/activate
 python packaging/prepare.py
 python -m pip install .
 python -m openstoryreader --root src/openstoryreader/examples
 ~~~
 
-打开[本地阅读器](http://127.0.0.1:8766)，选择 **Paper Harbour · 2 → The Night Train → 开始听读**。看看画面是否从红色火车切换到绿灯。朗读结束后点击「下一页」查看结尾。按 Ctrl+C 停止服务。
+打开[本地阅读器](http://127.0.0.1:8766)，选择 **全部绘本 → The Night Train → 开始听读**。看看画面是否从红色火车切换到绿灯。朗读结束后点击「下一页」查看结尾。在任意级别搜索 Night，清空搜索即可回到所选级别。按 Ctrl+C 停止服务。
 
-| 使用场景 | 操作方法 |
-| --- | --- |
-| Windows x64 (local build only / 仅本地构建) | 完整解压 ZIP，双击 StartReader.cmd。缺少 VC++ v14 x64 运行库时仅打开三本离线样书，不保存进度。 |
-| 家庭服务器 | 按[使用指南](docs/guide.zh-CN.md)在本地构建 Docker Compose 服务。书库只读，家长入口默认仅宿主机可访问。 |
-| 导入自己的书 | 去掉 `--root src/openstoryreader/examples` 重新启动。选择空文件夹，设置家长 PIN，导入 PDF。导入 MP3 需要 ffprobe。 |
+## 选择运行方式
+
+| 能力 | Python 本地版 | Docker 家庭版 |
+|---|---|---|
+| 阅读、自动翻页、手机和平板访问 | 局域网需开启共享 | 默认仅本机 |
+| 进度同步、儿童档案、家长管理 | 支持 | 支持 |
+| PDF 和 MP3 导入、时间点编辑 | 本机管理页 | 书库只读 |
+| OCR、Whisper 对齐 | 需另配工具 | 容器不含处理工具 |
+
+**制作绘本**　去掉启动命令末尾的 `--root src/openstoryreader/examples` 再运行，设置家长 PIN 并选择空目录。导入 MP3 需要 ffprobe。没有时间表时可以手动翻页。
+
+**家庭阅读**　先在电脑制作，再按[家庭部署指南](docs/guide.zh-CN.md#docker-compose-只读书库与学习数据卷)把书库挂载到 Docker。阅读端默认 8767，管理端默认 8768。
 
 ## 孩子如何阅读
 

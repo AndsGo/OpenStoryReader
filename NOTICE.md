@@ -1,6 +1,6 @@
-# OpenStoryReader 1.0.0 · 资源、许可与对应源码 / Notices and source
+# OpenStoryReader 1.0.1 · 资源、许可与对应源码 / Notices and source
 
-## v1.0.0 source and Docker recipes / 源码和构建配方
+## v1.0.1 source and Docker recipes / 源码和构建配方
 
 The source ZIP includes project files, Paper Harbour samples, presentation assets and license notices. Installers fetch dependencies separately. No executable, wheel, third-party source archive or container image accompanies this edition. Instructions below for binary distribution apply only to future binary releases.
 

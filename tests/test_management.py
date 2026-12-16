@@ -40,6 +40,10 @@ class Management(unittest.TestCase):
                 Thread(target=server.serve_forever, daemon=True).start()
                 base = f'http://127.0.0.1:{server.server_port}'
                 page.goto(base)
+                expect(page.locator('#pinDialog')).to_be_visible()
+                page.click('#cancelPin')
+                expect(page.locator('.book')).to_have_count(3)
+                expect(page.locator('#error')).to_be_empty()
                 setup_parent(page)
                 expect(page.locator('#picker')).to_be_visible()
                 self.assertEqual(page.request.post(base+'/select').status, 403)

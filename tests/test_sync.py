@@ -32,7 +32,7 @@ def verify_devices(local, shared, password):
             p = context.new_page()
             p.set_default_timeout(8000)
             p.goto(shared if devices else local)
-            expect(p.locator('#level option')).to_have_count(3)
+            expect(p.locator('#level option')).to_have_count(4)
             devices.append(p)
         pc, phone, tablet = devices
         setup_parent(pc)

@@ -106,7 +106,10 @@ const permissions = (() => {
         $('portalHelp').textContent=status.setup?'请先设置独立的家长 PIN。':'请用家长 PIN 解锁后管理家庭学习数据。';
         return false;
       }
-      if (status.setup && state.setup) pin('setup');
+      if (status.setup && state.setup) {
+        pin('setup');
+        await new Promise(resolve=>$('pinDialog').addEventListener('close',resolve,{once:true}));
+      }
     }
     $('profiles').hidden=$('permissions').hidden=$('lock').hidden=!state.parent;
     if (!state.parent) state.demo=true;
