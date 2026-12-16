@@ -7,7 +7,7 @@
 - [x] 依据 [许可说明](../NOTICE.md) 对照 Docker 锁定的四个包及镜像元数据。仅交付构建配方，保留项目许可和第三方声明。
 - [x] 已在 [SECURITY.md](../SECURITY.md) 列出 GitHub 私密漏洞报告入口。
 - [x] 从干净源码运行 python packaging/prepare.py --public-source，核对授权、素材清单指纹、依赖记录和渠道选择。
-- [ ] 发布后重新下载 source.zip 和 SHA256SUMS，对照标签和校验值。
+- [x] [v1.0.0](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0) 已于 2026-12-16 发布。匿名下载 source.zip 和 SHA256SUMS 与本地一致，标签对应 a4079fb。
 
 Only source and Docker build recipes are in scope. Run python packaging/prepare.py --public-source before export. Windows signing is deferred.
 
@@ -55,7 +55,7 @@ The build signs the final executable before compression with SHA-256 file and ti
 1. 仅允许 packaging/source.txt 所列文件。对照 packaging/assets.sha256 核准 10 个样书文件。检查路径、文本及 PDF 元数据，排除旧版素材、密钥、个人目录、数据库与日志。不要复制 Git 历史或本地验收附件。
 2. 正式导出运行 python packaging/prepare.py --public-source。将生成的 src/openstoryreader/release/source.zip 复制到独立交付目录。解压到全新空目录，运行 docker compose config --quiet 并在本地构建 Docker 镜像，对比内嵌源码的文件名和逐文件哈希。
 3. 按 docs/acceptance.md 复验，记录测试环境、结果、镜像 ID 与校验值。保留原始导出包，勿将构建工作目录直接作为发布树。
-4. 公开前完成源码与配方三项签核。届时使用仅解压了核准源码的新目录建立全新版本库。不得复用开发仓库的对象库、分支或远程设置。
+4. 首次公开已从核准源码单独初始化仓库。后续更新保留公开提交历史，不引入开发仓库历史。
 
 ## 延后执行的二进制整批复核
 

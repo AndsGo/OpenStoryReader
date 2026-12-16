@@ -98,3 +98,14 @@ Windows 11 专业版 10.0.26300 的 Windows 沙盒功能仍为禁用（Container
 - 在已有的空公开仓库建立独立根提交 c296f83。与 SHA-256 为 6e335f7f7dea7a09c8c92edf0eee74f41f4cdeb19f880075497a25cdafdec83c 的候选包逐文件核对 115 项，无父提交。发布说明和安全入口随后更新。
 - GitHub 已启用私密报告。核对 API 状态、公开页面按钮和登录跳转。未以独立账号提交报告，维护者通知和私密回复待核验。
 - [首次托管测试](https://github.com/AndsGo/OpenStoryReader/actions/runs/49705682795) 与后续发布提交分别保留运行记录。Windows 包和签名继续暂缓。
+
+### v1.0.0 发布后核验
+
+- [正式版本](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0) 指向 a4079fbed78186bffbd66805c9b5a1b4f49c6352。相对首次提交仅更新公开说明、安全入口及记录。匿名克隆核对了独立根提交。
+- 首次提交和[发布提交的 Actions](https://github.com/AndsGo/OpenStoryReader/actions/runs/49705851748) 均通过。每次 29 项中 26 项通过，3 项因 GPU 或 Windows OCR 等条件跳过。另见[标签运行记录](https://github.com/AndsGo/OpenStoryReader/actions/runs/49706121517)。
+- 从发布附件 source.zip 的内容构建 Docker，Compose 配置通过。镜像内嵌源码和标签均与附件中的 115 个文件逐一一致。未发布镜像或 Windows 程序。
+- 通过公开链接匿名取回两个附件，均与上传前一致。下列摘要仅适用于手工上传的 source.zip，GitHub 自动生成的归档另有封装。
+
+```text
+0b4b56caf2b5d68e22cbd8f4e67e647eee98ee2539a651799d5f7ee7feb3a638  source.zip
+```
