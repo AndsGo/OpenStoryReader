@@ -5,7 +5,7 @@
 
 在自己的电脑或家庭局域网打开 PDF，配上 MP3，标记每一页的开口时间。孩子可以一边听一边看，每次只显示一页。界面为中文，无需注册云端账号。
 
-**v1.0.0 源码候选版。** 首次公开仅提供源码和 Docker 构建配方，[发布检查](docs/release.md)尚未完成。暂不提供 Windows 包或容器镜像。
+**[v1.0.0](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0)** 提供源码和 Docker 构建配方，请在本地构建。暂不提供 Windows 包或容器镜像。
 
 ![从最近阅读选择夜班火车，自动翻两页后手动查看结尾](docs/media/demo.gif)
 

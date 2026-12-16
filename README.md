@@ -5,7 +5,7 @@
 
 Read a PDF on your own computer or home network. Add an MP3, mark where each page begins, and follow the story one page at a time. The interface is in Chinese. No cloud account is required.
 
-**v1.0.0 source candidate.** The planned release includes source and Docker build recipes only. [Release checks](docs/release.md) are pending. Windows packages and container images are excluded.
+**[v1.0.0](https://github.com/AndsGo/OpenStoryReader/releases/tag/v1.0.0)** includes source and Docker build recipes. Build locally. Windows binaries and container images are excluded.
 
 ![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo.gif)
 

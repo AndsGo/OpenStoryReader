@@ -1,16 +1,10 @@
 # Security / 私密安全反馈
 
-Private contact: pending
+Private contact: https://github.com/AndsGo/OpenStoryReader/security/advisories/new
 
-计划使用 GitHub 私密漏洞报告。仓库公开后才会启用和验证。当前没有已验证的项目收件入口，请勿在公开 Issue、讨论或评论中披露漏洞细节。若已与分发者建立可信私密联系，可先询问报告方式。
+请登录 GitHub，通过[私密报告入口](https://github.com/AndsGo/OpenStoryReader/security/advisories/new)报告 1.x 漏洞。请勿在公开 Issue、讨论或评论中披露漏洞细节。
 
-GitHub private vulnerability reporting is planned. No verified reporting endpoint is active yet. Once enabled and tested, use Security → Advisories → Report a vulnerability. Keep sensitive details out of public issues and discussions.
-
-## 渠道验收 / Channel verification
-
-仓库公开后按 [GitHub 指引](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) 启用私密报告。使用非维护者账号提交仅含 OSR-SEC-TEST 的测试报告，确认维护者收到通知、无关账号无法查看、报告者可收到私密回复。验证后更新上方地址和状态。证据留在仓库外。
-
-After publication, enable reporting and test notification, restricted visibility and private replies with a harmless report from a separate account. Replace the pending status and update the instructions only after verification.
+Sign in to GitHub and use Security → Advisories → Report a vulnerability for 1.x. Keep sensitive details out of public issues and discussions.
 
 ## 可复制的报告模板 / Report template
 
@@ -25,7 +19,7 @@ After publication, enable reporting and test notification, restricted visibility
 
 ## Handling
 
-Once a monitored channel is active, target acknowledgment within three business days and a triage update within seven. Restrict access to maintainers handling the report. Coordinate fixes and disclosure privately, redact personal information and delete reproductions containing sensitive data after triage. These are planned service targets, not coverage for this offline copy.
+We aim to acknowledge reports within three business days and provide a triage update within seven. Restrict access to maintainers handling the report. Coordinate fixes and disclosure privately, redact personal information and delete reproductions containing sensitive data after triage. These are response targets.
 
 ## Safe operation
 

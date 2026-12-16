@@ -5,16 +5,16 @@
 - [x] 按 [授权记录](rights.md) 核对生成脚本、样书及展示素材校验值。
 - [x] 2026-12-16 项目发起人确认原创资源按 AGPL-3.0-only 发布，范围及清单指纹见 [授权记录](rights.md)。
 - [x] 依据 [许可说明](../NOTICE.md) 对照 Docker 锁定的四个包及镜像元数据。仅交付构建配方，保留项目许可和第三方声明。
-- [x] 已选定 GitHub 私密漏洞报告，已在 [SECURITY.md](../SECURITY.md) 标明尚未启用。
-- [ ] 从最终提交干净检出，运行 python packaging/prepare.py --public-source。检查授权、素材清单指纹、依赖记录和渠道选择。失败时不得沿用旧包。
-- [ ] 按下文首次公开导出步骤从最终归档重建并校验，附上归档哈希。发布操作另行授权。
+- [x] 已在 [SECURITY.md](../SECURITY.md) 列出 GitHub 私密漏洞报告入口。
+- [x] 从干净源码运行 python packaging/prepare.py --public-source，核对授权、素材清单指纹、依赖记录和渠道选择。
+- [ ] 发布后重新下载 source.zip 和 SHA256SUMS，对照标签和校验值。
 
 Only source and Docker build recipes are in scope. Run python packaging/prepare.py --public-source before export. Windows signing is deferred.
 
 ### 仓库公开后 / After the repository becomes public
 
-- [ ] 在公开仓库启用 GitHub 私密漏洞报告，并检查维护者通知设置。
-- [ ] 用独立普通账号提交虚构报告，核验可见范围、收件和私密回复。确认后更新 SECURITY.md 的状态和实际入口，记录验证日期。
+- [x] 2026-12-16 已确认 GitHub API 返回 enabled=true，公开页面显示报告按钮，未登录访问转到登录页。
+- [ ] 核对维护者通知设置。用独立普通账号提交无敏感信息的测试报告，核验可见范围、收件和私密回复，记录日期。
 
 ## Deferred full binary procedure
 

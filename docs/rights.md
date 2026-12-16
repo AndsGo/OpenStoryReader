@@ -23,7 +23,7 @@
   Approved manifests SHA-256 = d3b1a32a8fc90c34a2ebaddfd64b603b4605b0d63852f53a31250d69917a0560
 
 - [x] 依赖清单 / Dependency inventory — 已核对 [运行依赖和分发范围](../NOTICE.md)。本次不附依赖安装包、基础镜像、构建出的镜像或程序。保留现有许可及声明。
-- [x] 渠道选择 / Reporting plan — 2026-12-16 选用 GitHub 私密漏洞报告。公开后按 [SECURITY.md](../SECURITY.md) 启用和实测。
+- [x] 渠道选择 / Reporting plan — 2026-12-16 已启用 GitHub 私密漏洞报告，入口见 [SECURITY.md](../SECURITY.md)。独立账号收发验证见发布清单。
 
 只在对应证据齐备后将条目改为已选中。素材、许可、配方或渠道变更后重新核对相关项。公开文件不附私人证据。
 
