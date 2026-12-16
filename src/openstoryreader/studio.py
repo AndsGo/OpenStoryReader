@@ -1,0 +1,121 @@
+"""Per-book review drafts and guarded publication for the local web reader."""
+import json
+import math
+from threading import Thread
+from uuid import uuid4
+
+from .book_packages import file_hash, read_package
+from .reading_pages import _render_lock
+from .tools.narration import checked_cues, generate, write_json
+
+
+def fingerprint(book):
+    folder = book['folder']
+    timing = folder / 'page-cues.json'
+    return dict(pdfSha256=file_hash(folder / 'book.pdf'),
+                audioSha256=file_hash(folder / 'narration.mp3'),
+                timingHash=file_hash(timing) if timing.exists() else None,
+                layout=book['layout'], pageLayouts=book.get('pageLayouts', {}))
+
+
+def check_files(book):
+    folder = book['folder']
+    for name in ('book.pdf', 'narration.mp3', 'book.json', 'page-cues.json'):
+        path = folder / name
+        if path.resolve() != path:
+            raise ValueError('文件路径已变更，请重启服务。')
+    if file_hash(folder / 'book.json') != book['revision']:
+        raise ValueError('绘本已变更，请重启后重新检查。')
+
+
+def run_job(server, book, draft, model, job, ocr, device):
+    try:
+        before = fingerprint(book)
+        rows = generate(book, book['folder'] / 'narration.mp3', model,
+                        lambda message: job.update(message=message), ocr=ocr, device=device)
+        with server.lock:
+            check_files(book)
+            if before != fingerprint(book) or draft.exists():
+                raise ValueError('文件在处理期间发生变化，请重新打开。')
+            draft.parent.mkdir(parents=True, exist_ok=True)
+            write_json(draft, dict(bookId=book['id'], pages=rows, **before))
+    except ImportError:
+        job['error'] = '缺少 Windows 英文 OCR 组件，请安装 ocr 可选依赖或手动标记。'
+    except FileNotFoundError:
+        job['error'] = '请检查 FFmpeg、模型和书库文件是否可用。'
+    except Exception as exc:
+        job['error'] = str(exc)
+    finally:
+        job['running'] = False
+
+
+def studio(server, action, form):
+    book = server.books.get(form.get('id'))
+    if not book or not book['audio']:
+        raise ValueError('请选择带 MP3 的绘本。')
+    check_files(book)
+    folder = book['folder']
+    reports = server.root / 'reports'
+    if reports.resolve() != reports:
+        raise ValueError('报告目录不能指向其他位置。')
+    draft = reports / (book['id'] + '-studio.json')
+    if draft.is_symlink():
+        raise ValueError('草稿不能是链接。')
+    job = server.job
+    if job.get('running') and job['path'] == draft:
+        return dict(running=True, message=job['message'])
+    timing = folder / 'page-cues.json'
+    if not draft.exists():
+        if action == 'align':
+            if job.get('running'):
+                raise ValueError('有其他绘本正在对齐，请稍后再试。')
+            server.job = dict(path=draft, running=True, message='检查音频与绘本')
+            Thread(target=run_job, args=(server, book, draft, server.model, server.job, server.ocr, server.device),
+                   daemon=True).start()
+            return dict(running=True, message='正在开始对齐')
+        if action != 'manual':
+            if action != 'review':
+                raise ValueError('草稿已变更，请重新打开。')
+            return dict(ready=False, message=job.get('error') if job.get('path') == draft else '',
+                        published=timing.exists(), model=server.model.is_file())
+        with _render_lock:
+            current = read_package(folder)
+        rows = [dict(route=r, candidateSeconds=t, status='confirmed' if t is not None else 'pending',
+                     seconds=t) for r, t in current['readingPages']]
+        reports.mkdir(parents=True, exist_ok=True)
+        write_json(draft, dict(bookId=book['id'], pages=rows, **fingerprint(book)))
+    data = json.loads(draft.read_text(encoding='utf-8'))
+    rows = data['pages']
+    if [r['route'] for r in rows] != [r for r, _ in book['readingPages']]:
+        raise ValueError('草稿页序与当前绘本不符。')
+    if action in ('save-review', 'publish', 'discard'):
+        if form.get('version') != file_hash(draft):
+            raise ValueError('草稿已更新，请关闭后重新打开。')
+        if action == 'discard':
+            draft.unlink()
+            return dict(ready=False, published=timing.exists(), model=server.model.is_file())
+        edits = json.loads(form['edits'])
+        if not isinstance(edits, list) or len(edits) != len(rows):
+            raise ValueError('复核页数不符。')
+        for row, edit in zip(rows, edits):
+            if not isinstance(edit, dict) or edit.get('route') != row['route']:
+                raise ValueError('复核页序不符。')
+            status, seconds = edit.get('status'), edit.get('seconds')
+            if status not in ('pending', 'confirmed', 'unread', 'unresolved'):
+                raise ValueError('未知复核状态。')
+            if seconds is not None and (type(seconds) not in (float, int)
+                                        or not math.isfinite(seconds) or seconds < 0):
+                raise ValueError('请输入有效秒数。')
+            row.update(status=status, seconds=seconds)
+        if action == 'publish':
+            cues = checked_cues(rows, folder / 'narration.mp3')
+            if any(data[k] != v for k, v in fingerprint(book).items()):
+                raise ValueError('媒体、书目或已发布的时间表发生变化，不能覆盖。请重新生成草稿。')
+            if timing.exists():
+                backup = reports / (book['id'] + '-backup-' + uuid4().hex + '.json')
+                backup.write_bytes(timing.read_bytes())
+            write_json(timing, dict(pdfSha256=data['pdfSha256'], audioSha256=data['audioSha256'], cues=cues))
+            server.books[book['id']] = book | dict(readingPages=[[r['route'], cues.get(r['route'])] for r in rows])
+            data['timingHash'] = file_hash(timing)
+        write_json(draft, data)
+    return dict(ready=True, pages=rows, version=file_hash(draft), published=timing.exists())

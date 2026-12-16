@@ -1,0 +1,27 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem with a public sample / 用公开样书复现问题
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "For security issues see SECURITY.md. 请勿提交漏洞细节、儿童资料、原书、录音、数据库、个人路径或密钥。Use only synthetic examples and sanitized logs."
+  - type: input
+    id: environment
+    attributes:
+      label: Version, OS, browser and installation method / 版本、系统、浏览器和安装方式
+      placeholder: v1.0.0, Windows 11, Edge, ZIP
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and sample / 复现步骤及样书
+      description: Include the page and audio position when relevant. 翻页问题请注明页码和时间。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results / 预期和实际结果
+    validations:
+      required: true

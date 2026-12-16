@@ -1,0 +1,12 @@
+{
+  "id": "DEMO-0002",
+  "title": "The Night Train",
+  "series": "Paper Harbour",
+  "level": "2",
+  "language": "en",
+  "edition": "2",
+  "source": "OpenStoryReader project / packaging/make_samples.py",
+  "layout": "horizontal",
+  "pdf": "book.pdf",
+  "audioSource": "synthetic"
+}

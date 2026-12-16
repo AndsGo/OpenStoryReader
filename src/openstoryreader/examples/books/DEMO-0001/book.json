@@ -1,0 +1,12 @@
+{
+  "id": "DEMO-0001",
+  "title": "Pip Sets Sail",
+  "series": "Paper Harbour",
+  "level": "1",
+  "language": "en",
+  "edition": "2",
+  "source": "OpenStoryReader project / packaging/make_samples.py",
+  "layout": "single",
+  "pdf": "book.pdf",
+  "audioSource": "synthetic"
+}

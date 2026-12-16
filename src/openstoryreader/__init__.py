@@ -1,0 +1,1 @@
+"""OpenStoryReader local bookshelf."""

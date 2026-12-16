@@ -1,0 +1,35 @@
+services:
+  reader:
+    build: .
+    image: openstoryreader:1.0.0
+    environment:
+      OSR_LIBRARY_ID: "${OSR_LIBRARY_ID:-${OSR_LIBRARY:-demo}}"
+    ports:
+      - "${OSR_BIND:-127.0.0.1}:${OSR_PORT:-8767}:8766"
+      - "127.0.0.1:${OSR_PARENT_PORT:-8768}:8768"
+    command: ["--password-file", "/run/secrets/family", "--parent-port", "8768"]
+    secrets: [family]
+    volumes:
+      - learning:/data
+      - type: bind
+        source: ${OSR_LIBRARY:-./src/openstoryreader/examples}
+        target: /library
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; [socket.create_connection(('127.0.0.1', p), 3).close() for p in (8766,8768)]"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 2m
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+secrets:
+  family:
+    file: ${OSR_PASSWORD_FILE:-./family-password.txt}
+volumes:
+  learning:

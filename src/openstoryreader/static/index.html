@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<title>OpenStoryReader</title>
+<style>
+h1::before{content:"";display:inline-block;width:1.1em;height:1.1em;background:url(/icon.svg) center/contain;vertical-align:-.19em;margin-right:.25em}
+@media(max-width:550px){h1::before{display:none}}
+:root{font:16px system-ui,sans-serif;color:#25312a;background:#f5f3e9}
+*{box-sizing:border-box}body{margin:0}header{padding:24px clamp(16px,5vw,70px);background:#173d31;color:white;display:flex;justify-content:space-between;align-items:center;gap:12px}h1,h2,p{margin:0}main{max-width:1200px;margin:auto;padding:26px 18px}.toolbar,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}input,button{font:inherit}input[type=search]{padding:10px 14px;border:1px solid #b7c3b5;border-radius:8px}button{cursor:pointer;border:1px solid #b7c3b5;border-radius:8px;background:white;color:#173d31;padding:9px 14px}button:disabled{opacity:.45;cursor:default}button.primary{background:#24624c;color:#fff;border-color:#24624c}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}.book{overflow:hidden;padding:0;text-align:left;font-weight:650;box-shadow:0 2px 5px #173d3110}.book img{width:100%;height:130px;object-fit:contain;background:#faf9f4}.book span{display:block;padding:0 12px 12px}.book small{display:block;padding:10px 12px 4px;color:#527362}.sheet{background:#e6e9df;border-radius:12px;min-height:240px;display:grid;place-items:center;padding:10px}.sheet img{max-width:100%;max-height:66vh;object-fit:contain}.controls audio{width:min(100%,400px)}.controls label{padding:5px}.muted{color:#476356}[hidden]{display:none!important}#status{margin-top:10px}
+header{flex-wrap:wrap}h1{font-size:clamp(21px,4vw,30px)}
+select,dialog input{font:inherit;padding:9px;border-radius:8px;border:1px solid #b7c3b5;min-width:0;max-width:100%}
+dialog{width:min(520px,94vw);border:none;border-radius:18px;padding:26px;color:#173d31}
+dialog::backdrop{background:#102d27a8}dialog form,dialog label{display:grid;gap:8px;min-width:0}
+dialog form{gap:15px}dialog p{line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+dialog .controls{margin:0;justify-content:flex-end}.warn{color:#963910}
+#drop{display:block;border:2px dashed #75a28e;background:#eff7f0;padding:22px 12px;text-align:center;overflow-wrap:anywhere}
+#drop.over{background:#d2eed8}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#libraryName{font-size:14px}#newBook{margin-left:auto}
+#studio{width:min(960px,96vw);padding:22px}
+#studio .controls{justify-content:flex-start;margin:12px 0}
+#studio h2{font-size:21px}
+#workspace{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#workspace>*{min-width:0}
+#proof{display:block;width:100%;object-fit:contain;max-height:53vh;background:#f3f2e9}
+#track{width:100%;margin-top:12px}
+#stamp{width:105px}
+#reviewNote{margin:12px 0}
+#startReview{background:#eff6ef;border-radius:10px;padding:14px}
+#studio progress{width:100%;accent-color:#24624c}
+@media(max-width:690px){#workspace{grid-template-columns:1fr}#proof{max-height:27vh}}
+#settings{width:min(650px,95vw)}
+#hardware,#results{white-space:pre-line;overflow-wrap:anywhere;background:#f2f6f1;border-radius:10px;padding:14px}
+#settings small{line-height:1.6;overflow-wrap:anywhere}
+#environment{margin-left:auto}
+button,select,input[type=search]{min-height:44px}
+#title,.book,#switch{overflow-wrap:anywhere;min-width:0}
+#page{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-drag:none}
+.sheet{grid-template-columns:minmax(0,1fr)}
+#family{color:#d4ecd8;font-size:14px}
+@media(max-width:1024px){
+  header{padding:16px 4vw}main{padding:12px 3vw}
+  .toolbar,.controls{gap:8px;margin:10px 0}
+  .shelf{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  #title{font-size:19px;flex:1 1 180px}
+  #reader>.controls{justify-content:center}
+  .sheet img{max-height:60dvh}
+  #level,#search{max-width:100%;min-width:0;flex:1 1 180px}
+}
+@media(max-width:560px){
+  header{padding:12px;gap:8px}h1{font-size:20px}
+  header button{padding:7px 10px;font-size:14px}
+  #library .toolbar{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #level,#search{width:100%}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .book img{height:112px}.book span,.book small{padding-left:8px;padding-right:8px}
+  #reader>.controls button{flex:1}
+  #autoLabel{display:flex;align-items:center;min-height:44px}
+  .sheet{padding:4px;min-height:160px}.sheet img{max-height:54dvh}
+  #reader audio{width:100%}#status{font-size:14px}
+  dialog{padding:16px}dialog .pair{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:530px) and (orientation:landscape){
+  .sheet{min-height:120px}.sheet img{max-height:80dvh}
+}
+#learnerBar,#views,#practice{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#learnerBar{padding:12px 0;border-bottom:1px solid #d9ddd1;margin-bottom:14px}
+#profile{max-width:42vw}#statsButton{margin-left:auto}
+#views button{border:0;background:transparent;font-weight:600}
+#views [aria-pressed=true],#repeat[aria-pressed=true]{background:#24624c;color:white}
+#favorite[aria-pressed=true]{background:#fff3c7;color:#744813;border-color:#d6ad50}
+#practice{justify-content:center}#practice select{min-height:44px}
+#metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+#metrics span{background:#eff6ef;border-radius:12px;padding:16px;display:grid;gap:6px}
+#metrics strong{font-size:24px}#statsTitle{overflow-wrap:anywhere}
+#empty{padding:35px 12px;text-align:center}#storageWarning{padding:8px}
+@media(max-width:560px){
+  #views button,#learnerBar button{padding:8px;font-size:14px}
+  #views,#learnerBar{gap:4px}#profile{max-width:34vw}
+  #level[hidden]~#search{grid-column:2}#reader .toolbar{gap:6px}
+  #reader .toolbar button{font-size:14px;padding:7px}
+  #reader #title{order:3;flex-basis:100%}
+}
+#planDialog{width:min(580px,95vw)}
+#planDialog h2{overflow-wrap:anywhere;flex:1;min-width:0}
+#planDialog .controls{justify-content:space-between;margin:12px 0;gap:6px}
+#todayPlan,#weekReport{padding:12px;background:#eff6ef;border-radius:12px;line-height:1.8}
+#calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+#calendar span,#calendar button{padding:8px 0;border:0;font-size:14px;background:#f6f5ef}
+#calendar .read{background:#ccead7}#calendar .met{background:#24624c;color:white}
+#calendar [aria-current]{outline:2px solid #b46d19}
+#planDialog details{margin-top:16px;border-top:1px solid #ddd;padding-top:14px}
+#planDialog summary{cursor:pointer;font-weight:bold}
+#planDialog p{margin:8px 0}
+#devices article{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid #d9ddd1;overflow-wrap:anywhere}
+#devices small{color:#476356}#accessDialog h2,#pinDialog h2{margin-bottom:12px}
+#accessDialog .controls,#blocked .controls{margin:14px 0}
+#mode{font-weight:600;color:#e0f2da}#deviceCode{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><h1>OpenStoryReader</h1><span id="mode"></span><button id="unlock" hidden>家长解锁</button>
+<button id="permissions" hidden>设备与 PIN</button><button id="lock" hidden>进入儿童模式</button><span id="family" hidden>家庭书库 · 学习同步</span><button id="environment" hidden>处理环境</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button></header>
+<main>
+<p id="storageWarning" class="warn" role="status" hidden>学习记录同步异常。</p>
+<section id="portalIntro" hidden>
+<h2>家庭学习管理</h2>
+<p id="portalHelp" class="muted"></p>
+</section>
+<section id="library">
+<div id="learnerBar">
+<label for="profile">读者</label><select id="profile"></select>
+<button id="profiles" hidden>管理档案</button><button id="statsButton">阅读统计</button><button id="openPlan" hidden>家长管理</button>
+</div>
+<div class="controls"><span class="muted" id="syncState" role="status">正在连接…</span>
+<button id="exportOld" hidden>导出本机旧记录</button><button id="syncNow">同步记录</button><button id="migrate" hidden>迁移本机旧记录</button></div>
+<div id="mediaShelf"><nav id="views" aria-label="书架视图">
+<button data-view="all" aria-pressed="true">分级书架</button>
+<button data-view="recent" aria-pressed="false">最近阅读</button>
+<button data-view="favorites" aria-pressed="false">我的收藏</button>
+</nav>
+<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="输入编号或书名"><span id="count" class="muted"></span><button id="newBook" hidden class="primary">＋ 导入绘本</button></div>
+<div class="shelf" id="shelf"></div><p class="muted" id="empty" hidden></p>
+</div></section>
+<section id="reader" hidden>
+<div class="toolbar"><button id="back">返回书架</button><h2 id="title"></h2><button id="favorite" aria-pressed="false">☆ 收藏</button><button id="edit">编辑书目</button><button id="align" class="primary">智能对齐</button></div>
+<div class="sheet"><img id="page" alt=""></div>
+<div class="controls">
+<button id="prev">上一页</button><span id="counter"></span><button id="next">下一页</button>
+<label id="autoLabel" hidden><input type="checkbox" id="auto" checked> 自动翻页</label>
+</div>
+<div class="controls"><button class="primary" id="listen">开始听读</button><audio controls id="audio"></audio></div>
+<div id="practice"><button id="restart">从头读</button>
+<label id="rateLabel">语速 <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select> ×</label>
+<button id="repeat" aria-pressed="false">单页循环</button></div>
+<p id="status" class="muted" role="status"></p>
+</section>
+<p id="error" role="alert"></p>
+<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.0.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
+</main>
+<dialog id="profileDialog">
+<form id="profileForm"><h2>读者档案</h2>
+<p>选用昵称即可。档案与学习记录由家庭共享。所有已连接的家庭成员都可查看和管理档案。删除将影响全部设备。</p>
+<div class="controls"><button type="button" id="downloadLegacy" hidden>导出旧版记录</button>
+<button type="button" id="importLegacy">导入旧版 JSON</button>
+<input type="file" id="legacyFile" accept=".json" hidden></div>
+<label>昵称<input id="nickname" required maxlength="24" autocomplete="off"></label>
+<p class="warn" id="profileError" role="alert"></p>
+<div class="controls"><button type="button" id="removeProfile">删除当前档案</button><button type="button" id="closeProfile">取消</button><button id="renameProfile" type="submit">重命名</button><button class="primary" id="addProfile" type="submit">新增档案</button></div>
+</form></dialog>
+<dialog id="planDialog" aria-labelledby="planTitle">
+<div class="controls"><h2 id="planTitle"></h2><button id="closePlan">关闭</button></div>
+<div id="todayPlan"></div>
+<details id="goalSettings"><summary>每日阅读目标</summary>
+<p>从今天生效，填 0 可停用单项。两项都设置时需同时完成。</p>
+<form id="goalForm"><div class="pair">
+<label>阅读页数<input type="number" name="pages" min="0" max="9999" required></label>
+<label>听读分钟<input type="number" name="minutes" min="0" max="1440" required></label>
+</div><button class="primary">保存目标</button></form></details>
+<div class="controls"><button id="prevMonth">上月</button><strong id="monthLabel"></strong><button id="nextMonth">下月</button></div>
+<div id="calendar" aria-label="阅读日历"></div>
+<p class="muted">浅绿已读 · 深绿达标 · 金框今天。点日期查看当周报告。</p>
+<p id="dayDetail"></p>
+<div class="controls"><button id="prevWeek">上周</button><strong>学习周报</strong><button id="nextWeek">下周</button></div>
+<div id="weekReport"></div>
+<details id="backupSettings"><summary>学习数据库备份与恢复</summary>
+<p>包含所有书库的全部读者记录，不含绘本。请妥善保管，仅恢复可信备份。恢复前请暂停其他设备阅读。</p>
+<button id="downloadDB">下载备份</button>
+<label>选择备份预览<input type="file" id="dbFile" accept=".sqlite3,.db"></label>
+<p id="dbPreview"></p><button hidden id="restoreDB">恢复全部学习数据</button></details>
+<p id="planMessage" role="status"></p>
+</dialog>
+<dialog id="statistics"><h2 id="statsTitle"></h2><div id="metrics"></div>
+<p>按本地日期统计打开绘本的天数。同一本书的同一阅读页只计一次。听读时间按播放时长累计，含循环，不计暂停和拖动跳过的时间。</p>
+<div class="controls"><button id="closeStats">关闭</button></div></dialog>
+<dialog id="pinDialog"><form id="pinForm">
+<h2 id="pinTitle"></h2><p>本机家长权限有效 10 分钟。交给孩子前请点击「进入儿童模式」。</p>
+<label id="oldLabel">当前 PIN<input id="oldPin" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{6,12}" required></label>
+<label>家长 PIN（6 至 12 位数字）<input id="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6,12}" required></label>
+<label id="againLabel">再次输入<input id="again" type="password" autocomplete="off" inputmode="numeric" required></label>
+<p id="pinError" class="warn" role="alert"></p>
+<div class="controls"><button type="button" id="cancelPin">取消</button><button class="primary" id="submitPin">确认</button></div>
+</form></dialog>
+<dialog id="accessDialog"><h2>家庭设备与权限</h2>
+<p>按当前书库管理。核对家庭页顶部的设备码。限制针对学习档案，家庭密码仍允许访问绘本资源。</p>
+<div class="controls"><button id="changePin">修改 PIN</button><button id="refreshDevices">刷新设备</button><button id="closeAccess">关闭</button></div>
+<label style="display:block"><input type="checkbox" id="approval"> 新浏览器须先批准才能访问学习档案</label>
+<p class="muted">如需限制指定设备，请先启用审批，避免清除浏览器数据后重新获得全部档案。</p>
+<div id="devices"></div><p id="accessError" class="warn" role="alert"></p></dialog>
+<dialog id="blocked"><h2>等待家长授权</h2><p id="deviceCode"></p><p>请家长在本机「设备与 PIN」核对设备码并分配读者。</p>
+<div class="controls"><button id="retryAccess">重新检查</button></div></dialog>
+<dialog id="picker">
+<form id="chooseForm">
+<h2>选择绘本书库</h2>
+<p>选择包含 books 的目录，或选择一个空文件夹新建书库。下次启动时自动打开。</p>
+<button type="button" id="browse">浏览本机文件夹…</button>
+<label>书库根目录<input id="location" name="path" placeholder="也可粘贴完整路径" required></label>
+<p id="pickError" class="warn" role="status"></p>
+<div class="controls"><button type="button" id="dismiss">先看示例</button><button class="primary" id="use">打开书库</button></div>
+</form></dialog>
+<dialog id="editor">
+<form id="details">
+<h2 id="heading">导入绘本</h2>
+<input type="file" id="files" accept=".pdf,.mp3" multiple hidden>
+<button type="button" id="drop">拖入或点击选择 PDF 和可选的 MP3</button>
+<label>书名<input id="nameInput" name="title" maxlength="160" required></label>
+<div class="pair">
+<label>系列<input id="seriesInput" name="series" list="seriesOptions" maxlength="160" required></label>
+<label>级别（选填）<input id="levelInput" name="level" list="levelOptions" maxlength="160"></label>
+</div>
+<datalist id="seriesOptions"></datalist><datalist id="levelOptions"></datalist>
+<div class="pair" id="options">
+<label>页面版式<select id="layout" name="layout"><option value="auto">逐页自动识别</option><option value="single">单页</option><option value="horizontal">左右拼版</option><option value="vertical">上下拼版</option></select></label>
+<label id="sourceLabel">朗读来源<select name="audioSource"><option value="original">原版朗读</option><option value="synthetic">合成朗读</option><option value="video">视频提取</option></select></label>
+</div>
+<p id="summary" class="muted"></p><p id="problem" class="warn" role="alert"></p>
+<div class="controls"><button type="button" id="cancel">取消</button><button class="primary" id="save">确认上架</button></div>
+</form></dialog>
+<script src="/reader.js"></script>
+<dialog id="studio" aria-labelledby="studioTitle">
+<div class="controls"><h2 id="studioTitle">智能对齐</h2><button id="exitReview" style="margin-left:auto">关闭</button></div>
+<p id="reviewNote" role="status"></p>
+<section id="startReview" hidden>
+<p>读取英文正文，扫描页调用已选择的 OCR，再用本机 Whisper 转写英文朗读。生成的候选时间需要逐页试听，发布前不改变阅读效果。</p>
+<div class="controls"><button class="primary" id="generate">生成候选时间</button><button id="manual">手动标记</button></div>
+</section>
+<section id="workspace" hidden>
+<div>
+<img id="proof" alt="当前复核页">
+<audio id="track" controls preload="metadata"></audio>
+<div class="controls"><button id="preview">试听前后句</button><button id="mark">取当前播放位置</button></div>
+</div>
+<div>
+<progress id="completion" aria-label="复核进度"></progress>
+<div class="controls"><button id="earlier">上一页</button><select id="jump" aria-label="选择复核页"></select><button id="later">下一页</button></div>
+<p id="opening"></p><p class="muted" id="context"></p>
+<div class="controls"><button id="minus">−0.1</button><input id="stamp" type="number" aria-label="起点秒数" min="0" step="0.001" placeholder="起点秒数"><button id="plus">+0.1</button></div>
+<p id="suggestion"></p>
+<div class="controls"><button class="primary" id="confirmTime">确认并继续</button><button id="unread">未朗读</button><button id="unsure">存疑</button></div>
+<p class="muted">只发布已确认的时间。未朗读和存疑页仍可手动查看。</p>
+<div class="controls"><button id="saveDraft">保存草稿</button><button id="publish" class="primary">发布翻页</button><button id="discard">丢弃草稿</button></div>
+</div>
+</section>
+<p class="warn" id="reviewError" role="alert"></p>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<form id="preferences">
+<h2 id="settingsTitle">智能处理环境</h2>
+<p id="hardware" role="status">检测本机环境…</p>
+<label>英文 OCR<select name="ocr" id="engine">
+<option value="auto">自动 · 优先 Windows，缺失时使用 Tesseract</option>
+<option value="windows">Windows OCR</option>
+<option value="tesseract">Tesseract · 跨平台</option>
+</select></label>
+<label>Whisper 模型<select name="model" id="model"></select></label>
+<label>转写设备<select name="device" id="device">
+<option value="cpu">CPU · 默认</option><option value="gpu">GPU · 保存时验证实际后端</option>
+</select></label>
+<small class="muted">把可信的 GGML .bin 文件放到 ~/.openstoryreader/models/ 后重新检测。命令行指定的外部模型仅本次有效。设置用于之后启动的任务，已有草稿不变。</small>
+<details><summary>如何补齐依赖？</summary>
+<p>安装含 whisper 滤镜的 FFmpeg 和 ffprobe，加入 PATH 后重启。Windows 英文 OCR 需要系统英语识别组件和项目的 ocr 可选依赖。跨平台 OCR 请将 eng.traineddata 放入 ~/.openstoryreader/tessdata/。没有模型也可阅读和手动标记。</p></details>
+<p id="results" hidden></p>
+<p id="envStatus" role="status"></p>
+<div class="controls">
+<button type="button" id="recheck">重新检测</button><button type="button" id="bench">测试识别与转写</button>
+<button type="button" id="closeSettings">关闭</button><button class="primary" id="apply">保存设置</button>
+</div>
+</form></dialog>
+<script src="/access.js"></script>
+<script src="/plan.js"></script>
+<script src="/learning.js"></script>
+<script src="/studio.js"></script>
+<script src="/start.js"></script>
+</body>
+</html>

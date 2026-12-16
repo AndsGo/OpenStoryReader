@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>OpenStoryReader</title>
+  <rect width="128" height="128" rx="30" fill="#123e39"/>
+  <circle cx="90" cy="32" r="11" fill="#ffbf58"/>
+  <path fill="#fff9e8" d="M59 17 25 62Q42 61 59 70Z"/>
+  <path fill="#ff845e" d="M67 34 94 61Q78 63 67 70Z"/>
+  <path fill="#fff9e8" d="M15 70Q40 69 61 81V108Q41 96 15 96Z"/>
+  <path fill="#73dbbc" d="M67 81Q88 69 113 70V96Q87 96 67 108Z"/>
+</svg>

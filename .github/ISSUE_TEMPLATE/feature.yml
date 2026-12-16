@@ -1,0 +1,24 @@
+name: Feature request / 功能建议
+description: Describe a reading or setup need / 描述阅读或部署需求
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: "Check ROADMAP.md first. 请先查看路线图，避免分享儿童信息或私人文件。"
+  - type: textarea
+    id: need
+    attributes:
+      label: What is difficult today? / 目前哪一步不方便？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like? / 如何判断改进有效？
+      description: Use an example with a bundled book. 可以用内置样书举例。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds and privacy considerations / 现有办法与隐私影响

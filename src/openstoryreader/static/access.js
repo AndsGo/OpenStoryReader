@@ -1,0 +1,123 @@
+const permissions = (() => {
+  const session='osr.parent', device='osr.device';
+  let key, operation;
+  function headers() {
+    return state.readOnly ? {'X-Device':key} : {'X-Parent':sessionStorage.getItem(session)||''};
+  }
+  async function request(action,fields={}) {
+    const response=await fetch('/access',{method:'POST',headers:{...headers(),'X-Reader':'access',
+      'Content-Type':'application/json'},body:JSON.stringify({scope:state.scope,action,...fields})});
+    if (!response.ok) throw Error('无法操作，请刷新后重试。');
+    const result=await response.json();
+    if (result.error) throw Error(result.error);
+    return result;
+  }
+  function pin(action) {
+    operation=action;
+    $('pinForm').reset();
+    $('pinError').textContent='';
+    $('pinTitle').textContent={setup:'首次设置家长 PIN',change:'修改家长 PIN',unlock:'家长解锁'}[action];
+    $('againLabel').hidden=$('again').disabled=action==='unlock';
+    $('oldLabel').hidden=$('oldPin').disabled=action!=='change';
+    $('pinDialog').showModal();
+  }
+  $('cancelPin').onclick=()=>$('pinDialog').close();
+  $('pinDialog').onclose=()=>$('pinForm').reset();
+  $('pinForm').onsubmit=async e=>{
+    e.preventDefault();
+    const value=$('pin').value;
+    if (operation!=='unlock' && $('again').value!==value) {
+      $('pinError').textContent='两次输入不一致。';
+      return;
+    }
+    $('submitPin').disabled=true;
+    try {
+      const result=await request(operation,operation==='change'?{pin:$('oldPin').value,newPin:value}:{pin:value});
+      sessionStorage.setItem(session,result.secret);
+      location.reload();
+    } catch(e) { $('pinError').textContent=e.message; }
+    finally { $('submitPin').disabled=false; }
+  };
+  $('lock').onclick=async()=>{
+    try {
+      await request('lock');
+      sessionStorage.removeItem(session);
+      location.reload();
+    } catch(e) { alert(e.message); }
+  };
+  async function devices(action='list',fields={}) {
+    $('accessError').textContent='';
+    try {
+      const data=await request(action,fields);
+      $('approval').checked=data.required;
+      $('devices').replaceChildren(...data.devices.map(([device,label,role])=>{
+        const row=document.createElement('article'), title=document.createElement('strong');
+        title.textContent='设备 '+device.slice(0,10);
+        const info=document.createElement('small');
+        info.textContent=label;
+        const select=document.createElement('select');
+        select.setAttribute('aria-label',title.textContent);
+        select.add(new Option('停用学习档案','blocked'));
+        select.add(new Option('可切换全部读者','all'));
+        for (const c of learning.readers()) select.add(new Option('仅限 '+c.name,c.id));
+        select.value=role;
+        if (!select.value) select.value='blocked';
+        select.onchange=()=>devices('assign',{device,role:select.value});
+        row.append(title,info,select);
+        return row;
+      }));
+      if (!data.devices.length) $('devices').textContent='还没有家庭设备连接此书库。';
+    } catch(e) { $('accessError').textContent=e.message; }
+  }
+  $('approval').onchange=()=>devices('approval',{required:$('approval').checked});
+  $('permissions').onclick=()=>{ $('accessDialog').showModal(); devices(); };
+  $('refreshDevices').onclick=()=>devices();
+  $('closeAccess').onclick=()=>$('accessDialog').close();
+  $('changePin').onclick=()=>pin('change');
+  $('retryAccess').onclick=()=>location.reload();
+  $('blocked').oncancel=e=>e.preventDefault();
+  function block() {
+    if (!$('blocked').open) {
+      $('audio').pause();
+      $('blocked').showModal();
+    }
+  }
+  async function init() {
+    if (state.readOnly) {
+      key=localStorage.getItem(device);
+      if (!/^[0-9a-f]{64}$/.test(key)) {
+        key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem(device,key);
+      }
+    }
+    const status=await request('status');
+    state.parent=status.role==='parent';
+    $('mode').textContent=state.parent?'家长模式 · 10 分钟内有效':'儿童模式';
+    if (state.readOnly) {
+      $('deviceCode').textContent='设备码 '+status.code;
+      $('mode').textContent+=' · '+status.code;
+      if (status.role==='blocked') { block(); return false; }
+    } else {
+      $('unlock').hidden=state.parent;
+      $('unlock').textContent=status.setup?'设置家长 PIN':'家长解锁';
+      $('unlock').onclick=()=>pin(status.setup?'setup':'unlock');
+      if (state.portal && !state.parent) {
+        $('mode').textContent='管理页已锁定';
+        $('portalHelp').textContent=status.setup?'请先设置独立的家长 PIN。':'请用家长 PIN 解锁后管理家庭学习数据。';
+        return false;
+      }
+      if (status.setup && state.setup) pin('setup');
+    }
+    $('profiles').hidden=$('permissions').hidden=$('lock').hidden=!state.parent;
+    if (!state.parent) state.demo=true;
+    else {
+      setTimeout(()=>location.reload(),Math.ceil(status.remaining*1000)+100);
+      setInterval(async()=>{
+        try { if ((await request('status')).role!=='parent') location.reload(); }
+        catch { sessionStorage.removeItem(session); location.reload(); }
+      },5000);
+    }
+    return true;
+  }
+  return {headers,init,block};
+})();

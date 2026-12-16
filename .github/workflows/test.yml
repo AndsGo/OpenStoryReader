@@ -1,0 +1,43 @@
+name: Reader tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Check public file inventory
+        shell: python
+        run: |
+          from pathlib import Path
+          import subprocess
+
+          tracked = set(subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")[:-1])
+          files = Path("packaging/source.txt").read_text().splitlines()
+          if sorted(tracked) != sorted(files):
+              raise SystemExit("Tracked files differ from the public source list")
+          if Path(".dockerignore").read_text().splitlines() != ["**", *("!" + n for n in files)]:
+              raise SystemExit("Docker context differs from the public source list")
+      - run: python packaging/prepare.py
+      - run: python -m pip install ".[dev]"
+      - run: python -m pip check
+      - name: Verify installed source and notices
+        shell: python
+        run: |
+          from pathlib import Path
+          import openstoryreader
+
+          release = Path(openstoryreader.__file__).parent / "release"
+          for name in ("source.zip", "LICENSE", "NOTICE.md", "SECURITY.md", "PRIVACY.md"):
+              if (release / name).read_bytes() != (Path("src/openstoryreader/release") / name).read_bytes():
+                  raise SystemExit(f"Incorrect installed file: {name}")
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -v
