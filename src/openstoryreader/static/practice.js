@@ -8,15 +8,15 @@ const practice = (() => {
   function controls() {
     const busy=pending || !!recorder;
     record.disabled=pending || !allowed || recorder?.state==='inactive';
-    record.textContent=recorder?'停止录音':clip?'重新录音':'开始录音';
+    record.textContent=recorder?tr('停止录音'):clip?tr('重新录音'):tr('开始录音');
     record.dataset.live=status.dataset.live=String(!!recorder);
     $('reference').disabled=busy || start==null;
     $('replay').disabled=!clip || busy;
     $('compare').disabled=!clip || busy || start==null;
     $('erase').disabled=!clip || busy;
     $('finishPractice').disabled=busy;
-    $('reference').textContent=playing===original?'停止播放':'听原音';
-    $('replay').textContent=playing===mine?'停止播放':'听自己';
+    $('reference').textContent=playing===original?tr('停止播放'):tr('听原音');
+    $('replay').textContent=playing===mine?tr('停止播放'):tr('听自己');
   }
   function silence() {
     clearInterval(boundary);
@@ -60,7 +60,7 @@ const practice = (() => {
     const stopping=playing===player && !compare;
     silence();
     if (stopping) {
-      message('播放已停止。');
+      message(tr('播放已停止。'));
       controls();
       return;
     }
@@ -74,7 +74,7 @@ const practice = (() => {
       if (playing===player && ref && player.currentTime<position) player.currentTime=position;
     };
     player.playbackRate=ref?audio.playbackRate:1;
-    message(ref?'正在听本页配套朗读…':'正在听自己的录音…');
+    message(ref?tr('正在听本页配套朗读…'):tr('正在听自己的录音…'));
     controls();
     if (ref && end!==undefined) boundary=setInterval(()=>{
       if (!original.seeking && original.currentTime>=end) complete(original);
@@ -83,7 +83,7 @@ const practice = (() => {
       if (player!==playing || e.name==='AbortError') return;
       silence();
       controls();
-      message('播放失败，请重试或单独点「听自己」。');
+      message(tr('播放失败，请重试或单独点「听自己」。'));
     });
   }
   function complete(player) {
@@ -91,14 +91,14 @@ const practice = (() => {
     const next=comparing;
     silence();
     if (next) play(mine);
-    else { controls(); message('播放结束，可以再听或继续练习。'); }
+    else { controls(); message(tr('播放结束，可以再听或继续练习。')); }
   }
   original.onended=()=>complete(original);
   mine.onended=()=>complete(mine);
   $('reference').onclick=()=>play(original);
   $('replay').onclick=()=>play(mine);
   $('compare').onclick=()=>play(original,true);
-  $('erase').onclick=()=>{ erase(); message('已清除这段录音。'); };
+  $('erase').onclick=()=>{ erase(); message(tr('已清除这段录音。')); };
 
   async function check(id) {
     let ok=false;
@@ -107,9 +107,9 @@ const practice = (() => {
     allowed=ok;
     if (!ok && (pending || recorder || clip)) {
       erase();
-      message('无法确认录音许可，已清除本页录音。');
+      message(tr('无法确认录音许可，已清除本页录音。'));
     }
-    $('recordHint').textContent=ok?(location.protocol==='https:'?'HTTPS 已连接。':'')+'点击开始才使用麦克风。':'录音关闭或无法验证。家长可在「设备与 PIN」中开启。';
+    $('recordHint').textContent=ok?(location.protocol==='https:'?tr('HTTPS 已连接。'):'')+tr('点击开始才使用麦克风。'):tr('录音关闭或无法验证。家长可在「设备与 PIN」中开启。');
     controls();
     return ok;
   }
@@ -124,20 +124,20 @@ const practice = (() => {
     original.removeAttribute('src');
     original.load();
     if (start!=null) original.src=audio.src;
-    $('practiceTitle').textContent='跟读 · 第 '+page+' / '+readingPages.length+' 页';
+    $('practiceTitle').textContent=tr('跟读 · 第 ')+page+' / '+readingPages.length+tr(' 页');
     $('practiceImage').src=$('page').src;
     $('practiceImage').alt=$('page').alt;
-    $('practiceCount').textContent='已练 '+learning.practiceCount()+' 次';
+    $('practiceCount').textContent=tr('已练 ')+learning.practiceCount()+tr(' 次');
     $('practicePrev').disabled=page===1;
     $('practiceNext').disabled=page===readingPages.length;
-    message(start==null?'本页没有独立朗读，可看图自主朗读。':'先听本页朗读，再试着读一遍。'+(book.audioSource==='synthetic'||book.syntheticPages?.length?'本书含合成朗读。':''));
+    message(start==null?tr('本页没有独立朗读，可看图自主朗读。'):tr('先听本页朗读，再试着读一遍。')+(book.audioSource==='synthetic'||book.syntheticPages?.length?tr('本书含合成朗读。'):''));
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       $('recordHint').textContent=!window.isSecureContext
-        ? '手机和平板录音请用受信任的 HTTPS 家庭地址。普通 HTTP 仍可听读和记次。'
-        : '当前浏览器不支持录音，请用系统浏览器打开并检查麦克风权限。';
+        ? tr('手机和平板录音请用受信任的 HTTPS 家庭地址。普通 HTTP 仍可听读和记次。')
+        : tr('当前浏览器不支持录音，请用系统浏览器打开并检查麦克风权限。');
       return;
     }
-    $('recordHint').textContent='检查家长许可…';
+    $('recordHint').textContent=tr('检查家长许可…');
     check(id);
     monitor=setInterval(()=>{ if (pending || recorder || clip) check(id); },3000);
   }
@@ -154,7 +154,7 @@ const practice = (() => {
     pending=true;
     const id=++take;
     controls();
-    message('请在浏览器中允许使用麦克风，或退出跟读取消。');
+    message(tr('请在浏览器中允许使用麦克风，或退出跟读取消。'));
     if (!await check(session) || id!==take) return;
     let stream;
     try {
@@ -175,7 +175,7 @@ const practice = (() => {
       active.onerror=()=>{
         if (id!==take) return;
         erase();
-        message('录音中断，请检查麦克风。');
+        message(tr('录音中断，请检查麦克风。'));
       };
       active.onstop=()=>{
         if (id!==take) return;
@@ -185,7 +185,7 @@ const practice = (() => {
           mine.src=clip;
         }
         controls();
-        message(clip?'录音完成，可回放或对比。':'没有录到声音，请重试。');
+        message(clip?tr('录音完成，可回放或对比。'):tr('没有录到声音，请重试。'));
       };
       active.start();
       if (clip) URL.revokeObjectURL(clip);
@@ -196,18 +196,18 @@ const practice = (() => {
       recorder=active;
       controls();
       const began=performance.now();
-      message('● 正在录音 · 0 秒');
+      message(tr('● 正在录音 · 0 秒'));
       clock=setInterval(()=>{
         const seconds=Math.floor((performance.now()-began)/1000);
         if (seconds>=120) record.click();
-        else message('● 正在录音 · '+seconds+' 秒');
+        else message(tr('● 正在录音 · ')+seconds+tr(' 秒'));
       },250);
     } catch {
       stream?.getTracks().forEach(t=>t.stop());
       if (id!==take) return;
       pending=false;
       controls();
-      message('无法录音，请检查麦克风权限。也可直接朗读后点完成。');
+      message(tr('无法录音，请检查麦克风权限。也可直接朗读后点完成。'));
     }
   };
   $('openPractice').onclick=()=>{
@@ -221,7 +221,7 @@ const practice = (() => {
   $('finishPractice').onclick=()=>{
     learning.logPractice();
     close();
-    $('status').textContent='第 '+page+' 页练习已记入阅读统计。';
+    $('status').textContent=tr('第 ')+page+tr(' 页练习已记入阅读统计。');
   };
   $('exitPractice').onclick=close;
   dialog.oncancel=e=>{ e.preventDefault(); close(); };

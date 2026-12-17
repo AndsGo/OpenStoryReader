@@ -88,7 +88,7 @@ class Books(unittest.TestCase):
                     wait_until(page, '() => document.querySelector("#page").naturalWidth > 0')
                 visible(1)
                 if i < 2:
-                    expect(page.locator('#status')).to_contain_text('合成')
+                    expect(page.locator('#status')).to_contain_text('synthetic')
                     for width, height in [(375,667),(844,390),(1280,720),(1366,768)]:
                         page.set_viewport_size(dict(width=width,height=height))
                         expect(page.locator('#listen')).to_be_in_viewport(ratio=1)

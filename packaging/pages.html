@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -7,6 +7,7 @@
 <title>OpenStoryReader · Paper Harbour</title>
 <link rel="icon" href="icon.svg">
 <style>
+header{flex-wrap:wrap}
 *{box-sizing:border-box}
 body{margin:0;background:#faf7ed;color:#123e39;font:16px/1.5 system-ui,sans-serif}
 header,main,footer{max-width:1080px;margin:auto;padding:20px 4%}
@@ -66,7 +67,7 @@ output{white-space:nowrap}
 <small>OPENSTORYREADER　/　在线试读</small>
 <h1 lang="en">Paper Harbour</h1>
 <p>选一本绘本，点击播放，跟着英文朗读自动翻页。</p>
-<p lang="en">Choose a story and press play. No sign-up or installation.</p>
+
 <div id="cards"></div>
 </main>
 <main id="reader" hidden>
@@ -83,8 +84,9 @@ output{white-space:nowrap}
 <div id="message" role="status">英文合成朗读 · 自动翻页 · Synthetic narration</div>
 </main>
 <footer>三本原创样书 · 英文合成朗读 · 试读不保存进度<br>
-<a href="https://github.com/AndsGo/OpenStoryReader/tree/v1.0.2">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader/blob/v1.0.2/README.zh-CN.md">搭建自己的书库 ↗</a></footer>
+<a href="https://github.com/AndsGo/OpenStoryReader/tree/v1.4.1">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader/blob/v1.4.1/README.zh-CN.md">搭建自己的书库 ↗</a></footer>
 <script>
+/*LANGUAGE*/
 const books = /*BOOKS*/;
 const $ = id => document.getElementById(id);
 const audio = document.querySelector('audio');
@@ -109,12 +111,12 @@ function turn(step) {
 function loop(on) {
   repeat=on;
   $('loop').setAttribute('aria-pressed',String(on));
-  $('loop').textContent=on?'循环中':'单页循环';
+  $('loop').textContent=on?tr('循环中'):tr('单页循环');
 }
 function play() {
   if (audio.ended) audio.currentTime=repeat?book.cues[index]:0;
   audio.play().catch(e=>{
-    if (e.name!=='AbortError') $('message').textContent='播放失败，请检查网络后重试。';
+    if (e.name!=='AbortError') $('message').textContent=tr('播放失败，请检查网络后重试。');
   });
 }
 function sync() {
@@ -135,12 +137,12 @@ function follow() {
 let frame;
 audio.ontimeupdate=sync;
 audio.onseeked=sync;
-audio.onplay=()=>{ cancelAnimationFrame(frame); follow(); $('message').textContent=hint; $('play').textContent='Ⅱ 暂停'; };
-audio.onpause=()=>{ $('play').textContent='▶ 播放'; };
+audio.onplay=()=>{ cancelAnimationFrame(frame); follow(); $('message').textContent=hint; $('play').textContent=tr('Ⅱ 暂停'); };
+audio.onpause=()=>{ $('play').textContent=tr('▶ 播放'); };
 audio.onended=()=>{
   if (!book) return;
   if (repeat) { audio.currentTime=book.cues[index]; play(); }
-  else $('play').textContent='↻ 重播';
+  else $('play').textContent=tr('↻ 重播');
 };
 $('play').onclick=()=>audio.paused?play():audio.pause();
 $('prev').onclick=()=>turn(-1);
@@ -160,7 +162,7 @@ document.onkeydown=e=>{
 };
 for (const item of books) {
   const card=document.createElement('button');
-  card.innerHTML='<img alt="" src="'+item.id+'-0.jpg"><span>→</span><strong lang="en">'+item.title+'</strong><small>'+item.lines.length+' 页 · English</small>';
+  card.innerHTML='<img alt="" src="'+item.id+'-0.jpg"><span>→</span><strong lang="en">'+item.title+'</strong><small>'+item.lines.length+tr(' 页 · English')+'</small>';
   card.onclick=()=>{
     book=item;
     $('shelf').hidden=true;
@@ -168,7 +170,7 @@ for (const item of books) {
     $('title').textContent=book.title;
     $('message').textContent=hint;
     loop(false);
-    $('play').textContent='▶ 播放';
+    $('play').textContent=tr('▶ 播放');
     audio.src=book.id+'.mp3';
     audio.defaultPlaybackRate=audio.playbackRate=Number($('speed').value);
     show(0);

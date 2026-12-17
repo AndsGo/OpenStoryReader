@@ -71,7 +71,7 @@ class Environment(unittest.TestCase):
                     expect(page.locator('#results')).not_to_contain_text('CPU')
                     expect(page.locator('#results')).to_contain_text('what can you see')
                 page.click('#apply')
-                expect(page.locator('#envStatus')).to_contain_text('已保存', timeout=30000)
+                expect(page.locator('#envStatus')).to_contain_text('Saved', timeout=30000)
                 page.click('#closeSettings')
                 browser.close()
             with create_server(DEMO, config=config) as restored:

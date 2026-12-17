@@ -16,6 +16,8 @@
 
 **v1.4.0** · Story activities / 绘本互动与故事讨论。逐页理解题、图文依据、同伴讨论、英语拼句和口头表达。预设提问在浏览器运行，不收集儿童回答。
 
+**v1.4.1** · English by default with a Simplified Chinese switch / 多语言界面。书架、首次设置和[在线试读](https://andsgo.github.io/OpenStoryReader/)支持切换英文与简体中文，浏览器记住选择。保留绘本原文、朗读和词典中文释义。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。

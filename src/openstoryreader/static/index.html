@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@ h1::before{content:"";display:inline-block;width:1.1em;height:1.1em;background:u
 @media(max-width:550px){h1::before{display:none}}
 :root{font:16px system-ui,sans-serif;color:#25312a;background:#f5f3e9}
 *{box-sizing:border-box}body{margin:0}header{padding:24px clamp(16px,5vw,70px);background:#173d31;color:white;display:flex;justify-content:space-between;align-items:center;gap:12px}h1,h2,p{margin:0}main{max-width:1200px;margin:auto;padding:26px 18px}.toolbar,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}input,button{font:inherit}input[type=search]{padding:10px 14px;border:1px solid #b7c3b5;border-radius:8px}button{cursor:pointer;border:1px solid #b7c3b5;border-radius:8px;background:white;color:#173d31;padding:9px 14px}button:disabled{opacity:.45;cursor:default}button.primary{background:#24624c;color:#fff;border-color:#24624c}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}.book{overflow:hidden;padding:0;text-align:left;font-weight:650;box-shadow:0 2px 5px #173d3110}.book img{width:100%;height:130px;object-fit:contain;background:#faf9f4}.book span{display:block;padding:0 12px 12px}.book small{display:block;padding:10px 12px 4px;color:#527362}.sheet{background:#e6e9df;border-radius:12px;min-height:240px;display:grid;place-items:center;padding:10px}.sheet img{max-width:100%;max-height:66vh;object-fit:contain}.controls audio{width:min(100%,400px)}.controls label{padding:5px}.muted{color:#476356}[hidden]{display:none!important}#status{margin-top:10px}
-header{flex-wrap:wrap}h1{font-size:clamp(21px,4vw,30px)}
+header{flex-wrap:wrap;gap:10px;padding-block:16px}h1{font-size:clamp(21px,4vw,30px)}
 select,dialog input{font:inherit;padding:9px;border-radius:8px;border:1px solid #b7c3b5;min-width:0;max-width:100%}
 dialog{width:min(520px,94vw);border:none;border-radius:18px;padding:26px;color:#173d31}
 dialog::backdrop{background:#102d27a8}dialog form,dialog label{display:grid;gap:8px;min-width:0}
@@ -18,6 +18,7 @@ dialog form{gap:15px}dialog p{line-height:1.6;font-size:14px;overflow-wrap:anywh
 dialog .controls{margin:0;justify-content:flex-end}.warn{color:#963910}
 #drop{display:block;border:2px dashed #75a28e;background:#eff7f0;padding:22px 12px;text-align:center;overflow-wrap:anywhere}
 #drop.over{background:#d2eed8}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:1025px){#search{width:300px}}
 #libraryName{font-size:14px}#newBook{margin-left:auto}
 #studio{width:min(960px,96vw);padding:22px}
 #studio .controls{justify-content:flex-start;margin:12px 0}
@@ -51,7 +52,6 @@ button,select,input[type=search]{min-height:44px}
 }
 @media(max-width:560px){
   header{padding:12px;gap:8px}h1{font-size:20px}
-  header button{padding:7px 10px;font-size:14px}
   #library .toolbar{display:grid;grid-template-columns:auto minmax(0,1fr)}
   #level,#search{width:100%}
   .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -102,7 +102,7 @@ button,select,input[type=search]{min-height:44px}
   .sheet img{max-height:min(66vh,calc(100dvh - 350px))}
   #reader>.controls{margin:8px 0}
 }
-@media(max-height:710px){
+@media(max-height:710px),(max-width:560px){
   #reader{display:flex;flex-direction:column}
   #reader .toolbar{order:-2}
   #reader .playback{order:-1;margin:0 0 8px}
@@ -179,6 +179,11 @@ button,select,input[type=search]{min-height:44px}
   #storyDialog button{font-size:14px;padding:8px}
   #storyModes button{padding:7px 4px}
 }
+header button,.language{font-size:14px;padding:8px}
+.language{color:#173d31;background:#fff;max-width:100%}
+dialog .language{display:block;margin:0 0 10px auto}
+body:has(#reader:not([hidden])) header .language{display:none}
+@media(max-width:560px){#profile{font-size:14px}}
 </style>
 </head>
 <body>
@@ -220,7 +225,7 @@ button,select,input[type=search]{min-height:44px}
 <p id="status" class="muted" role="status"></p>
 </section>
 <p id="error" role="alert"></p>
-<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.4.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
+<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.4.1 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
 </main>
 <dialog id="words" aria-labelledby="wordsHeading">
 <div class="controls"><strong id="wordsHeading"></strong><button id="closeWords">关闭</button></div>
@@ -354,7 +359,7 @@ button,select,input[type=search]{min-height:44px}
 <p id="summary" class="muted"></p><p id="problem" class="warn" role="alert"></p>
 <div class="controls"><button type="button" id="cancel">取消</button><button id="save">确认上架</button><button class="primary" id="makeBook" hidden>上架并制作 →</button></div>
 </form></dialog>
-<script src="/reader.js"></script>
+
 <dialog id="studio" aria-labelledby="studioTitle">
 <div class="controls"><h2 id="studioTitle">智能对齐</h2><button id="exitReview" style="margin-left:auto">关闭</button></div>
 <p id="reviewNote" role="status"></p>
@@ -416,6 +421,8 @@ button,select,input[type=search]{min-height:44px}
 <button type="button" id="closeSettings">关闭</button><button class="primary" id="apply">保存设置</button>
 </div>
 </form></dialog>
+<script src="/language.js"></script>
+<script src="/reader.js"></script>
 <script src="/access.js"></script>
 <script src="/plan.js"></script>
 <script src="/learning.js"></script>

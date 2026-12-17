@@ -41,6 +41,12 @@ class Management(unittest.TestCase):
                 base = f'http://127.0.0.1:{server.server_port}'
                 page.goto(base)
                 expect(page.locator('#pinDialog')).to_be_visible()
+                expect(page.locator('#pinTitle')).to_have_text('Create a parent PIN')
+                with page.expect_navigation():
+                    page.select_option('#pinDialog .language','zh-CN')
+                expect(page.locator('#pinTitle')).to_have_text('首次设置家长 PIN')
+                with page.expect_navigation():
+                    page.select_option('#pinDialog .language','en')
                 page.click('#cancelPin')
                 expect(page.locator('.book')).to_have_count(3)
                 expect(page.locator('#error')).to_be_empty()
@@ -56,14 +62,14 @@ class Management(unittest.TestCase):
                 sample = SAMPLES / 'DEMO-0002'
                 page.set_input_files('#files', dict(name='bad.pdf', mimeType='application/pdf',
                                                    buffer=b'invalid'))
-                expect(page.locator('#problem')).to_contain_text('不是 PDF')
+                expect(page.locator('#problem')).to_contain_text('not a PDF')
                 page.set_input_files('#files', [sample/'book.pdf', sample/'narration.mp3'])
                 page.evaluate("""() => {
                     const dt = new DataTransfer();
                     for (const f of document.querySelector('#files').files) dt.items.add(f);
                     document.querySelector('#drop').dispatchEvent(new DragEvent('drop',{dataTransfer:dt}));
                 }""")
-                expect(page.locator('#summary')).to_contain_text('左右 2')
+                expect(page.locator('#summary')).to_contain_text('side by side 2')
                 page.fill('#nameInput', 'Two Birds')
                 page.fill('#seriesInput', 'Garden')
                 page.fill('#levelInput', 'A')
@@ -87,10 +93,10 @@ class Management(unittest.TestCase):
                 page.click('#newBook')
                 page.set_input_files('#files', dict(name='other.pdf', mimeType='application/pdf',
                                                    buffer=(sample/'book.pdf').read_bytes()))
-                expect(page.locator('#problem')).to_contain_text('PDF 已存在')
+                expect(page.locator('#problem')).to_contain_text('PDF already exists')
                 expect(page.locator('#save')).to_be_disabled()
                 page.set_input_files('#files', SAMPLES/'DEMO-0003/book.pdf')
-                expect(page.locator('#summary')).to_contain_text('上下 2')
+                expect(page.locator('#summary')).to_contain_text('stacked 2')
                 page.fill('#nameInput','Two Friends')
                 page.select_option('#layout', 'single')
                 page.once('dialog', lambda dialog: dialog.dismiss())

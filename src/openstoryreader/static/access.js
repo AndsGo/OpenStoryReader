@@ -7,16 +7,16 @@ const permissions = (() => {
   async function request(action,fields={},signal) {
     const response=await fetch('/access',{method:'POST',signal,headers:{...headers(),'X-Reader':'access',
       'Content-Type':'application/json'},body:JSON.stringify({scope:state.scope,action,...fields})});
-    if (!response.ok) throw Error('无法操作，请刷新后重试。');
+    if (!response.ok) throw Error(tr('无法操作，请刷新后重试。'));
     const result=await response.json();
-    if (result.error) throw Error(result.error);
+    if (result.error) throw Error(serverText(result.error));
     return result;
   }
   function pin(action) {
     operation=action;
     $('pinForm').reset();
     $('pinError').textContent='';
-    $('pinTitle').textContent={setup:'首次设置家长 PIN',change:'修改家长 PIN',unlock:'家长解锁'}[action];
+    $('pinTitle').textContent={setup:tr('首次设置家长 PIN'),change:tr('修改家长 PIN'),unlock:tr('家长解锁')}[action];
     $('againLabel').hidden=$('again').disabled=action==='unlock';
     $('oldLabel').hidden=$('oldPin').disabled=action!=='change';
     $('pinDialog').showModal();
@@ -27,7 +27,7 @@ const permissions = (() => {
     e.preventDefault();
     const value=$('pin').value;
     if (operation!=='unlock' && $('again').value!==value) {
-      $('pinError').textContent='两次输入不一致。';
+      $('pinError').textContent=tr('两次输入不一致。');
       return;
     }
     $('submitPin').disabled=true;
@@ -53,21 +53,21 @@ const permissions = (() => {
       $('allowRecording').checked=data.recording;
       $('devices').replaceChildren(...data.devices.map(([device,label,role])=>{
         const row=document.createElement('article'), title=document.createElement('strong');
-        title.textContent='设备 '+device.slice(0,10);
+        title.textContent=tr('设备 ')+device.slice(0,10);
         const info=document.createElement('small');
         info.textContent=label;
         const select=document.createElement('select');
         select.setAttribute('aria-label',title.textContent);
-        select.add(new Option('停用学习档案','blocked'));
-        select.add(new Option('可切换全部读者','all'));
-        for (const c of learning.readers()) select.add(new Option('仅限 '+c.name,c.id));
+        select.add(new Option(tr('停用学习档案'),'blocked'));
+        select.add(new Option(tr('可切换全部读者'),'all'));
+        for (const c of learning.readers()) select.add(new Option(tr('仅限 ')+readerLabel(c.name),c.id));
         select.value=role;
         if (!select.value) select.value='blocked';
         select.onchange=()=>devices('assign',{device,role:select.value});
         row.append(title,info,select);
         return row;
       }));
-      if (!data.devices.length) $('devices').textContent='还没有家庭设备连接此书库。';
+      if (!data.devices.length) $('devices').textContent=tr('还没有家庭设备连接此书库。');
     } catch(e) { $('accessError').textContent=e.message; }
   }
   $('allowRecording').onchange=async e=>{
@@ -107,18 +107,18 @@ const permissions = (() => {
     }
     const status=await request('status');
     state.parent=status.role==='parent';
-    $('mode').textContent=state.parent?'家长模式 · 10 分钟内有效':'儿童模式';
+    $('mode').textContent=state.parent?tr('家长模式 · 10 分钟内有效'):tr('儿童模式');
     if (state.readOnly) {
-      $('deviceCode').textContent='设备码 '+status.code;
+      $('deviceCode').textContent=tr('设备码 ')+status.code;
       $('mode').textContent+=' · '+status.code;
       if (status.role==='blocked') { block(); return false; }
     } else {
       $('unlock').hidden=state.parent;
-      $('unlock').textContent=status.setup?'设置家长 PIN':'家长解锁';
+      $('unlock').textContent=status.setup?tr('设置家长 PIN'):tr('家长解锁');
       $('unlock').onclick=()=>pin(status.setup?'setup':'unlock');
       if (state.portal && !state.parent) {
-        $('mode').textContent='管理页已锁定';
-        $('portalHelp').textContent=status.setup?'请先设置独立的家长 PIN。':'请用家长 PIN 解锁后管理家庭学习数据。';
+        $('mode').textContent=tr('管理页已锁定');
+        $('portalHelp').textContent=status.setup?tr('请先设置独立的家长 PIN。'):tr('请用家长 PIN 解锁后管理家庭学习数据。');
         return false;
       }
       if (status.setup && state.setup) {

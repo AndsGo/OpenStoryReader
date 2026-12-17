@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8">
+<html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>OpenStoryReader · 离线样书</title>
 <style>
+.language{padding:7px;border-radius:8px;font:inherit}
 body{margin:1rem auto;text-align:center;background:#f7f5ed;color:#173e34;font:16px system-ui}
 button{margin:4px;padding:10px 14px;border:none;border-radius:10px;background:#185747;color:white;font:inherit}
 button:disabled{background:#65766f} img{display:block;margin:10px auto;width:95%;height:55vh;object-fit:contain}
@@ -16,6 +17,7 @@ audio{vertical-align:middle;max-width:90%}
 <button id="prev">上一页</button> <output></output> <button id="next">下一页</button>
 <div><span></span> <audio controls></audio></div>
 <script>
+/*LANGUAGE*/
 const books = /*BOOKS*/;
 const find = selector => document.querySelector(selector);
 const audio = find('audio');
@@ -50,7 +52,7 @@ for (const item of books) {
     if (book.audio) audio.src = 'data:audio/mpeg;base64,' + book.audio;
     audio.load();
     audio.hidden = !book.audio;
-    find('span').textContent = book.audio ? '合成朗读 · 播放时自动翻页' : '纯绘本 · 手动翻页';
+    find('span').textContent = book.audio ? tr('合成朗读 · 播放时自动翻页') : tr('纯绘本 · 手动翻页');
     show(0);
   };
   find('nav').append(button);

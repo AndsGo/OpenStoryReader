@@ -95,7 +95,7 @@ class Practice(unittest.TestCase):
         expect(page.locator('#practiceTitle')).to_contain_text('2 / 4')
         self.assertFalse(page.evaluate('tracks.length'))
         page.tap('#record')
-        expect(page.locator('#record')).to_have_text('停止录音')
+        expect(page.locator('#record')).to_have_text('Stop recording')
         page.wait_for_timeout(850)
         page.click('#record')
         expect(page.locator('#compare')).to_be_enabled()
@@ -114,10 +114,10 @@ class Practice(unittest.TestCase):
         self.assertFalse(page.evaluate("players.some(a=>a.src.startsWith('blob:'))"))
         page.click('#finishPractice')
         page.click('#back')
-        expect(page.locator('#syncState')).to_have_text('已同步')
+        expect(page.locator('#syncState')).to_have_text('Synced')
         page.reload()
         page.click('#statsButton')
-        expect(page.locator('#practiceHistory')).to_contain_text('The Night Train · 第 2 页 · 1 次')
+        expect(page.locator('#practiceHistory')).to_contain_text('The Night Train · Page 2 · 1 total')
         events = []
         for req in self.posts:
             self.assertTrue(req.url.endswith(('/learning','/access')), req.url)
@@ -131,7 +131,7 @@ class Practice(unittest.TestCase):
     def test_background(self):
         page = self.reader()
         page.click('#record')
-        expect(page.locator('#record')).to_have_text('停止录音')
+        expect(page.locator('#record')).to_have_text('Stop recording')
         page.evaluate("""()=>{
             Object.defineProperty(document,'hidden',{value:true});
             document.dispatchEvent(new Event('visibilitychange'));
@@ -144,11 +144,11 @@ class Practice(unittest.TestCase):
     def test_revocation(self):
         page = self.reader()
         page.click('#record')
-        expect(page.locator('#record')).to_have_text('停止录音')
+        expect(page.locator('#record')).to_have_text('Stop recording')
         page.evaluate("""async()=>fetch('/access',{method:'POST',
             headers:{...permissions.headers(),'X-Reader':'access','Content-Type':'application/json'},
             body:JSON.stringify({scope:state.scope,action:'recording',enabled:false})})""")
-        expect(page.locator('#recordHint')).to_contain_text('录音关闭', timeout=8000)
+        expect(page.locator('#recordHint')).to_contain_text('Recording is off', timeout=8000)
         self.assertTrue(page.evaluate('tracks.every(t=>t.readyState==="ended")'))
         expect(page.locator('#replay')).to_be_disabled()
         expect(page.locator('#record')).to_be_disabled()
@@ -157,7 +157,7 @@ class Practice(unittest.TestCase):
     def test_privacy(self):
         page = self.reader()
         page.click('#record')
-        expect(page.locator('#record')).to_have_text('停止录音')
+        expect(page.locator('#record')).to_have_text('Stop recording')
         page.click('#practiceNext')
         self.assertTrue(page.evaluate('tracks.every(t=>t.readyState==="ended")'))
         expect(page.locator('#replay')).to_be_disabled()
@@ -166,7 +166,7 @@ class Practice(unittest.TestCase):
         expect(page.locator('#reference')).to_be_disabled()
         page.evaluate("()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new Error('denied'))}")
         page.click('#record')
-        expect(page.locator('#practiceStatus')).to_contain_text('无法录音')
+        expect(page.locator('#practiceStatus')).to_contain_text('Cannot record')
         page.keyboard.press('Escape')
         page.click('#back')
         page.click('#permissions')
@@ -176,10 +176,10 @@ class Practice(unittest.TestCase):
         page.select_option('#level', index=3)
         page.click('.book')
         page.click('#openPractice')
-        expect(page.locator('#recordHint')).to_contain_text('录音关闭')
+        expect(page.locator('#recordHint')).to_contain_text('Recording is off')
         expect(page.locator('#record')).to_be_disabled()
         expect(page.locator('#reference')).to_be_disabled()
         page.click('#finishPractice')
         page.click('#back')
-        expect(page.locator('#syncState')).to_have_text('已同步')
+        expect(page.locator('#syncState')).to_have_text('Synced')
         self.assertEqual(self.errors, [])

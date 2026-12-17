@@ -62,7 +62,7 @@ def verify_mobile(base, password=None):
             page.locator('#next').tap()
             expect(page.locator('#counter')).to_have_text('4 / 4')
             page.locator('#back').tap()
-            expect(page.locator('#syncState')).to_have_text('已同步')
+            expect(page.locator('#syncState')).to_have_text('Synced')
             page.close()
         browser.close()
 
@@ -80,7 +80,7 @@ class Family(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_server(DEMO, password='short')
         headers = auth(self.password)
-        for path in ('/', '/story.js', '/library', '/catalog', '/pronounce/train', '/meaning/train',
+        for path in ('/', '/language.js', '/story.js', '/library', '/catalog', '/pronounce/train', '/meaning/train',
                      '/book/DEMO-0001/words/page/1', '/studio.js', '/book/DEMO-0001/audio',
                      '/book/DEMO-0001/page/1', '/book/DEMO-0001/reading-pages'):
             for bad in ({}, auth('wrong')):

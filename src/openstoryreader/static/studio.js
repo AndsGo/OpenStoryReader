@@ -1,6 +1,6 @@
 (() => {
   const dialog = $('studio'), track = $('track'), stamp = $('stamp');
-  const labels = {pending:'待确认', confirmed:'已确认', unread:'未朗读', unresolved:'存疑'};
+  const labels = {pending:tr('待确认'), confirmed:tr('已确认'), unread:tr('未朗读'), unresolved:tr('存疑')};
   let draft, index, timer, stopAt, dirty, busy;
 
   function publishState() {
@@ -10,28 +10,28 @@
     const invalid=confirmed.find((r,i)=>i && r.seconds<=confirmed[i-1].seconds);
     $('publish').disabled=!!pending || !confirmed.length || !!invalid;
     $('pendingPage').disabled=!pending;
-    $('publishHint').textContent=pending ? '还有 '+pending+' 页待确认，可随时保存草稿。' :
-      !confirmed.length ? '至少确认一个朗读起点。' :
-      invalid ? '第 '+(rows.indexOf(invalid)+1)+' 页起点须晚于前一已确认页。' :
-      '可发布 '+confirmed.length+' 个时间点。未朗读和存疑的 '+(rows.length-confirmed.length)+' 页仍可手动查看。';
+    $('publishHint').textContent=pending ? tr('还有 ')+pending+tr(' 页待确认，可随时保存草稿。') :
+      !confirmed.length ? tr('至少确认一个朗读起点。') :
+      invalid ? tr('第 ')+(rows.indexOf(invalid)+1)+tr(' 页起点须晚于前一已确认页。') :
+      tr('可发布 ')+confirmed.length+tr(' 个时间点。未朗读和存疑的 ')+(rows.length-confirmed.length)+tr(' 页仍可手动查看。');
   }
   function draw(seek = true) {
     publishState();
     const rows = draft.pages, row = rows[index];
     const done = rows.filter(r => r.status !== 'pending').length;
-    $('studioTitle').textContent='逐页复核 · '+book.title;
+    $('studioTitle').textContent=tr('逐页复核 · ')+book.title;
     $('completion').max = rows.length;
     $('completion').value = done;
-    $('reviewNote').textContent = '已复核 ' + done + ' / ' + rows.length +
-      ' · 已确认 ' + rows.filter(r=>r.status==='confirmed').length + (dirty ? ' · 尚未保存' : ' · 草稿已保存');
-    $('jump').replaceChildren(...rows.map((r,i)=>new Option('第 '+(i+1)+' 页 · '+labels[r.status],i)));
+    $('reviewNote').textContent = tr('已复核 ') + done + ' / ' + rows.length +
+      tr(' · 已确认 ') + rows.filter(r=>r.status==='confirmed').length + (dirty ? tr(' · 尚未保存') : tr(' · 草稿已保存'));
+    $('jump').replaceChildren(...rows.map((r,i)=>new Option(tr('第 ')+(i+1)+tr(' 页 · ')+labels[r.status],i)));
     $('jump').selectedIndex = index;
     $('earlier').disabled = index === 0;
     $('later').disabled = index === rows.length-1;
     $('proof').src = url(book.id,row.route);
-    $('opening').textContent = (row.textSource || '手动').toUpperCase() + ' · ' + (row.opening || '请对照书页试听');
-    $('context').textContent = row.transcriptContext ? '转写片段 · '+row.transcriptContext : '无匹配片段';
-    $('suggestion').textContent = row.candidateSeconds == null ? '暂无候选，可手动定位' : '参考起点 '+row.candidateSeconds+' 秒';
+    $('opening').textContent = (row.textSource || tr('手动')).toUpperCase() + ' · ' + (row.opening || tr('请对照书页试听'));
+    $('context').textContent = row.transcriptContext ? tr('转写片段 · ')+row.transcriptContext : tr('无匹配片段');
+    $('suggestion').textContent = row.candidateSeconds == null ? tr('暂无候选，可手动定位') : tr('参考起点 ')+row.candidateSeconds+tr(' 秒');
     stamp.value = row.seconds ?? row.candidateSeconds ?? '';
     if (seek) {
       track.pause();
@@ -59,7 +59,7 @@
         await openBook(book,true);
         dirty = false;
         dialog.close();
-        $('status').textContent += ' 已发布 '+result.pages.filter(r=>r.status==='confirmed').length+' 个翻页时间点。';
+        $('status').textContent += tr(' 已发布 ')+result.pages.filter(r=>r.status==='confirmed').length+tr(' 个翻页时间点。');
         return;
       }
       draft = result;
@@ -67,16 +67,16 @@
       $('startReview').hidden = !!(result.ready || result.running);
       $('workspace').hidden = !result.ready;
       if (result.running) {
-        $('reviewNote').textContent = result.message+'… 可关闭窗口，稍后回来复核。';
+        $('reviewNote').textContent = serverText(result.message)+tr('… 可关闭窗口，稍后回来复核。');
         timer = setTimeout(()=>request('review'),900);
       } else if (result.ready) {
         if (action !== 'save-review') index = Math.max(0,result.pages.findIndex(r=>r.status==='pending'));
         draw(action !== 'save-review');
       } else {
-        $('reviewNote').textContent = result.published ? '当前时间表已生效。重新发布前会自动备份。' : '请选择生成方式';
+        $('reviewNote').textContent = result.published ? tr('当前时间表已生效。重新发布前会自动备份。') : tr('请选择生成方式');
         readiness();
-        $('manual').textContent = result.published ? '复核已有时间表' : '手动标记';
-        $('reviewError').textContent = result.message || '';
+        $('manual').textContent = result.published ? tr('复核已有时间表') : tr('手动标记');
+        $('reviewError').textContent = serverText(result.message) || '';
       }
     } catch(e) { $('reviewError').textContent = e.message; }
     finally { busy = false; $('workspace').inert = $('startReview').inert = false; }
@@ -88,14 +88,14 @@
     dirty = false;
     stopAt = null;
     $('startReview').hidden = $('workspace').hidden = true;
-    $('studioTitle').textContent='制作朗读 · '+book.title;
-    $('reviewNote').textContent = '正在读取复核进度…';
+    $('studioTitle').textContent=tr('制作朗读 · ')+book.title;
+    $('reviewNote').textContent = tr('正在读取复核进度…');
     track.src = url(book.id,'audio');
     dialog.showModal();
     request('review');
   };
   function close() {
-    if (!busy && (!dirty || confirm('关闭将放弃未保存的修改，继续吗？'))) dialog.close();
+    if (!busy && (!dirty || confirm(tr('关闭将放弃未保存的修改，继续吗？')))) dialog.close();
   }
   dialog.oncancel = e => { e.preventDefault(); close(); };
   $('exitReview').onclick = close;
@@ -104,10 +104,10 @@
   $('manual').onclick = () => request('manual');
   $('saveDraft').onclick = () => request('save-review');
   $('discard').onclick = () => {
-    if (confirm('丢弃当前草稿？已发布的时间表不受影响。')) request('discard');
+    if (confirm(tr('丢弃当前草稿？已发布的时间表不受影响。'))) request('discard');
   };
   $('publish').onclick = () => {
-    if (!draft.published || confirm('将备份并替换当前时间表，确认发布？')) request('publish');
+    if (!draft.published || confirm(tr('将备份并替换当前时间表，确认发布？'))) request('publish');
   };
   function go(i) {
     index=i;
@@ -128,10 +128,10 @@
     row.seconds = Number.isFinite(value) ? Math.max(0,Math.round(value*1000)/1000) : null;
     row.status = 'pending';
     dirty = true;
-    $('reviewNote').textContent = '起点已调整，请确认本页并保存。';
+    $('reviewNote').textContent = tr('起点已调整，请确认本页并保存。');
     $('completion').value = draft.pages.filter(r=>r.status!=='pending').length;
     publishState();
-    $('jump').options[index].textContent = '第 '+(index+1)+' 页 · 待确认';
+    $('jump').options[index].textContent = tr('第 ')+(index+1)+tr(' 页 · 待确认');
   }
   stamp.oninput = () => adjust(stamp.valueAsNumber);
   function setTime(t) { adjust(t); draw(false); }
@@ -142,7 +142,7 @@
     const start = stamp.value === '' ? track.currentTime : Number(stamp.value);
     stopAt = start+4;
     track.currentTime = Math.max(0,start-1.5);
-    try { await track.play(); } catch { $('reviewError').textContent = '无法播放，请检查音频。'; }
+    try { await track.play(); } catch { $('reviewError').textContent = tr('无法播放，请检查音频。'); }
   };
   track.ontimeupdate = () => {
     if (stopAt!==null && track.currentTime>=stopAt) { track.pause(); stopAt=null; }
@@ -151,7 +151,7 @@
   function decide(status) {
     const seconds = stamp.valueAsNumber;
     if (status==='confirmed' && (!Number.isFinite(seconds) || seconds<0 || seconds>=track.duration)) {
-      $('reviewError').textContent = '请选择录音范围内的有效起点。';
+      $('reviewError').textContent = tr('请选择录音范围内的有效起点。');
       return;
     }
     $('reviewError').textContent = '';
@@ -170,12 +170,12 @@
   const settings = $('settings'), form = $('preferences'), note = $('envStatus');
   function showEnvironment(result) {
     const d = result.info;
-    const services = [['FFmpeg',d.ffmpeg],['ffprobe',d.ffprobe],['Whisper 滤镜',d.whisper],
-      ['Windows OCR',d.windows],['Tesseract 英文数据',d.tesseract]];
-    $('hardware').textContent = [d.system+' · '+d.memory+' GiB 内存',d.cpu,d.gpu,
-      'PyMuPDF '+d.pdf,services.map(([name,ok])=>(ok?'✓ ':'缺少 ')+name).join('  ·  ')].join('\n');
+    const services = [['FFmpeg',d.ffmpeg],['ffprobe',d.ffprobe],[tr('Whisper 滤镜'),d.whisper],
+      ['Windows OCR',d.windows],[tr('Tesseract 英文数据'),d.tesseract]];
+    $('hardware').textContent = [d.system+' · '+d.memory+tr(' GiB 内存'),d.cpu.replace(/ 线程$/,tr(' 线程')),tr(d.gpu),
+      'PyMuPDF '+d.pdf,services.map(([name,ok])=>(ok?'✓ ':tr('缺少 '))+name).join('  ·  ')].join('\n');
     $('model').replaceChildren(...Object.entries(result.models).map(([k,v])=>new Option(v,k)));
-    if (!$('model').length) $('model').add(new Option('未发现 GGML 模型',''));
+    if (!$('model').length) $('model').add(new Option(tr('未发现 GGML 模型'),''));
     if (result.selected) $('model').value = result.selected;
     $('device').value = result.device;
     $('engine').value = result.ocr;
@@ -188,16 +188,16 @@
     const data = new FormData(form);
     form.inert = true;
     note.className = 'muted';
-    note.textContent = {environment:'检测中…',benchmark:'使用内置样书测试 4 个扫描页和 6 秒英文朗读…',preferences:'验证并保存设置…'}[action];
+    note.textContent = {environment:tr('检测中…'),benchmark:tr('使用内置样书测试 4 个扫描页和 6 秒英文朗读…'),preferences:tr('验证并保存设置…')}[action];
     try {
       const result = await post(action,data);
       if (action==='environment') showEnvironment(result);
       if (action==='benchmark') {
         $('results').hidden = false;
-        $('results').textContent = 'OCR · 4 页 '+result.ocrSeconds+' 秒\n'+result.text.join(' / ')+
-          '\n转写 · '+result.backend+' · '+result.audioSeconds+' 秒\n'+result.speech;
+        $('results').textContent = tr('OCR · 4 页 ')+result.ocrSeconds+tr(' 秒\n')+result.text.join(' / ')+
+          tr('\n转写 · ')+result.backend+' · '+result.audioSeconds+tr(' 秒\n')+result.speech;
       }
-      note.textContent = result.saved ? '已保存，下次对齐生效。' : '';
+      note.textContent = result.saved ? tr('已保存，下次对齐生效。') : '';
     } catch(e) { note.className = 'warn'; note.textContent = e.message; }
     finally { form.inert = false; }
   }
@@ -222,19 +222,19 @@
         if (settings.open) poll=setTimeout(()=>transfer(),600);
         return;
       }
-      if (job.error) throw Error(job.error);
-      button.textContent='下载并安装';
+      if (job.error) throw Error(serverText(job.error));
+      button.textContent=tr('下载并安装');
       if (!Array.from($('model').options).some(o=>o.value===job.file)) {
         if (!$('model').value && $('model').length===1) $('model').replaceChildren();
         $('model').add(new Option(job.file,job.file));
       }
       if (start || status.dataset.active==='yes') $('model').value=job.file;
       status.dataset.active='';
-      status.textContent=job.name+' 已校验并安装。选择后点击「保存设置」启用。';
+      status.textContent=job.name+tr(' 已校验并安装。选择后点击「保存设置」启用。');
     } catch(e) {
       status.dataset.active='';
       status.textContent=e.message;
-      button.textContent='重试下载';
+      button.textContent=tr('重试下载');
     } finally {
       transferring=false;
       button.disabled=!!poll;
@@ -244,14 +244,14 @@
   $('installModel').onclick=()=>{
     $('downloadChoice').disabled=true;
     $('downloadStatus').dataset.active='yes';
-    $('downloadStatus').textContent='正在连接 Hugging Face…';
+    $('downloadStatus').textContent=tr('正在连接 Hugging Face…');
     $('downloadProgress').hidden=false;
     $('downloadProgress').removeAttribute('value');
     transfer(true);
   };
   $('environment').onclick = async () => {
     settings.showModal();
-    $('hardware').textContent='检测本机环境…';
+    $('hardware').textContent=tr('检测本机环境…');
     await run('environment');
     if (settings.open) transfer();
   };

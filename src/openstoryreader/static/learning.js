@@ -14,14 +14,14 @@ const learning = (() => {
     try {
       if (value===undefined) return localStorage.getItem(k);
       localStorage.setItem(k,value);
-    } catch { warn('浏览器存储不可用，仍可同步，但不能记住当前读者。'); }
+    } catch { warn(tr('浏览器存储不可用，仍可同步，但不能记住当前读者。')); }
   }
   async function api(payload) {
     const body = JSON.stringify({scope,role:data?.role,epoch:data?.epoch,...payload});
     const response = await fetch('/learning',{method:'POST',headers:{...permissions.headers(),'X-Reader':'learning',
       'Content-Type':'application/json'},body,keepalive:body.length<16000});
     if (response.status===403 && state.readOnly) permissions.block();
-    if (!response.ok) throw Object.assign(Error('同步失败'),{status:response.status});
+    if (!response.ok) throw Object.assign(Error(tr('同步失败')),{status:response.status});
     return response.json();
   }
   async function flush() {
@@ -38,7 +38,7 @@ const learning = (() => {
             if (!result.stale && next.entry===task.entry) next.payload.base=result.last;
           }
           if (result.stale) {
-            warn('另一台设备已更新这本书。保留其进度，重新打开绘本可接续。');
+            warn(tr('另一台设备已更新这本书。保留其进度，重新打开绘本可接续。'));
           }
         }
         if (result.imported || result.duplicate) {
@@ -47,22 +47,24 @@ const learning = (() => {
             $('migrate').hidden=true;
           }
           const imported=result.imported?.[task.payload.current] || result.imported?.[0];
-          warn(result.duplicate?'相同记录已导入，未重复添加。':'迁移成功，原始记录已保留。');
+          warn(result.duplicate?tr('相同记录已导入，未重复添加。'):tr('迁移成功，原始记录已保留。'));
           await pull(true,imported);
         }
       }
-      $('syncState').textContent='已同步';
-      if ($('storageWarning').textContent.startsWith('暂时无法同步')) warn('');
+      $('syncState').textContent=tr('已同步');
+      document.querySelector('header .language').disabled=false;
+      if ($('storageWarning').textContent.startsWith(tr('暂时无法同步'))) warn('');
     } catch(e) {
       conflict = [400,403,409,413].includes(e.status);
-      $('syncState').textContent='未同步';
-      warn(conflict ? '书库或档案有冲突，或提交数据无效。请刷新查看服务器记录。' : '暂时无法同步，将自动重试。请保持页面打开。');
+      $('syncState').textContent=tr('未同步');
+      warn(conflict ? tr('书库或档案有冲突，或提交数据无效。请刷新查看服务器记录。') : tr('暂时无法同步，将自动重试。请保持页面打开。'));
     } finally { saving=false; }
   }
   function send(payload,entry) {
     const task = {payload:{...payload,client,seq:++seq},entry};
     queue.push(task);
-    $('syncState').textContent='同步中…';
+    document.querySelector('header .language').disabled=true;
+    $('syncState').textContent=tr('同步中…');
     return flush();
   }
   function persist(changes={}) {
@@ -85,14 +87,14 @@ const learning = (() => {
         const active=preferred || child?.id || stored(key+'.reader');
         data=next;
         const index=data.children.findIndex(c=>c.id===active);
-        if (child && index<0) warn('其他设备或其他标签页已删除当前档案，已切换读者。');
+        if (child && index<0) warn(tr('其他设备或其他标签页已删除当前档案，已切换读者。'));
         select(Math.max(0,index),true);
       }
-      $('syncState').textContent='已同步';
+      $('syncState').textContent=tr('已同步');
     } catch {
-      $('syncState').textContent='未同步';
-      warn('无法获取家庭学习记录，请检查服务和数据库写入权限并刷新。');
-      if (!child) throw Error('无法读取学习记录');
+      $('syncState').textContent=tr('未同步');
+      warn(tr('无法获取家庭学习记录，请检查服务和数据库写入权限并刷新。'));
+      if (!child) throw Error(tr('无法读取学习记录'));
     } finally {loading=false;}
   }
   function select(index,remote=false) {
@@ -100,7 +102,7 @@ const learning = (() => {
     data.current=index;
     child=data.children[index];
     stored(key+'.reader',child.id);
-    $('profile').replaceChildren(...data.children.map((c,i)=>new Option(c.name,i)));
+    $('profile').replaceChildren(...data.children.map((c,i)=>new Option(readerLabel(c.name),i)));
     $('profile').selectedIndex=index;
     if (!remote) { $('search').value=''; view='all'; }
     shelf();
@@ -130,7 +132,7 @@ const learning = (() => {
     if (!file) return;
     e.target.value='';
     $('profileDialog').close();
-    if (file.size>12*1024*1024) return warn('旧版记录文件超过 12 MiB。');
+    if (file.size>12*1024*1024) return warn(tr('旧版记录文件超过 12 MiB。'));
     migrate(await file.text(),false);
   };
   $('migrate').onclick=()=>migrate(legacy,true);
@@ -138,10 +140,10 @@ const learning = (() => {
     let source;
     try {
       source=JSON.parse(raw);
-      const summary=source.children.map(c=>c.name+' · '+Object.keys(c.books).length+' 本').join('\n');
-      if (!confirm('将以下本机档案复制到家庭数据库，所有家庭成员可见。重名会新增独立档案，不覆盖。\n'+summary)) return;
-    } catch {warn('旧记录格式异常，原数据已保留。');return;}
-    if (queue.length || loading) return warn('请等待当前记录同步后再导入。');
+      const summary=source.children.map(c=>c.name+' · '+countBooks(Object.keys(c.books).length)).join('\n');
+      if (!confirm(tr('将以下本机档案复制到家庭数据库，所有家庭成员可见。重名会新增独立档案，不覆盖。\n')+summary)) return;
+    } catch {warn(tr('旧记录格式异常，原数据已保留。'));return;}
+    if (queue.length || loading) return warn(tr('请等待当前记录同步后再导入。'));
     await send({action:'migrate',children:source.children,current:source.current,local});
   };
   $('profile').onchange = () => { select($('profile').selectedIndex); pull(); };
@@ -157,7 +159,7 @@ const learning = (() => {
     e.preventDefault();
     const name = $('nickname').value.trim();
     if (!name || data.children.some(c=>c.name===name)) {
-      $('profileError').textContent = '请输入尚未使用的昵称。';
+      $('profileError').textContent = tr('请输入尚未使用的昵称。');
       return;
     }
     if (e.submitter===$('addProfile')) {
@@ -169,7 +171,7 @@ const learning = (() => {
     $('profileDialog').close();
   };
   $('removeProfile').onclick = () => {
-    if (data.children.length<2 || !confirm('删除「'+child.name+'」的全部记录和收藏？此操作不可撤销。')) return;
+    if (data.children.length<2 || !confirm(tr('删除「')+readerLabel(child.name)+tr('」的全部记录和收藏？此操作不可撤销。'))) return;
     send({action:"remove",id:child.id});
     data.children.splice(data.current,1);
     select(0);
@@ -194,19 +196,19 @@ const learning = (() => {
     });
     if (view!=='all') result.sort((a,b)=>child.books[b.id].last-child.books[a.id].last);
     $('empty').hidden = !!result.length;
-    $('empty').textContent = query ? '没有匹配的绘本' : view==='recent' ? '打开一本绘本，就能在这里继续阅读。' :
-      view==='favorites' ? '在阅读页点「收藏」，将喜欢的书放在这里。' : '书架还是空的。';
+    $('empty').textContent = query ? tr('没有匹配的绘本') : view==='recent' ? tr('打开一本绘本，就能在这里继续阅读。') :
+      view==='favorites' ? tr('在阅读页点「收藏」，将喜欢的书放在这里。') : tr('书架还是空的。');
     return result;
   }
   function decorate(button,item) {
     const entry = child.books[item.id];
     if (!entry) return;
     const info = document.createElement('small');
-    info.textContent = (entry.favorite?'★ ':'')+'继续读 · '+entry.page+' / '+entry.total;
+    info.textContent = (entry.favorite?'★ ':'')+tr('继续读 · ')+entry.page+' / '+entry.total;
     button.append(info);
   }
   function favorite() {
-    $('favorite').textContent = record.favorite ? '★ 已收藏' : '☆ 收藏';
+    $('favorite').textContent = record.favorite ? tr('★ 已收藏') : tr('☆ 收藏');
     $('favorite').setAttribute('aria-pressed',!!record.favorite);
   }
   $('favorite').onclick = () => { record.favorite = !record.favorite; favorite(); persist({starChanged:true}); };
@@ -216,13 +218,13 @@ const learning = (() => {
   }
   $('statsButton').onclick = () => {
     const books = Object.values(child.books);
-    $('statsTitle').textContent = child.name+' · 阅读统计';
+    $('statsTitle').textContent = readerLabel(child.name)+tr(' · 阅读统计');
     const seconds = Math.floor(child.listened);
-    const metrics = [['阅读天数',child.days.length],['读过的绘本',books.length],
-      ['看过的单页',books.reduce((n,b)=>n+b.seen.length,0)],
-      ['听读时间',Math.floor(seconds/60)+' 分 '+seconds%60+' 秒'],
-      ['收藏绘本',books.filter(b=>b.favorite).length],
-      ['已看完全部页面的书',books.filter(b=>b.seen.length===b.total).length]];
+    const metrics = [[tr('阅读天数'),child.days.length],[tr('读过的绘本'),books.length],
+      [tr('看过的单页'),books.reduce((n,b)=>n+b.seen.length,0)],
+      [tr('听读时间'),Math.floor(seconds/60)+tr(' 分 ')+seconds%60+tr(' 秒')],
+      [tr('收藏绘本'),books.filter(b=>b.favorite).length],
+      [tr('已看完全部页面的书'),books.filter(b=>b.seen.length===b.total).length]];
     $('metrics').replaceChildren(...metrics.map(([label,value])=>{
       const tile = document.createElement('span'), count = document.createElement('strong');
       count.textContent = value;
@@ -230,11 +232,11 @@ const learning = (() => {
       return tile;
     }));
     const history=child.practice;
-    $('practiceTotal').textContent='跟读练习 · 共 '+history.reduce((sum,r)=>sum+r[3],0)+' 次';
+    $('practiceTotal').textContent=tr('跟读练习 · 共 ')+history.reduce((sum,r)=>sum+r[3],0)+tr(' 次');
     const titles=new Map(catalog.map(b=>[b.id,b.title]));
     $('practiceHistory').replaceChildren(...history.map(([day,id,n,count])=>{
       const row=document.createElement('li');
-      row.textContent=day+' · '+(titles.get(id)||id)+' · 第 '+n+' 页 · '+count+' 次';
+      row.textContent=day+' · '+(titles.get(id)||id)+tr(' · 第 ')+n+tr(' 页 · ')+count+tr(' 次');
       return row;
     }));
     $('statistics').showModal();
@@ -254,7 +256,7 @@ const learning = (() => {
     if (book.hasAudio && record.auto && start!==null) record.position = audio.readyState ? audio.currentTime : Math.max(start,record.position || 0);
     day();
     $('repeat').disabled = start===null;
-    $('repeat').textContent = start===null ? '本页无独立起点' : '单页循环';
+    $('repeat').textContent = start===null ? tr('本页无独立起点') : tr('单页循环');
     persist();
   }
   function resume(reset) {
@@ -292,7 +294,7 @@ const learning = (() => {
     loop = null;
     clearInterval(timer);
     $('repeat').setAttribute('aria-pressed','false');
-    if (book && record && readingPages[page-1]?.[1]!=null) $('repeat').textContent = '单页循环';
+    if (book && record && readingPages[page-1]?.[1]!=null) $('repeat').textContent = tr('单页循环');
   }
   function checkLoop() {
     if (loop && !audio.seeking && (audio.currentTime>=loop.end || audio.currentTime<loop.start-.01)) {
@@ -307,11 +309,11 @@ const learning = (() => {
     const end = readingPages.slice(page).find(([,t])=>t!==null)?.[1] ?? Infinity;
     loop = {start,end};
     $('repeat').setAttribute('aria-pressed','true');
-    $('repeat').textContent = '停止循环';
+    $('repeat').textContent = tr('停止循环');
     audio.currentTime = start;
     timer = setInterval(checkLoop,25);
     try { await audio.play(); }
-    catch { stopLoop(); $('status').textContent = '请检查朗读音频。'; }
+    catch { stopLoop(); $('status').textContent = tr('请检查朗读音频。'); }
   };
   audio.addEventListener('timeupdate',checkLoop);
   audio.addEventListener('ended',()=>{
@@ -351,10 +353,10 @@ const learning = (() => {
     record = null;
   }
   async function report() {
-    if (queue.length || conflict) throw Error('请先完成学习记录同步。');
+    if (queue.length || conflict) throw Error(tr('请先完成学习记录同步。'));
     const result=await api({action:'load'});
     const reader=result.children.find(c=>c.id===child.id);
-    if (!reader || result.epoch!==data.epoch) throw Error('档案已变更，请刷新。');
+    if (!reader || result.epoch!==data.epoch) throw Error(tr('档案已变更，请刷新。'));
     return {...reader,epoch:result.epoch};
   }
   function mark(word,status) {

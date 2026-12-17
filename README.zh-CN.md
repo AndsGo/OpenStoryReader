@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.4.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.4.1 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -12,6 +12,8 @@
 ![Local-first](https://img.shields.io/badge/local--first-24624c)
 
 导入绘本和朗读，手动标记每页的开口，或用本机 Whisper 生成候选时间。复核发布后，孩子可以在电脑、手机或平板上一页一页跟着听。书库和阅读记录保存在家里，无需云端账号。
+
+**界面语言** 本地版和[在线试读](https://andsgo.github.io/OpenStoryReader/)均默认显示英文。在书架顶部或首次设置窗口，打开 **English** 下拉菜单并选择 **简体中文**。页面会刷新，当前浏览器会为这个访问地址记住选择。阅读时先返回书架，待同步完成后再切换。绘本原文、朗读和词典中文释义保持不变。
 
 在线试读含 11 页英文合成朗读，支持自动翻页、调速和单页循环，不保存进度。下方动图展示本地版，保留未朗读页供手动翻页练习。
 

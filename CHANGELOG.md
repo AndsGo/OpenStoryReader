@@ -1,3 +1,9 @@
+# 1.4.1 · 2026-12-17
+
+The reader and live demo open in English by default. Choose Simplified Chinese on the shelf or during setup. The browser remembers your choice. On narrow screens playback controls appear above the page.
+
+阅读器和在线试读默认显示英文，可在书架或首次设置时切换简体中文。浏览器记住选择，窄屏阅读时播放控件移到书页上方。无需转换绘本或迁移学习记录。
+
 # 1.4.0 · 2026-12-17
 
 Add local page questions, evidence prompts, partner discussion, sentence building and oral English starters. Answers are temporary. No media conversion, account, AI provider or database migration is required.

@@ -35,7 +35,7 @@ def verify_portal(admin, shared, password):
         pc.click('#profiles')
         pc.fill('#nickname','June')
         pc.click('#addProfile')
-        expect(pc.locator('#syncState')).to_have_text('已同步')
+        expect(pc.locator('#syncState')).to_have_text('Synced')
         pc.click('#permissions')
         with pc.expect_response('**/access'):
             pc.check('#approval')
@@ -43,13 +43,13 @@ def verify_portal(admin, shared, password):
         expect(phone.locator('#blocked')).to_be_visible()
         pc.click('#refreshDevices')
         with pc.expect_response('**/access'):
-            pc.select_option('#devices select',label='仅限 June')
+            pc.select_option('#devices select',label='Only June')
         pc.click('#closeAccess')
         phone.click('#retryAccess')
         expect(phone.locator('#profile option')).to_have_text(['June'])
         phone.locator('.book').first.click()
         phone.click('#back')
-        expect(phone.locator('#syncState')).to_have_text('已同步')
+        expect(phone.locator('#syncState')).to_have_text('Synced')
         pc.click('#openPlan')
 
         def set_goal(n):
@@ -57,7 +57,7 @@ def verify_portal(admin, shared, password):
             pc.fill('[name=pages]',str(n))
             pc.click('#goalForm button')
             expect(pc.locator('#goalSettings form')).to_be_hidden()
-            expect(pc.locator('#todayPlan')).to_contain_text(f'1 / {n} 页')
+            expect(pc.locator('#todayPlan')).to_contain_text(f'1 / {n} pages')
 
         set_goal(3)
         pc.click('#backupSettings summary')
@@ -65,20 +65,20 @@ def verify_portal(admin, shared, password):
             pc.click('#downloadDB')
         set_goal(8)
         pc.set_input_files('#dbFile',download.value.path())
-        expect(pc.locator('#dbPreview')).to_contain_text('2 个档案')
+        expect(pc.locator('#dbPreview')).to_contain_text('2 profiles')
         pc.on('dialog',lambda d:d.accept())
         with pc.expect_navigation():
             pc.click('#restoreDB')
         phone.reload()
         expect(phone.locator('#profile option')).to_have_text(['June'])
         phone.click('#openPlan')
-        expect(phone.locator('#todayPlan')).to_contain_text('1 / 3 页')
+        expect(phone.locator('#todayPlan')).to_contain_text('1 / 3 pages')
         expect(phone.locator('#backupSettings')).to_be_hidden()
         assert phone.evaluate("""()=>fetch('/backup',{method:'POST',headers:{'X-Reader':'manage'}})
             .then(r=>r.status)""") == 403
         with pc.expect_navigation():
             pc.click('#lock')
-        expect(pc.locator('#unlock')).to_have_text('家长解锁')
+        expect(pc.locator('#unlock')).to_have_text('Unlock parent mode')
         expect(pc.locator('#library')).to_be_hidden()
         browser.close()
 

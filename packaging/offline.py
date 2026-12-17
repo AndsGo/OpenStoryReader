@@ -18,8 +18,9 @@ def offline_html():
             pages.append([seconds, base64.b64encode(image).decode()])
         audio = base64.b64encode((folder/book['audio']).read_bytes()).decode() if book['audio'] else None
         books.append(dict(title=book['title'], pages=pages, audio=audio))
+    language = (root/'src/openstoryreader'/'static/language.js').read_text('utf8')
     template = Path(__file__).with_name('offline.html').read_text('utf8')
-    return template.replace('/*BOOKS*/', json.dumps(books).replace('<', r'\u003c')).encode()
+    return template.replace('/*LANGUAGE*/', language).replace('/*BOOKS*/', json.dumps(books).replace('<', r'\u003c')).encode()
 
 
 if __name__ == '__main__':

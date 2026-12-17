@@ -35,8 +35,9 @@ def build(out):
                         str(out / f'{n}.mp3')], input=pcm, check=True)
         stories.append(dict(id=n, title=title, lines=lines, cues=cues))
     shutil.copyfile(PACKAGE/'static/icon.svg', out/'icon.svg')
+    language = (PACKAGE/'static/language.js').read_text('utf8')
     template = (HERE/'pages.html').read_text(encoding='utf8')
-    (out/'index.html').write_text(template.replace('/*BOOKS*/', json.dumps(stories)),
+    (out/'index.html').write_text(template.replace('/*LANGUAGE*/', language).replace('/*BOOKS*/', json.dumps(stories)),
                                   encoding='utf8', newline=chr(10))
     (out/'.nojekyll').touch()
 

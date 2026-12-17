@@ -96,6 +96,7 @@
 !src/openstoryreader/static/icon.ico
 !src/openstoryreader/static/icon.svg
 !src/openstoryreader/static/index.html
+!src/openstoryreader/static/language.js
 !src/openstoryreader/static/learning.js
 !src/openstoryreader/static/plan.js
 !src/openstoryreader/static/practice.js

@@ -8,12 +8,12 @@ const vocabulary = (() => {
     $('hotspots').replaceChildren();
     $('wordHint').textContent='';
     $('pageWords').disabled=true;
-    $('pageWords').textContent='点读查词';
+    $('pageWords').textContent=tr('点读查词');
   }
   async function load(scan=false) {
     clear();
     const id=generation;
-    $('wordHint').textContent=scan?'正在本机识别英文…':'';
+    $('wordHint').textContent=scan?tr('正在本机识别英文…'):'';
     try {
       const route=readingPages[page-1][0];
       const res=await fetch(url(book.id,(scan?'scan/':'words/')+route));
@@ -23,15 +23,15 @@ const vocabulary = (() => {
       boxes=items;
       $('hotspots').replaceChildren(...items.map(([word,x,y,w,h])=>{
         const button=document.createElement('button');
-        button.setAttribute('aria-label','点读 '+word);
+        button.setAttribute('aria-label',tr('点读 ')+word);
         Object.assign(button.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
         button.onclick=()=>openCard(word);
         return button;
       }));
-      $('wordHint').textContent=items.length ? '轻点英文单词听发音，也可以从「点读查词」选词。' :
-        scan?'未识别到英文，请确认已配置英文 OCR，或手动输入。':'本页未检测到英文文本，可在「点读查词」中识别扫描页或输入单词。';
+      $('wordHint').textContent=items.length ? tr('轻点英文单词听发音，也可以从「点读查词」选词。') :
+        scan?tr('未识别到英文，请确认已配置英文 OCR，或手动输入。'):tr('本页未检测到英文文本，可在「点读查词」中识别扫描页或输入单词。');
     } catch {
-      if (id===generation) $('wordHint').textContent='无法提取单词，请通过「点读查词」手动输入。';
+      if (id===generation) $('wordHint').textContent=tr('无法提取单词，请通过「点读查词」手动输入。');
     } finally {
       if (id===generation) {
         $('pageWords').disabled=false;
@@ -50,7 +50,7 @@ const vocabulary = (() => {
     $('voiceError').textContent='';
     voice.src='/pronounce/'+current;
     voice.play().catch(e=>{
-      if (id===cardId && e.name!=='AbortError') $('voiceError').textContent='发音失败，请检查本机语音组件后重试。';
+      if (id===cardId && e.name!=='AbortError') $('voiceError').textContent=tr('发音失败，请检查本机语音组件后重试。');
     });
   }
   function openCard(word,mode='page') {
@@ -64,17 +64,21 @@ const vocabulary = (() => {
     current=word.toLowerCase();
     list.hidden=true;
     $('card').hidden=false;
-    $('wordsHeading').textContent=testing?'单词复习 · 剩余 '+review.length:'点读查词';
+    $('wordsHeading').textContent=testing?tr('单词复习 · 剩余 ')+review.length:tr('点读查词');
     $('term').textContent=word;
-    $('saveWord').textContent=Object.hasOwn(saved(),current)?'移出生词本':'＋ 加入生词本';
+    $('saveWord').textContent=Object.hasOwn(saved(),current)?tr('移出生词本'):tr('＋ 加入生词本');
     $('saveWord').hidden=testing;
     $('reveal').hidden=!testing;
     $('gloss').hidden=testing;
     $('grade').hidden=true;
-    $('gloss').textContent='正在查词…';
+    $('gloss').lang=language;
+    $('gloss').textContent=tr('正在查词…');
     fetch('/meaning/'+current).then(r=>r.json()).then(text=>{
-      if (id===cardId) $('gloss').textContent=text || '本地词典暂未收录，可继续听读和收藏。';
-    }).catch(()=>{ if (id===cardId) $('gloss').textContent='查词失败，请重试。'; });
+      if (id===cardId) {
+        if (text) $('gloss').lang='zh-CN';
+        $('gloss').textContent=text || tr('本地词典暂未收录，可继续听读和收藏。');
+      }
+    }).catch(()=>{ if (id===cardId) $('gloss').textContent=tr('查词失败，请重试。'); });
     speak();
   }
   function add(label,fn,primary=false) {
@@ -96,28 +100,28 @@ const vocabulary = (() => {
     $('card').hidden=true;
     list.hidden=false;
     list.replaceChildren();
-    $('wordsHeading').textContent=mode==='page'?'本页点读':'我的生词本';
+    $('wordsHeading').textContent=mode==='page'?tr('本页点读'):tr('我的生词本');
     if (mode==='page') {
       const form=document.createElement('form');
       form.className='controls';
       const input=document.createElement('input');
-      input.placeholder='输入英文单词';
+      input.placeholder=tr('输入英文单词');
       input.setAttribute('aria-label',input.placeholder);
       input.required=true;
       input.maxLength=48;
       input.pattern="[a-zA-Z]+('[a-zA-Z]+)?";
       const submit=document.createElement('button');
-      submit.textContent='查词';
+      submit.textContent=tr('查词');
       form.append(input,submit);
       form.onsubmit=e=>{ e.preventDefault(); openCard(input.value); };
       list.append(form);
-      if (!boxes.length) add('识别扫描页',()=>{ dialog.close(); load(true); },true);
+      if (!boxes.length) add(tr('识别扫描页'),()=>{ dialog.close(); load(true); },true);
       for (const word of new Set(boxes.map(b=>b[0]))) add(word,()=>openCard(word));
     } else {
       const all=Object.keys(saved()), pending=all.filter(w=>!saved()[w]);
-      note((done?'本轮完成 · ':'')+'待复习 '+pending.length+' · 已掌握 '+(all.length-pending.length));
-      if (!all.length) note('轻点绘本中的英文单词，选择「加入生词本」。');
-      if (all.length) add(pending.length?'开始复习':'复习全部',()=>{
+      note((done?tr('本轮完成 · '):'')+tr('待复习 ')+pending.length+tr(' · 已掌握 ')+(all.length-pending.length));
+      if (!all.length) note(tr('轻点绘本中的英文单词，选择「加入生词本」。'));
+      if (all.length) add(pending.length?tr('开始复习'):tr('复习全部'),()=>{
         review=pending.length?pending:all;
         openCard(review[0],'review');
       },true);
@@ -141,7 +145,7 @@ const vocabulary = (() => {
   $('saveWord').onclick=()=>{
     const remove=Object.hasOwn(saved(),current);
     learning.mark(current,remove?'remove':'new');
-    $('saveWord').textContent=remove?'＋ 加入生词本':'✓ 已收藏 · 移除';
+    $('saveWord').textContent=remove?tr('＋ 加入生词本'):tr('✓ 已收藏 · 移除');
   };
   $('notebook').onclick=async()=>{await learning.pull(); show('saved');};
   $('pageWords').onclick=()=>show('page');

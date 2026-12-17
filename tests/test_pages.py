@@ -28,6 +28,15 @@ class Pages(unittest.TestCase):
         page.goto(url)
         cards = page.locator('#cards button')
         expect(cards).to_have_count(3)
+        expect(page.locator('html')).to_have_attribute('lang','en')
+        expect(page.locator('#play')).to_have_text('▶ Play')
+        with page.expect_navigation():
+            page.select_option('header .language','zh-CN')
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('lang','zh-CN')
+        expect(page.locator('#play')).to_have_text('▶ 播放')
+        with page.expect_navigation():
+            page.select_option('header .language','en')
         for i, (w, h, total) in enumerate([(1366,768,3), (390,844,4), (768,1024,4)]):
             page.set_viewport_size(dict(width=w, height=h))
             cards.nth(i).click()

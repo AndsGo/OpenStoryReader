@@ -55,7 +55,7 @@ class Access(unittest.TestCase):
             pc.click('#profiles')
             pc.fill('#nickname','Mia')
             pc.click('#addProfile')
-            expect(pc.locator('#syncState')).to_have_text('已同步')
+            expect(pc.locator('#syncState')).to_have_text('Synced')
             ids = pc.evaluate('learning.readers().map(c=>c.id)')
             pc.click('#permissions')
             with pc.expect_response('**/access'):
@@ -77,14 +77,14 @@ class Access(unittest.TestCase):
             self.assertEqual(attempt(phone,'remove',ids[1]),403)
             phone.click('.book')
             phone.click('#back')
-            expect(phone.locator('#syncState')).to_have_text('已同步')
+            expect(phone.locator('#syncState')).to_have_text('Synced')
             with pc.expect_response('**/access'):
                 pc.select_option('#devices select','blocked')
             self.assertEqual(attempt(phone,'load',ids[1]),403)
             pc.click('#closeAccess')
             with pc.expect_navigation():
                 pc.click('#lock')
-            expect(pc.locator('#unlock')).to_have_text('家长解锁')
+            expect(pc.locator('#unlock')).to_have_text('Unlock parent mode')
             expect(pc.locator('#profiles')).to_be_hidden()
             for action in ('add','remove','rename','migrate'):
                 self.assertEqual(attempt(pc,action,ids[0]),403)
@@ -94,7 +94,7 @@ class Access(unittest.TestCase):
             pc.click('#unlock')
             pc.fill('#pin','555555')
             pc.click('#submitPin')
-            expect(pc.locator('#pinError')).to_contain_text('不正确')
+            expect(pc.locator('#pinError')).to_contain_text('Incorrect')
             pc.fill('#pin','123456')
             pc.click('#submitPin')
             expect(pc.locator('#lock')).to_be_visible()

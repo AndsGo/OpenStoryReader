@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.4.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.4.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -11,7 +11,9 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](compose.yaml)
 ![Local-first](https://img.shields.io/badge/local--first-24624c)
 
-Mark where each page starts or use local Whisper to suggest timings. Review and publish them so children can listen and follow along on a computer, tablet or phone. Books and family records stay on your devices. The interface is in Chinese. No cloud account required.
+Mark where each page starts or use local Whisper to suggest timings. Review and publish them so children can listen and follow along on a computer, tablet or phone. Books and family records stay on your devices. No cloud account required.
+
+**Language** · The installed reader and [live demo](https://andsgo.github.io/OpenStoryReader/) default to English. Select **简体中文** on the shelf or during first setup. The page reloads and remembers your choice in this browser for this address. Book text, narration and Chinese dictionary meanings stay unchanged.
 
 The live demo narrates all 11 pages with synthetic English speech, automatic turns, speed controls and repeat. It saves no progress. The local examples below keep silent pages for manual practice.
 
@@ -42,7 +44,7 @@ python -m pip install .
 python -m openstoryreader --root src/openstoryreader/examples
 ~~~
 
-Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Train → 开始听读** (play). Watch the red train give way to a green light. Use **下一页** (next) for the last page. Search for Night from any level. Clear the search to return to the selected level. Stop the server with Ctrl+C.
+Open [the reader](http://127.0.0.1:8766). Choose **All books → The Night Train → Play narration**. Watch the red train give way to a green light. Use **Next** (next) for the last page. Search for Night from any level. Clear the search to return to the selected level. Stop the server with Ctrl+C.
 
 ## Choose how to run
 
@@ -66,11 +68,11 @@ Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Tr
 
 ### Talk about the story
 
-Open **The Night Train → 故事互动** in the Python or Docker reader. Narration pauses while the current page stays visible. Change pages inside the activity or return to reading at any time.
+Open **The Night Train → Story activities** in the Python or Docker reader. Narration pauses while the current page stays visible. Change pages inside the activity or return to reading at any time.
 
-1. **读懂这一页** — Answer “What color is the train?” Use a hint, try again and select **找依据** to point out evidence in the picture or text.
-2. **聊故事** — Imagine the sound of the train. Pick **我有一个想法** to explain why, change the question or take turns with a reading partner.
-3. **用英语说** — Arrange word tiles to build “A red train.” Choose a starter like “I see …” or “I think …” to say something new.
+1. **Understand the page** — Answer “What color is the train?” Use a hint, try again and select **Find evidence** to point out evidence in the picture or text.
+2. **Discuss the story** — Imagine the sound of the train. Pick **I have an idea** to explain why, change the question or take turns with a reading partner.
+3. **Speak English** — Arrange word tiles to build “A red train.” Choose a starter like “I see …” or “I think …” to say something new.
 
 All 11 sample pages have tailored questions. For other books, local rules use selected English words and phrases, with picture prompts when clues are missing. Activities use a fixed vocabulary and prompts. No microphone, answer storage, answer uploads or grading of free speech. Parents should review imported material. [Activity guide](docs/guide.md#story-activities) · [Privacy](PRIVACY.md)
 
@@ -80,25 +82,25 @@ Use the [family HTTPS setup](docs/guide.md#family-https-recording) for Python or
 
 ### Practice one page aloud
 
-Open **The Night Train → 逐页跟读** in the installed reader. Tap **听原音** to hear this page at the selected speed. Read aloud, then choose **完成本页练习** to log one attempt. See **阅读统计 → 跟读练习** for dates, books, pages and counts. You can practice without recording or without a soundtrack.
+Open **The Night Train → Read aloud** in the installed reader. Tap **Listen to original** to hear this page at the selected speed. Read aloud, then choose **Finish practice** to log one attempt. See **Reading stats → Read-aloud sessions** for dates, books, pages and counts. You can practice without recording or without a soundtrack.
 
-Recording is off by default. A parent can enable temporary recording for everyone in this library in **设备与 PIN**. On the host computer, use [localhost](http://localhost:8766/) or [127.0.0.1](http://127.0.0.1:8766/), click **开始录音** and approve microphone access. Stop and select **听自己** or **原音 → 我的录音**. Ordinary LAN HTTP pages cannot record. The public Pages preview does not use the microphone.
+Recording is off by default. A parent can enable temporary recording for everyone in this library in **Devices & PIN**. On the host computer, use [localhost](http://localhost:8766/) or [127.0.0.1](http://127.0.0.1:8766/), click **Record** and approve microphone access. Stop and select **Listen to me** or **Original → My recording**. Ordinary LAN HTTP pages cannot record. The public Pages preview does not use the microphone.
 
 Only the current take is available for playback, up to two minutes. Delete it anytime. Changing page, finishing, leaving or hiding the tab discards it. Only practice counts and their associated metadata sync and enter backups. See [privacy](PRIVACY.md).
 
 ### Tap a word and review it later
 
-In the Python or Docker reader, open **The Night Train** and tap **train**. The story pauses while a local English voice reads the word. The card shows Chinese meanings. Use **点读查词** to pick a word from the page or type one. For image-only pages, choose **识别扫描页** with English OCR installed.
+In the Python or Docker reader, open **The Night Train** and tap **train**. The story pauses while a local English voice reads the word. The card shows Chinese meanings. Use **Word lookup** to pick a word from the page or type one. For image-only pages, choose **Scan page** with English OCR installed.
 
-Choose **＋ 加入生词本**, return to the shelf and open **生词本 → 开始复习**. Try to recall the meaning before revealing it. Mark the card **再练一次** to keep it for the next round or **已掌握** to set it aside. Each reader has a separate list that syncs through the family server and travels with database backups.
+Choose **＋ Add to vocabulary**, return to the shelf and open **Vocabulary → Start review**. Try to recall the meaning before revealing it. Mark the card **Practice again** to keep it for the next round or **Mastered** to set it aside. Each reader has a separate list that syncs through the family server and travels with database backups.
 
 The [offline dictionary](NOTICE.md#offline-english-dictionary--离线英汉词典) includes common ECDICT entries and inflections. Meanings and synthetic US English pronunciation are independent of sentence context. Unlisted words can still be spoken and saved. The static Pages demo remains a reading preview.
 
 ### Make a narrated book
 
-1. In the local Python app unlock parent mode, select a writable library and click **＋ 导入绘本**. Add one PDF and its MP3 together or separately. Check the layout, title, series and audio source. PDF-only books can go straight onto the shelf.
-2. Check the detected tools. MP3 import requires ffprobe. In **环境与模型**, select Base.en, click **下载并安装** (download and install), then **保存设置** (save). Automatic timing also needs FFmpeg with the Whisper filter. Scans need English OCR.
-3. Click **上架并制作** (import and align). Generate suggestions or mark times manually. Alternatively choose **仅上架** to import now and open **智能对齐** later.
+1. In the local Python app unlock parent mode, select a writable library and click **＋ Import book**. Add one PDF and its MP3 together or separately. Check the layout, title, series and audio source. PDF-only books can go straight onto the shelf.
+2. Check the detected tools. MP3 import requires ffprobe. In **Settings & models**, select Base.en, click **Download & install** (download and install), then **Save settings** (save). Automatic timing also needs FFmpeg with the Whisper filter. Scans need English OCR.
+3. Click **Add & align**. Generate suggestions or mark times manually. Alternatively choose **Add only** to import now and open **Align audio** later.
 4. Preview the opening in context, adjust by 0.1 seconds and confirm. Enable automatic preview on page changes to keep listening. The second question in this example starts at about 2.44 seconds.
 5. Jump to the next pending page, mark silent or uncertain pages and publish confirmed timings. Save a draft before leaving.
 

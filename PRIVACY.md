@@ -34,6 +34,12 @@ Only pressing Finish adds one count to the profile, local date, book ID and read
 
 点完成才计次，不记录音频、转写文本或音量。删除读者档案会同时删除其当前练习记录，已下载的数据库备份和恢复快照需另行保管或删除。
 
+## Language / 界面语言
+
+The reader and previews store the selected language in browser local storage under `openstoryreader.language`. This preference is independent of reader profiles and is not synced to the family database.
+
+阅读器和试读页将语言选择保存在当前浏览器的网站存储中。同一浏览器在同一访问地址下的读者共用语言偏好，偏好不写入家庭学习数据库。
+
 ## GitHub Pages demo / 在线试读
 
 The public demo serves three fixed stories on GitHub Pages. It has no upload form, analytics script, account or progress database. Your browser requests public assets from GitHub. The hosting provider may process network information under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
