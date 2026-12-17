@@ -96,6 +96,7 @@ src/openstoryreader/model_download.py
 src/openstoryreader/parent.py
 src/openstoryreader/reading_pages.py
 src/openstoryreader/static/access.js
+src/openstoryreader/static/dictation.js
 src/openstoryreader/static/icon.ico
 src/openstoryreader/static/icon.svg
 src/openstoryreader/static/index.html
@@ -121,6 +122,7 @@ start.cmd
 tests/access_helpers.py
 tests/check_library.py
 tests/test_access.py
+tests/test_dictation.py
 tests/test_environment.py
 tests/test_family.py
 tests/test_https.py

@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS profiles(
 CREATE TABLE IF NOT EXISTS progress(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, book TEXT, entry TEXT,
  PRIMARY KEY(profile,book));
+CREATE TABLE IF NOT EXISTS dictation(
+ profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, word TEXT, attempts INTEGER, mistakes INTEGER,
+ pending INTEGER, PRIMARY KEY(profile,word));
 CREATE TABLE IF NOT EXISTS practice(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, day TEXT, book TEXT, page INTEGER, times INTEGER,
  PRIMARY KEY(profile,day,book,page));
@@ -98,7 +101,8 @@ def snapshot(db, scope):
             totals['seconds'] += seconds
         vocabulary = dict(db.execute('SELECT word,known FROM vocabulary WHERE profile=? ORDER BY rowid DESC', (pid,)))
         practice = list(db.execute('SELECT day,book,page,times FROM practice WHERE profile=? ORDER BY day DESC, rowid DESC', (pid,)))
-        children.append(dict(id=pid, practice=practice, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
+        missed = dict(db.execute('SELECT word,mistakes FROM dictation WHERE profile=? AND pending=1 ORDER BY mistakes DESC', (pid,)))
+        children.append(dict(id=pid, missed=missed, practice=practice, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
     return children
 
 
@@ -144,6 +148,14 @@ def change(db, scope, request):
         if db.execute('SELECT COUNT(*) FROM profiles WHERE scope=?', (scope,)).fetchone()[0] <= 1:
             raise ValueError('至少保留一个读者。')
         db.execute('DELETE FROM profiles WHERE id=?', (pid,))
+    elif action == 'dictation':
+        word, result = request['word'], request['result']
+        check_word(word)
+        require(result in ('correct', 'missed', 'hint'))
+        db.execute('''INSERT INTO dictation VALUES (?,?,1,?,?)
+                      ON CONFLICT(profile,word) DO UPDATE SET attempts=attempts+1,
+                      mistakes=mistakes+excluded.mistakes, pending=excluded.pending''',
+                   (pid, word, int(result == 'missed'), int(result != 'correct')))
     elif action == 'practice':
         day, key, page = request['day'], request['book'], request['page']
         check_practice(day, key, page, 1)

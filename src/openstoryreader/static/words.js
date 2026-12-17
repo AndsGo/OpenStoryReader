@@ -121,6 +121,7 @@ const vocabulary = (() => {
       const all=Object.keys(saved()), pending=all.filter(w=>!saved()[w]);
       note((done?tr('本轮完成 · '):'')+tr('待复习 ')+pending.length+tr(' · 已掌握 ')+(all.length-pending.length));
       if (!all.length) note(tr('轻点绘本中的英文单词，选择「加入生词本」。'));
+      if (all.length) add(tr('生词听写'),()=>{ dialog.close(); dictation.open('saved'); });
       if (all.length) add(pending.length?tr('开始复习'):tr('复习全部'),()=>{
         review=pending.length?pending:all;
         openCard(review[0],'review');

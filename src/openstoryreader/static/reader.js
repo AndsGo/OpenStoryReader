@@ -39,7 +39,7 @@ function showPage(n) {
   practice.refresh();
 }
 function sync() {
-  if ($('storyDialog').open || $('practiceDialog').open || learning.looping() || !book || !hasCues(book) || !$('auto').checked || audio.seeking) return;
+  if ($('dictation').open || $('storyDialog').open || $('practiceDialog').open || learning.looping() || !book || !hasCues(book) || !$('auto').checked || audio.seeking) return;
   let current = 1;
   readingPages.forEach(([, time], index) => {
     if (time !== null && time <= audio.currentTime) current = index + 1;
@@ -361,7 +361,7 @@ async function init() {
     $('portalHelp').textContent=tr('选择读者管理档案与每日目标。打开「家长管理」可备份或恢复全部学习记录。');
     return;
   }
-  $('notebook').hidden=false;
+  $('openDictation').hidden=$('notebook').hidden=false;
   if (!state.parent) {
     $('openPlan').textContent=tr('学习计划');
     $('goalSettings').hidden=$('backupSettings').hidden=true;

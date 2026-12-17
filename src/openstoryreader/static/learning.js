@@ -1,5 +1,5 @@
 const learning = (() => {
-  const make = name => ({name, speed:1, practice:[], vocabulary:{}, books:{}, days:[], listened:0});
+  const make = name => ({name, speed:1, practice:[], missed:{}, vocabulary:{}, books:{}, days:[], listened:0});
   let key, data, child, record, loop, timer, lastPosition, lastTick, view='all';
 
   const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
@@ -364,6 +364,11 @@ const learning = (() => {
     else child.vocabulary[word]=Number(status==='known');
     send({action:'word',id:child.id,word,status});
   }
+  function logDictation(word,result) {
+    if (result==='correct') delete child.missed[word];
+    else child.missed[word]=(Object.hasOwn(child.missed,word)?child.missed[word]:0)+Number(result==='missed');
+    send({action:'dictation',id:child.id,word,result});
+  }
   function logPractice() {
     const day=localDay(new Date());
     const prior=child.practice.find(([d,id,n])=>d===day && id===book.id && n===page);
@@ -374,5 +379,5 @@ const learning = (() => {
   function practiceCount() {
     return child.practice.reduce((sum,[,id,n,count])=>sum+(id===book.id && n===page?count:0),0);
   }
-  return {logPractice,practiceCount,mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
+  return {logDictation,missed:()=>child.missed,logPractice,practiceCount,mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
 })();

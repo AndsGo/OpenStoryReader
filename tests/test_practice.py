@@ -31,6 +31,7 @@ class Practice(unittest.TestCase):
         change(1, 'word', id=pid, word='sail', status='known')
         change(2, 'add', id='a'*32, name='Max')
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute('DROP TABLE dictation')
             db.execute('DROP TABLE practice')
         old = self.path.read_bytes()
         self.assertEqual(load()[0]['practice'], [])

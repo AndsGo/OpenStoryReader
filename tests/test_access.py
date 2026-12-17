@@ -74,6 +74,7 @@ class Access(unittest.TestCase):
             self.assertEqual(attempt(phone,'read',ids[0]),403)
             self.assertEqual(attempt(phone,'word',ids[0]),403)
             self.assertEqual(attempt(phone,'practice',ids[0]),403)
+            self.assertEqual(attempt(phone,'dictation',ids[0]),403)
             self.assertEqual(attempt(phone,'remove',ids[1]),403)
             phone.click('.book')
             phone.click('#back')

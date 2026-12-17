@@ -1,0 +1,150 @@
+"""Word dictation, from local audio to private per-reader review."""
+from contextlib import closing
+from io import BytesIO
+import os
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+
+from playwright.sync_api import expect, sync_playwright
+
+from openstoryreader.http import create_server, DEMO
+from openstoryreader.learning import sync
+from openstoryreader.parent import parent
+from openstoryreader.vocabulary import dictation_words
+
+
+class Dictation(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(TemporaryDirectory()))
+        self.path = self.home/'learning.sqlite3'
+
+    def test_extraction(self):
+        words = ['Green', 'green', 'Copyright', 'TRAIN', 'qzxqzx', 'a', 'illustrated', 'book']
+        self.assertEqual(dictation_words([[w] for w in words]), ['green', 'train', 'book'])
+        self.assertEqual(dictation_words([['Photo'], ['Credits'], ['train']]), [])
+        self.assertEqual(dictation_words([['train'], ['Written'], ['by'], ['Rose']]), ['train'])
+        self.assertEqual(dictation_words([['circle']]), ['circle'])
+
+    def test_upgrade_and_restore(self):
+        def load():
+            return sync(self.path, 'demo', dict(action='load', scope='demo'))['children']
+        pid = load()[0]['id']
+        def change(seq, action='dictation', **fields):
+            sync(self.path, 'demo', dict(scope='demo', action=action, client='b'*32, seq=seq, **fields))
+        change(1, 'word', id=pid, word='green', status='known')
+        change(2, 'add', id='a'*32, name='Sam')
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute('DROP TABLE dictation')
+        old = self.path.read_bytes()
+        self.assertEqual(load()[0]['missed'], {})
+        for seq, result in [(3,'missed'),(3,'missed'),(4,'hint')]:
+            change(seq, id=pid, word='green', result=result)
+        self.assertEqual(load()[0]['missed'], {'green':1})
+        self.assertEqual(load()[1]['missed'], {})
+        current = self.path.read_bytes()
+        change(5, id=pid, word='green', result='correct')
+        self.assertEqual(load()[0]['missed'], {})
+        for word, result in [('green','invalid'),('not a word','correct')]:
+            with self.assertRaises(ValueError):
+                change(6, id=pid, word=word, result=result)
+        for raw, missed in [(current,{'green':1}),(old,{})]:
+            def upload(action, digest=''):
+                return parent(self.path, 'demo', action, dict(digest=digest), dict(database=BytesIO(raw)))
+            upload('restore', upload('preview')['digest'])
+            self.assertEqual(load()[0]['missed'], missed)
+            self.assertEqual(load()[0]['vocabulary'], {'green':1})
+
+    def test_browser(self):
+        server = self.enterContext(create_server(DEMO, config=self.home/'library.json'))
+        Thread(target=server.serve_forever,daemon=True).start()
+        self.addCleanup(server.shutdown)
+        pw = self.enterContext(sync_playwright())
+        browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
+        self.addCleanup(browser.close)
+        base = f'http://127.0.0.1:{server.server_port}'
+        p = browser.new_page(viewport=dict(width=375,height=730),has_touch=True)
+        p.set_default_timeout(8000)
+        errors, sent = [], []
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.on('request',lambda r:sent.append(r.url+(r.post_data or '')))
+        p.goto(base)
+        p.click('#openDictation')
+        expect(p.locator('#dictStart')).to_be_disabled()
+        p.click('#dictClose')
+        p.select_option('#level',index=2)
+        p.click('.book')
+        p.click('#listen')
+        p.click('#bookDictation')
+        expect(p.locator('#dictPool')).to_contain_text('Available words · 13')
+        self.assertTrue(p.locator('#audio').evaluate('a=>a.paused'))
+        p.select_option('#dictSource','page')
+        expect(p.locator('#dictPool')).to_contain_text('Available words · 6')
+        with p.expect_response(lambda r:'/pronounce/' in r.url) as voice:
+            p.click('#dictStart')
+        self.assertTrue(voice.value.body().startswith(b'RIFF'))
+        target = voice.value.url.split('/')[-1]
+        expect(p.locator('#dictChoices button')).to_have_count(4)
+        p.locator('#dictChoices').get_by_text(target,exact=True).tap()
+        expect(p.locator('#dictFeedback')).to_contain_text('Correct')
+        p.click('#dictNext')
+        expect(p.locator('#dictNumber')).to_have_text('2 / 6')
+        p.click('#dictClose')
+        p.click('#next')
+        p.click('[aria-label="Pronounce green"]')
+        p.click('#saveWord')
+        p.click('#closeWords')
+        p.click('#back')
+        expect(p.locator('#syncState')).to_have_text('Synced')
+        p.click('#notebook')
+        p.get_by_text('Practice saved words',exact=True).click()
+        p.select_option('#dictMode','type')
+        p.click('#dictStart')
+        p.click('#dictSlow')
+        p.fill('#dictTyped','grenenprivate')
+        p.press('#dictTyped','Enter')
+        expect(p.locator('#dictFeedback')).to_contain_text('green')
+        p.click('#dictNext')
+        expect(p.locator('#dictScore')).to_contain_text('0 / 1')
+        p.click('#dictRetry')
+        p.click('#dictHint')
+        p.fill('#dictTyped','GREEN')
+        p.click('#dictCheck')
+        expect(p.locator('#dictFeedback')).to_contain_text('Correct with a hint')
+        p.click('#dictClose')
+        expect(p.locator('#syncState')).to_have_text('Synced')
+        self.assertNotIn('grenenprivate', ''.join(sent))
+        self.assertNotIn(b'grenenprivate',self.path.read_bytes())
+        q = browser.new_page(viewport=dict(width=320,height=640))
+        q.goto(base)
+        with q.expect_navigation():
+            q.select_option('header .language','zh-CN')
+        q.click('#openDictation')
+        expect(q.locator('#dictTitle')).to_have_text('单词听写')
+        expect(q.locator('#dictSource')).to_have_value('missed')
+        q.select_option('#dictMode','tiles')
+        q.click('#dictStart')
+        self.assertTrue(q.locator('#dictation').evaluate('el=>el.scrollWidth<=el.clientWidth'))
+        q.locator('#dictChoices button').first.click()
+        q.click('#dictUndo')
+        for letter in 'green':
+            q.locator('#dictChoices button:enabled').filter(has_text=letter).first.click()
+        q.click('#dictCheck')
+        expect(q.locator('#dictFeedback')).to_contain_text('答对了')
+        q.click('#dictNext')
+        expect(q.locator('#dictScore')).to_contain_text('1 / 1')
+        q.click('#dictClose')
+        expect(q.locator('#syncState')).to_have_text('已同步')
+        p.reload()
+        p.click('#openDictation')
+        p.select_option('#dictSource','missed')
+        expect(p.locator('#dictStart')).to_be_disabled()
+        p.select_option('#dictSource','saved')
+        p.click('#dictStart')
+        p.click('#dictSkip')
+        expect(p.locator('#dictFeedback')).to_contain_text('Correct spelling')
+        p.click('#dictNext')
+        expect(p.locator('#dictList')).to_have_text('green')
+        self.assertEqual(errors, [])

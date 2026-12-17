@@ -12,6 +12,12 @@ Word lookup, OCR and pronunciation run on your own server. Requested English wor
 
 点读、查词和 OCR 在自建服务中完成。英文单词会出现在请求路径中，反向代理可能保留记录。生词本随家庭数据库备份，请妥善保管。
 
+## Word dictation / 单词听写
+
+The browser checks spelling locally. It sends the target word and result to the household server for sync. The learning database and its backups include per-reader words, attempt and mistake counts and review status. Skips count as mistakes. Typed responses are shown temporarily for correction and are not submitted, logged or stored by the app. Dictation uses local speech synthesis without microphone access. Device keyboards and browser extensions are outside the app’s control.
+
+浏览器在本地判分，向家庭服务器同步目标单词和结果。学习数据库及其备份按读者保存目标词、尝试和错误次数、待复习状态。跳过按错误计。应用只临时显示输入内容用于纠错，不提交或保存原始输入。听写使用本地合成发音，无需麦克风。设备输入法及浏览器扩展由用户自行管理。
+
 ## Story activities / 故事互动
 
 Page questions reuse the words already extracted for tap-to-hear. The browser chooses from fixed prompts and a limited vocabulary. Answer buttons and word tiles stay in the current dialog. No answers, scores or discussion transcripts are stored or transmitted. No model, external content provider or microphone is used. Pausing and changing pages still update ordinary reading progress. Review imported books before sharing.

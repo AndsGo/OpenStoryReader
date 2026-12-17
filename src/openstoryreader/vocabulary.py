@@ -36,6 +36,23 @@ def meaning(word):
     return value or ''
 
 
+def dictation_words(boxes):
+    # Use only recognized dictionary words, dropping publishing credits and stray OCR fragments.
+    excluded = {'copyright', 'illustrated', 'illustrator', 'written', 'published', 'publisher',
+                'photographs', 'photography', 'reserved', 'isbn', 'www', 'level', 'author'}
+    tokens = [box[0].lower() for box in boxes]
+    text = ' '.join(tokens)
+    if any(marker in text for marker in ('photo credits', 'all rights reserved', 'word count',
+                                         'this book belongs to', 'creative commons', 'translated by',
+                                         'this story originates', 'illustration credits')):
+        return []
+    for marker in ('written by', 'illustrated by', 'adapted by', 'retold by'):
+        text = text.partition(marker)[0]
+    text = re.sub(r'\bleveled book [a-z]{1,2}\b|\benglish level\b', '', text)
+    return [word for word in dict.fromkeys(text.split())
+            if word not in excluded and 2 <= len(word) <= 20 and meaning(word)]
+
+
 async def windows_boxes(pix):
     from winrt.windows.globalization import Language
     from winrt.windows.graphics.imaging import BitmapDecoder

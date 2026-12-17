@@ -16,7 +16,7 @@ from openstoryreader.http import DEMO, create_server
 from openstoryreader.learning import sync
 from openstoryreader.parent import parent
 from openstoryreader.reading_pages import render_book_page
-from openstoryreader.vocabulary import meaning
+from openstoryreader.vocabulary import dictation_words, meaning
 from openstoryreader.voice import pronounce
 
 
@@ -57,6 +57,7 @@ class Words(unittest.TestCase):
             self.assertFalse(render_book_page({}, file, 1, lookup='words'))
             boxes = render_book_page({}, file, 1, lookup='scan')
             self.assertIn('sail', [b[0].lower() for b in boxes])
+            self.assertIn('sail', dictation_words(boxes))
 
     def test_previous_backup(self):
         with TemporaryDirectory() as tmp:
@@ -65,6 +66,7 @@ class Words(unittest.TestCase):
                 return sync(path, 'demo', dict(scope='demo', action='load'))['children']
             pid = children()[0]['id']
             with closing(sqlite3.connect(path)) as db, db:
+                db.execute('DROP TABLE dictation')
                 db.execute('DROP TABLE practice')
                 db.execute('DROP TABLE vocabulary')
                 db.execute('UPDATE profiles SET listened=42')

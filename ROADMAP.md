@@ -18,12 +18,16 @@
 
 **v1.4.1** · English by default with a Simplified Chinese switch / 多语言界面。书架、首次设置和[在线试读](https://andsgo.github.io/OpenStoryReader/)支持切换英文与简体中文，浏览器记住选择。保留绘本原文、朗读和词典中文释义。
 
+**v1.5.0** · Word dictation / 单词听写。绘本按页或整本自动取词，支持听音选词、字母拼词、键盘听写、生词本练习和按读者复习错词。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。
 
 | Version | Proposed focus | 方向与验证目标 |
 | --- | --- | --- |
+| v1.5.1 | Scheduled review and goals | 间隔复习、每日目标和听写统计 |
+| v1.6.0 | Sentence dictation | 逐句听写、听音填空和逐词纠错 |
 | Future | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
 
 [Suggest a use case](.github/ISSUE_TEMPLATE/feature.yml) with public examples. 欢迎使用公开样书说明具体需求。

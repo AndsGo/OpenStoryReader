@@ -1,3 +1,9 @@
+# 1.5.0 · 2026-12-17
+
+Practice words from a page, an entire book, saved vocabulary or past mistakes. Choose, assemble or type what you hear. Local speech and in-browser grading keep typed answers private. The first sync adds a per-reader dictation table. Back up before upgrading.
+
+新增单词听写，支持听音选词、字母拼词和键盘听写。可从当前页、整本绘本、生词本或错词中练习。使用本地合成发音和浏览器判分。升级前请备份，首次同步会自动添加听写记录表。
+
 # 1.4.1 · 2026-12-17
 
 The reader and live demo open in English by default. Choose Simplified Chinese on the shelf or during setup. The browser remembers your choice. On narrow screens playback controls appear above the page.

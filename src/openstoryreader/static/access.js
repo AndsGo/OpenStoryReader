@@ -92,6 +92,7 @@ const permissions = (() => {
   function block() {
     if (!$('blocked').open) {
       $('audio').pause();
+      $('dictation').close();
       story.close();
       practice.close();
       $('blocked').showModal();

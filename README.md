@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.4.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.5.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -65,6 +65,16 @@ Open [the reader](http://127.0.0.1:8766). Choose **All books → The Night Train
 | --- | --- |
 | ![Recent books with saved positions](docs/media/shelf-en.png) | ![The green light page and audio controls](docs/media/reading-en.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+
+### Practice word dictation
+
+In the installed reader, open **The Night Train → Dictation → Whole book**. Choose **Listen and choose**, **Build the word** or **Type the word**. Press **Start dictation** for up to ten different words. You can replay the local synthetic voice at normal or slower speed. For keyboard answers, press Enter to check. Case is ignored.
+
+- Select **Current page** to focus on one illustration. Book and page practice extract English words from the PDF and use local English OCR on scans when available. A dictionary filter removes unfamiliar strings and common credit lines. Some names or OCR errors can remain. Parents should check imported books.
+- Save a word with **Word lookup → Add to vocabulary**. Open **Vocabulary → Practice saved words** or choose **Dictation** on the shelf.
+- Missed, skipped and hinted words go to **Review mistakes** for this reader. Answer without a hint to clear a word. Review immediately from the results or later from the shelf. This does not change vocabulary mastery.
+
+[Privacy](PRIVACY.md) · Typed answers are checked in the browser. No microphone or external speech service is needed. The GitHub Pages demo is for reading only. The screenshots show v1.4.1.
 
 ### Talk about the story
 
