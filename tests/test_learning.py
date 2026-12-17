@@ -41,6 +41,7 @@ def verify_learning(base, password=None):
         page.click('.book')
         page.click('#next')
         page.click('#back')
+        expect(page.locator('#syncState')).to_have_text('已同步')
         page.reload()
         page.click('[data-view=recent]')
         expect(page.locator('.book')).to_have_count(2)
