@@ -17,7 +17,7 @@ Mark where each page starts or use local Whisper to suggest timings. Review and 
 
 The live demo narrates all 11 pages with synthetic English speech, automatic turns, speed controls and repeat. It saves no progress. The local examples below keep silent pages for manual practice.
 
-![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo.gif)
+![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo-en.gif)
 
 *Silent screen capture with condensed timing. The train reaches home on page 3. Page 4, “Good night!”, has no narration and stays available by hand.*
 
@@ -63,7 +63,7 @@ Open [the reader](http://127.0.0.1:8766). Choose **All books → The Night Train
 
 | Return to a story | Follow the narrator |
 | --- | --- |
-| ![Recent books with saved positions](docs/media/shelf.png) | ![The green light page and audio controls](docs/media/reading.png) |
+| ![Recent books with saved positions](docs/media/shelf-en.png) | ![The green light page and audio controls](docs/media/reading-en.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
 
 ### Talk about the story
@@ -106,7 +106,7 @@ The [offline dictionary](NOTICE.md#offline-english-dictionary--离线英汉词�
 
 [Processing settings](docs/guide.md#processing-settings) · Only an explicit model download contacts Hugging Face. Books, recordings and profiles stay local. Existing offline models still work.
 
-![Manual timing review for The Night Train, page 2](docs/media/review.png)
+![Manual timing review for The Night Train, page 2](docs/media/review-en.png)
 
 The [handbook](docs/guide.md) covers device approvals, reading goals, backups and upgrades. Keep a stopped copy of both databases before upgrading.
 

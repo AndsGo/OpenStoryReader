@@ -20,7 +20,9 @@
 
   清单指纹为 assets.sha256 与 media.sha256 按此顺序拼接后的 SHA-256。
 
-  Approved manifests SHA-256 = d3b1a32a8fc90c34a2ebaddfd64b603b4605b0d63852f53a31250d69917a0560
+  v1.4.1 英文 README 新增三张英文界面截图和一段演示动图，仅使用上述样书及临时档案。中文展示素材保持不变。
+
+  Approved manifests SHA-256 = 63fa14496e2ef6722e86dedf01e3237c1d80e66074d604e01c5ca4631bfcfb14
 
 - [x] 依赖清单 / Dependency inventory — 已核对 [运行依赖和分发范围](../NOTICE.md)。本次不附依赖安装包、基础镜像、构建出的镜像或程序。保留现有许可及声明。
 - [x] 渠道选择 / Reporting plan — 2026-12-16 已启用 GitHub 私密漏洞报告，入口见 [SECURITY.md](../SECURITY.md)。独立账号收发验证见发布清单。
