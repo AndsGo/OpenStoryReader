@@ -10,6 +10,8 @@
 
 **v1.2.0** · Tap-to-hear vocabulary / 点读查词与生词本。支持本地发音、离线中文释义、按读者收藏与复习，词表和许可见 [NOTICE.md](NOTICE.md)。
 
+**v1.3.0** · Read-aloud practice / 逐页跟读。按页试听、临时录音回放、原音对比和按读者统计。家长授权后才可录音，录音不随记录同步。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。
@@ -17,7 +19,6 @@ These are discussion topics without delivery dates. 以下是讨论方向，尚�
 | Version | Proposed focus | 方向与验证目标 |
 | --- | --- | --- |
 | Future | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
-| 1.3 | Read-aloud practice | 研究跟读和反馈，先明确录音授权、存储与删除 |
 | 1.4 | Optional story discussion | 探索伴读问答，先评估儿童隐私和内容安全 |
 
 [Suggest a use case](.github/ISSUE_TEMPLATE/feature.yml) with public examples. 欢迎使用公开样书说明具体需求。

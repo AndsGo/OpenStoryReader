@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS profiles(
 CREATE TABLE IF NOT EXISTS progress(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, book TEXT, entry TEXT,
  PRIMARY KEY(profile,book));
+CREATE TABLE IF NOT EXISTS practice(
+ profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, day TEXT, book TEXT, page INTEGER, times INTEGER,
+ PRIMARY KEY(profile,day,book,page));
 CREATE TABLE IF NOT EXISTS vocabulary(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, word TEXT, known INTEGER NOT NULL,
  PRIMARY KEY(profile,word));
@@ -74,6 +77,12 @@ def check_word(word):
     require(isinstance(word, str) and len(word) <= 48 and re.fullmatch("[a-z]+(?:'[a-z]+)?", word))
 
 
+def check_practice(day, book, page, times):
+    require(date.fromisoformat(day).isoformat() == day)
+    require(isinstance(book, str) and re.fullmatch(PACKAGE_ID, book))
+    require(type(page) is int and 1 <= page <= 1000000 and type(times) is int and 1 <= times < 2**53)
+
+
 def snapshot(db, scope):
     children = []
     for pid, name, rate, duration, dates in db.execute(
@@ -88,7 +97,8 @@ def snapshot(db, scope):
             totals['pages'] += len(json.loads(routes))
             totals['seconds'] += seconds
         vocabulary = dict(db.execute('SELECT word,known FROM vocabulary WHERE profile=? ORDER BY rowid DESC', (pid,)))
-        children.append(dict(id=pid, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
+        practice = list(db.execute('SELECT day,book,page,times FROM practice WHERE profile=? ORDER BY day DESC, rowid DESC', (pid,)))
+        children.append(dict(id=pid, practice=practice, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
     return children
 
 
@@ -134,6 +144,11 @@ def change(db, scope, request):
         if db.execute('SELECT COUNT(*) FROM profiles WHERE scope=?', (scope,)).fetchone()[0] <= 1:
             raise ValueError('至少保留一个读者。')
         db.execute('DELETE FROM profiles WHERE id=?', (pid,))
+    elif action == 'practice':
+        day, key, page = request['day'], request['book'], request['page']
+        check_practice(day, key, page, 1)
+        db.execute('INSERT INTO practice VALUES (?,?,?,?,1) ON CONFLICT(profile,day,book,page) DO UPDATE SET times=times+1',
+                   (pid, day, key, page))
     elif action == 'word':
         word, status = request['word'], request['status']
         check_word(word)

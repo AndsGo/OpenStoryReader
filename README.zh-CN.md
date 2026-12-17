@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.2.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.3.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,14 @@ python -m openstoryreader --root src/openstoryreader/examples
 | --- | --- |
 | ![最近阅读中的三本样书和各自进度](docs/media/shelf.png) | ![火车绘本第 2 页及朗读控制区](docs/media/reading.png) |
 | 每个孩子都有独立档案，分别保存收藏和阅读进度。 | 上下拼版和左右拼版都可以拆开读，还能单页重复和调整语速。 |
+
+### 逐页跟读与录音对比
+
+打开本地版 **The Night Train → 逐页跟读**。点「听原音」，听完当前页，自己再读一遍。配套朗读沿用所选语速。没有独立时间点或只有 PDF 的页面也能自主朗读。
+
+**录音默认关闭。** 家长解锁后，在「设备与 PIN」勾选「允许本书库所有读者在本页临时录音」。在运行服务的电脑用 [localhost](http://localhost:8766/) 或 [127.0.0.1](http://127.0.0.1:8766/) 打开阅读器。点「开始录音」，允许使用麦克风。停止后选「听自己」，或点「原音 → 我的录音」依次对比。普通局域网 HTTP 页面不能录音，公开试读页不使用麦克风。
+
+每段最多 2 分钟，只保留当前页最新一段供回放。可随时删除，切页、完成、退出跟读或切到后台都会清除。点击「完成本页练习」才记一次，**阅读统计 → 跟读练习**可查看日期、书名、页码与次数。仅记录随家庭服务同步和备份，录音不上传。详见[隐私说明](PRIVACY.md)。
 
 ### 点读查词与生词本
 

@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.2.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.3.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,14 @@ Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Tr
 | --- | --- |
 | ![Recent books with saved positions](docs/media/shelf.png) | ![The green light page and audio controls](docs/media/reading.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+
+### Practice one page aloud
+
+Open **The Night Train → 逐页跟读** in the installed reader. Tap **听原音** to hear this page at the selected speed. Read aloud, then choose **完成本页练习** to log one attempt. See **阅读统计 → 跟读练习** for dates, books, pages and counts. You can practice without recording or without a soundtrack.
+
+Recording is off by default. A parent can enable temporary recording for everyone in this library in **设备与 PIN**. On the host computer, use [localhost](http://localhost:8766/) or [127.0.0.1](http://127.0.0.1:8766/), click **开始录音** and approve microphone access. Stop and select **听自己** or **原音 → 我的录音**. Ordinary LAN HTTP pages cannot record. The public Pages preview does not use the microphone.
+
+Only the current take is available for playback, up to two minutes. Delete it anytime. Changing page, finishing, leaving or hiding the tab discards it. Only practice counts and their associated metadata sync and enter backups. See [privacy](PRIVACY.md).
 
 ### Tap a word and review it later
 

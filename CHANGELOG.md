@@ -1,3 +1,9 @@
+# 1.3.0 · 2026-12-17
+
+Practice a page aloud, compare its narration with one temporary local take and log completed attempts. Parent opt-in and browser permission are required for recording. Existing libraries and older learning backups remain readable.
+
+新增逐页跟读、临时录音回放、原音对比和按读者统计。录音默认关闭，录音内容不上传、不备份。旧书库无需迁移，升级前请备份学习数据库。
+
 # 1.2.0 · 2026-12-16
 
 Tap English words for offline pronunciation and Chinese glosses. Save per-reader cards, review with hidden meanings and sync mastery through the family database. Existing media and timing files stay unchanged.

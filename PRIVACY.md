@@ -12,6 +12,16 @@ Word lookup, OCR and pronunciation run on your own server. Requested English wor
 
 点读、查词和 OCR 在自建服务中完成。英文单词会出现在请求路径中，反向代理可能保留记录。生词本随家庭数据库备份，请妥善保管。
 
+## Read-aloud practice / 跟读隐私
+
+Recording requires a parent opt-in for the library and browser permission. The reader requests audio only after a click. It uses MediaRecorder and a temporary browser playback URL. It does not upload, transcribe, export or persist the clip in application storage. A take stops after two minutes. Delete, re-record, change pages, leave practice, finish or hide the tab to discard the current take. Browser and OS permission settings are separate. To revoke access completely, also remove microphone permission in your browser.
+
+录音许可按书库存入 access.sqlite3，默认关闭，适用于该书库所有可用读者。当前读者点击开始后才请求麦克风。录音仅用于本页回放，不用于转写、评分或训练。练习页在录音或保留片段时每 3 秒检查家长许可，撤销或无法确认时释放麦克风并清除片段。家长还可以从浏览器网站设置撤销麦克风权限。退出网页不会自动撤销浏览器已记住的权限。
+
+Only pressing Finish adds one count to the profile, local date, book ID and reading page in learning.sqlite3. These counts sync and are included in database backups. Removing a profile removes its live practice history. Backups are separate.
+
+点完成才计次，不记录音频、转写文本或音量。删除读者档案会同时删除其当前练习记录，已下载的数据库备份和恢复快照需另行保管或删除。
+
 ## GitHub Pages demo / 在线试读
 
 The public demo serves three fixed stories on GitHub Pages. It has no upload form, analytics script, account or progress database. Your browser requests public assets from GitHub. The hosting provider may process network information under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).

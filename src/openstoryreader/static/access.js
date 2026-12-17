@@ -4,8 +4,8 @@ const permissions = (() => {
   function headers() {
     return state.readOnly ? {'X-Device':key} : {'X-Parent':sessionStorage.getItem(session)||''};
   }
-  async function request(action,fields={}) {
-    const response=await fetch('/access',{method:'POST',headers:{...headers(),'X-Reader':'access',
+  async function request(action,fields={},signal) {
+    const response=await fetch('/access',{method:'POST',signal,headers:{...headers(),'X-Reader':'access',
       'Content-Type':'application/json'},body:JSON.stringify({scope:state.scope,action,...fields})});
     if (!response.ok) throw Error('无法操作，请刷新后重试。');
     const result=await response.json();
@@ -50,6 +50,7 @@ const permissions = (() => {
     try {
       const data=await request(action,fields);
       $('approval').checked=data.required;
+      $('allowRecording').checked=data.recording;
       $('devices').replaceChildren(...data.devices.map(([device,label,role])=>{
         const row=document.createElement('article'), title=document.createElement('strong');
         title.textContent='设备 '+device.slice(0,10);
@@ -69,6 +70,18 @@ const permissions = (() => {
       if (!data.devices.length) $('devices').textContent='还没有家庭设备连接此书库。';
     } catch(e) { $('accessError').textContent=e.message; }
   }
+  $('allowRecording').onchange=async e=>{
+    const box=e.target;
+    box.disabled=true;
+    try {
+      const data=await request('recording',{enabled:box.checked});
+      box.checked=data.recording;
+      $('accessError').textContent='';
+    } catch (error) {
+      box.checked=!box.checked;
+      $('accessError').textContent=error.message;
+    } finally { box.disabled=false; }
+  };
   $('approval').onchange=()=>devices('approval',{required:$('approval').checked});
   $('permissions').onclick=()=>{ $('accessDialog').showModal(); devices(); };
   $('refreshDevices').onclick=()=>devices();
@@ -79,6 +92,7 @@ const permissions = (() => {
   function block() {
     if (!$('blocked').open) {
       $('audio').pause();
+      practice.close();
       $('blocked').showModal();
     }
   }
@@ -122,5 +136,5 @@ const permissions = (() => {
     }
     return true;
   }
-  return {headers,init,block};
+  return {headers,init,block,recording:async()=>(await request('status',{},AbortSignal.timeout(5000))).recording};
 })();

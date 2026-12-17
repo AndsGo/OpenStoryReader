@@ -4,9 +4,9 @@
 
 Read local PDF picture books with optional MP3 narration and synchronized page turns. The Chinese-language web interface supports search, single pages, horizontal and vertical spreads, explicit reading order and manual pages. No account or hosted service is required.
 
-## 1.2.0 source installation
+## 1.3.0 source installation
 
-Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. Reinstall the package or rebuild the image to get the local eSpeak NG engine (x64 or ARM64 Windows, macOS or glibc Linux). Keep your existing volumes and library path. The first learning sync adds a vocabulary table automatically. Restoring a pre-1.2 backup restores an empty word list. See [word cards](../README.md#tap-a-word-and-review-it-later). For rollback stop all services and restore the matching application and data together.
+Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. Reinstall the package or rebuild the image to get the local eSpeak NG engine (x64 or ARM64 Windows, macOS or glibc Linux). Keep your existing volumes and library path. The first learning sync adds missing vocabulary and practice tables. Pre-1.3 backups restore empty practice history. Recording permission is separate from learning backups. See [practice](../README.md#practice-one-page-aloud). Restoring a pre-1.2 backup restores an empty word list. See [word cards](../README.md#tap-a-word-and-review-it-later). For rollback stop all services and restore the matching application and data together.
 
 [Privacy](../PRIVACY.md) · [Security](../SECURITY.md) · [Credits and third-party terms](../NOTICE.md) · [Contributing](../CONTRIBUTING.md) · [Release checks](release.md) · [Changes](../CHANGELOG.md)
 

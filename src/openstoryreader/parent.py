@@ -8,9 +8,9 @@ import re
 import sqlite3
 from uuid import uuid4
 
-from .learning import check_word, clean_entry, days, nickname, number, require, speed
+from .learning import check_practice, check_word, clean_entry, days, nickname, number, require, speed
 
-TABLES = ('libraries', 'profiles', 'progress', 'imports', 'clients', 'daily', 'goals', 'vocabulary')
+TABLES = ('libraries', 'profiles', 'progress', 'imports', 'clients', 'daily', 'goals', 'vocabulary', 'practice')
 
 
 def schema(db):
@@ -22,9 +22,10 @@ def validate(source, db):
     source.execute('PRAGMA query_only=ON')
     expected = schema(db)
     actual = schema(source)
-    previous = {k: v for k, v in expected.items() if k != 'vocabulary'}
+    v12 = {k: v for k, v in expected.items() if k != 'practice'}
+    previous = {k: v for k, v in v12.items() if k != 'vocabulary'}
     legacy = {k: v for k, v in previous.items() if k not in ('daily', 'goals')}
-    require(actual in (expected, previous, legacy))
+    require(actual in (expected, v12, previous, legacy))
     require(source.execute('PRAGMA quick_check').fetchone() == ('ok',))
     require(not source.execute('PRAGMA foreign_key_check').fetchone())
     libraries = dict(source.execute('SELECT * FROM libraries'))
@@ -44,6 +45,10 @@ def validate(source, db):
         clean_entry(book, json.loads(entry))
     for scope, client, seq, result in source.execute('SELECT * FROM clients'):
         require(scope in scopes and type(seq) is int and isinstance(json.loads(result), dict))
+    if 'practice' in actual:
+        for pid, day, book, page, times in source.execute('SELECT * FROM practice'):
+            require(pid)
+            check_practice(day, book, page, times)
     if 'vocabulary' in actual:
         for pid, word, known in source.execute('SELECT * FROM vocabulary'):
             check_word(word)

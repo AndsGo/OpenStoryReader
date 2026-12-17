@@ -22,6 +22,7 @@ class Parent(unittest.TestCase):
             load = dict(scope='demo', action='load')
             pid = sync(path, 'demo', load)['children'][0]['id']
             with closing(sqlite3.connect(path)) as db, db:
+                db.execute('DROP TABLE practice')
                 db.execute('DROP TABLE vocabulary')
                 db.execute('DROP TABLE goals')
                 db.execute('DROP TABLE daily')

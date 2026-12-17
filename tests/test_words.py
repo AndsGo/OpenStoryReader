@@ -65,6 +65,7 @@ class Words(unittest.TestCase):
                 return sync(path, 'demo', dict(scope='demo', action='load'))['children']
             pid = children()[0]['id']
             with closing(sqlite3.connect(path)) as db, db:
+                db.execute('DROP TABLE practice')
                 db.execute('DROP TABLE vocabulary')
                 db.execute('UPDATE profiles SET listened=42')
             previous = path.read_bytes()
@@ -100,7 +101,11 @@ class Words(unittest.TestCase):
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.add_init_script("""const Original=Audio;
-                window.Audio=class extends Original { constructor(){ super(); window.wordVoice=this; } };""")
+                window.Audio=class extends Original {
+                    constructor(){ super(); this.addEventListener('play',()=>{
+                        if (this.src.includes('/pronounce/')) window.wordVoice=this;
+                    }); }
+                };""")
             page.goto(f'http://127.0.0.1:{server.server_port}')
             expect(page.locator('#level option')).to_have_count(4)
             page.select_option('#level', index=2)
@@ -108,7 +113,7 @@ class Words(unittest.TestCase):
             page.locator('#listen').tap()
             page.locator('[aria-label="点读 train"]').tap()
             expect(page.locator('#gloss')).to_contain_text('火车')
-            wait_until(page, "() => window.wordVoice.currentTime > 0 && document.querySelector('#audio').paused")
+            wait_until(page, "() => window.wordVoice?.currentTime > 0 && document.querySelector('#audio').paused")
             page.click('#saveWord')
             page.click('#closeWords')
             page.click('#next')

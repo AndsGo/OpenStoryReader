@@ -70,10 +70,11 @@ class Reader(BaseHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; "
-                         "img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
+                         "media-src 'self' blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
                          "frame-ancestors 'none'; form-action 'self'")
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+        microphone = '()' if self.server.portal else '(self)'
+        self.send_header('Permissions-Policy', f'camera=(), microphone={microphone}, geolocation=()')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
@@ -159,10 +160,10 @@ class Reader(BaseHTTPRequestHandler):
                 role = self.rights()['role']
                 if self.server.portal and role != 'parent':
                     return self.send_error(403)
-                if role == 'blocked' or (role != 'parent' and data.get('action') not in ('read', 'load', 'word')):
+                if role == 'blocked' or (role != 'parent' and data.get('action') not in ('read', 'load', 'word', 'practice')):
                     return self.send_error(403)
                 limited = role not in ('parent', 'all')
-                if limited and data.get('action') in ('read', 'word') and data.get('id') != role:
+                if limited and data.get('action') in ('read', 'word', 'practice') and data.get('id') != role:
                     return self.send_error(403)
                 if data.get('role') != role:
                     data.pop('revision', None)
@@ -252,7 +253,7 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_bytes(file.read_bytes(), mime)
         if path == '/icon.svg':
             return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml')
-        if path in ('/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
+        if path in ('/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
             return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
         if self.server.portal:
             return self.send_error(403)

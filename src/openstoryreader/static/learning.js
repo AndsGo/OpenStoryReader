@@ -1,5 +1,5 @@
 const learning = (() => {
-  const make = name => ({name, speed:1, vocabulary:{}, books:{}, days:[], listened:0});
+  const make = name => ({name, speed:1, practice:[], vocabulary:{}, books:{}, days:[], listened:0});
   let key, data, child, record, loop, timer, lastPosition, lastTick, view='all';
 
   const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
@@ -229,6 +229,14 @@ const learning = (() => {
       tile.append(label,count);
       return tile;
     }));
+    const history=child.practice;
+    $('practiceTotal').textContent='跟读练习 · 共 '+history.reduce((sum,r)=>sum+r[3],0)+' 次';
+    const titles=new Map(catalog.map(b=>[b.id,b.title]));
+    $('practiceHistory').replaceChildren(...history.map(([day,id,n,count])=>{
+      const row=document.createElement('li');
+      row.textContent=day+' · '+(titles.get(id)||id)+' · 第 '+n+' 页 · '+count+' 次';
+      return row;
+    }));
     $('statistics').showModal();
   };
   $('closeStats').onclick = () => $('statistics').close();
@@ -354,5 +362,15 @@ const learning = (() => {
     else child.vocabulary[word]=Number(status==='known');
     send({action:'word',id:child.id,word,status});
   }
-  return {mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
+  function logPractice() {
+    const day=localDay(new Date());
+    const prior=child.practice.find(([d,id,n])=>d===day && id===book.id && n===page);
+    if (prior) prior[3]++;
+    else child.practice.unshift([day,book.id,page,1]);
+    send({action:'practice',id:child.id,day,book:book.id,page});
+  }
+  function practiceCount() {
+    return child.practice.reduce((sum,[,id,n,count])=>sum+(id===book.id && n===page?count:0),0);
+  }
+  return {logPractice,practiceCount,mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
 })();

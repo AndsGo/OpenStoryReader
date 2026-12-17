@@ -96,6 +96,7 @@
 !src/openstoryreader/static/index.html
 !src/openstoryreader/static/learning.js
 !src/openstoryreader/static/plan.js
+!src/openstoryreader/static/practice.js
 !src/openstoryreader/static/reader.js
 !src/openstoryreader/static/start.js
 !src/openstoryreader/static/studio.js
@@ -120,6 +121,7 @@
 !tests/test_pages.py
 !tests/test_parent.py
 !tests/test_portal.py
+!tests/test_practice.py
 !tests/test_reader.py
 !tests/test_studio.py
 !tests/test_sync.py

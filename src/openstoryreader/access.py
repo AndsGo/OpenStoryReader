@@ -10,6 +10,7 @@ import time
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pin(salt BLOB, digest BLOB, attempts INTEGER, retry REAL);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, expires REAL);
+CREATE TABLE IF NOT EXISTS recording(scope TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS approval(scope TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS devices(scope TEXT, device TEXT, label TEXT, role TEXT,
  PRIMARY KEY(scope,device));
@@ -32,6 +33,7 @@ def access(path, scope, shared, headers, data=None):
     with closing(sqlite3.connect(path.with_name('access.sqlite3'), timeout=8)) as db, db:
         db.executescript(SCHEMA)
         db.execute('BEGIN IMMEDIATE')
+        recording = bool(db.execute('SELECT 1 FROM recording WHERE scope=?', (scope,)).fetchone())
         if shared:
             if action != 'status':
                 raise PermissionError
@@ -43,7 +45,7 @@ def access(path, scope, shared, headers, data=None):
             db.execute('INSERT OR IGNORE INTO devices VALUES (?,?,?,?)',
                        (scope, device, headers.get('User-Agent', '')[:150], default))
             role = db.execute('SELECT role FROM devices WHERE scope=? AND device=?', (scope, device)).fetchone()[0]
-            return dict(role=role, code=device[:10])
+            return dict(role=role, code=device[:10], recording=recording and role != 'blocked')
         stored = db.execute('SELECT * FROM pin').fetchone()
         expiry = db.execute('SELECT expires FROM sessions WHERE token=? AND expires>?', (token, now)).fetchone()
         if action == 'lock':
@@ -81,7 +83,13 @@ def access(path, scope, shared, headers, data=None):
         if not expiry:
             if action != 'status':
                 raise PermissionError
-            return dict(role='all', setup=not stored)
+            return dict(role='all', setup=not stored, recording=recording)
+        if action == 'recording':
+            recording = data['enabled'] is True
+            if recording:
+                db.execute('INSERT OR IGNORE INTO recording VALUES (?)', (scope,))
+            else:
+                db.execute('DELETE FROM recording WHERE scope=?', (scope,))
         if action == 'approval':
             if data['required'] is True:
                 db.execute('INSERT OR IGNORE INTO approval VALUES (?)', (scope,))
@@ -94,7 +102,7 @@ def access(path, scope, shared, headers, data=None):
                     if not library.execute('SELECT 1 FROM profiles WHERE scope=? AND id=?', (scope, role)).fetchone():
                         raise ValueError
             db.execute('UPDATE devices SET role=? WHERE scope=? AND device=?', (role, scope, data['device']))
-        result = dict(role='parent', remaining=expiry[0]-now)
+        result = dict(role='parent', recording=recording, remaining=expiry[0]-now)
         if action in ('list', 'assign', 'approval'):
             result['required'] = bool(db.execute('SELECT 1 FROM approval WHERE scope=?', (scope,)).fetchone())
             result['devices'] = db.execute('SELECT device,label,role FROM devices WHERE scope=?', (scope,)).fetchall()
