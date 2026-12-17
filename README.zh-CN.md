@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.3.1 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.4.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,16 @@ python -m openstoryreader --root src/openstoryreader/examples
 | --- | --- |
 | ![最近阅读中的三本样书和各自进度](docs/media/shelf.png) | ![火车绘本第 2 页及朗读控制区](docs/media/reading.png) |
 | 每个孩子都有独立档案，分别保存收藏和阅读进度。 | 上下拼版和左右拼版都可以拆开读，还能单页重复和调整语速。 |
+
+### 和孩子一起聊故事
+
+在 Python 或 Docker 阅读器中打开 **The Night Train → 故事互动**。整书朗读会暂停。可以在同一窗口翻页或随时返回阅读。
+
+1. **读懂这一页**　第一题问 “What color is the train?”。点选答案，答错可以看提示再试。点「找依据」，请孩子指出图画或文字里的线索。
+2. **聊故事**　试着想象火车的声音。点「我有一个想法」继续追问理由，或换个问题，和同伴轮流说。
+3. **用英语说**　点词块拼出 “A red train.”，再选 “I see …” 或 “I think …” 说一句自己的话。
+
+三本样书共 11 页配有专属问题。其他绘本根据当页识别出的英文词语和词组出题，线索不足时改为看图讨论。只用本地预设问题和限定词表。互动不录音，不发送或保存答案，不给开放回答打分。请家长先检查导入的绘本。[使用说明](docs/guide.zh-CN.md#故事互动) · [隐私说明](PRIVACY.md)
 
 ### 手机和平板安全录音
 

@@ -278,7 +278,7 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_bytes(file.read_bytes(), mime)
         if path == '/icon.svg':
             return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml')
-        if path in ('/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
+        if path in ('/story.js', '/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
             return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
         if self.server.portal:
             return self.send_error(403)

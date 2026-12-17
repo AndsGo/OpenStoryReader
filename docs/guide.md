@@ -4,7 +4,7 @@
 
 Read local PDF picture books with optional MP3 narration and synchronized page turns. The Chinese-language web interface supports search, single pages, horizontal and vertical spreads, explicit reading order and manual pages. No account or hosted service is required.
 
-## 1.3.1 source installation
+## 1.4.0 source installation
 
 Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. Reinstall the package or rebuild the image to get the local eSpeak NG engine (x64 or ARM64 Windows, macOS or glibc Linux). Keep your existing volumes and library path. The first learning sync adds missing vocabulary and practice tables. Pre-1.3 backups restore empty practice history. Recording permission is separate from learning backups. See [practice](../README.md#practice-one-page-aloud). Restoring a pre-1.2 backup restores an empty word list. See [word cards](../README.md#tap-a-word-and-review-it-later). For rollback stop all services and restore the matching application and data together.
 
@@ -42,6 +42,15 @@ Verify downloaded artifacts against SHA256SUMS from a trusted channel. These loc
 4. Default location is `~/.openstoryreader/learning.sqlite3` on the server. OSR_DATA_DIR can select another local directory. Library paths separate records. Set OSR_LIBRARY_ID to the original path to preserve identity after moving. Stop all processes using the database before copying it for backup. Back up books separately. Avoid cloud-synced database folders.
 5. Compose uses a named learning volume for /data/learning.sqlite3 alongside the read-only library. Keep the Compose project name and library ID stable. Ordinary down preserves data. Removing the volume destroys it. Native and container databases are separate by default. Use one deployment for all devices. Keep learning data on trusted networks only.
 
+
+## Story activities
+
+Choose **故事互动** in the reader. Switch freely between comprehension, discussion and spoken English. Page changes follow the same single-page order and update normal reading progress. Close the activity and use **继续听读** to resume narration.
+
+- Only fixed choices and word order are checked. **找依据** prompts the reader to compare pages, summarize or imagine an ending. Ask what evidence supports the idea.
+- Discuss with a partner and use **给我提示** for a sentence frame or model. No chat service, text entry or audio capture. The separate read-aloud feature retains its permission checks.
+- Imported pages use color, number and action patterns or a restricted word list. Pages without a match show open prompts. For scans, use **点读查词 → 识别扫描页** for local English OCR first. OCR errors, reading order and ambiguous words can affect the questions. Switch to discussion if needed.
+- Review imported pictures, text and audio for suitability. The reader does not moderate source books. The static Pages preview remains unchanged.
 
 ## Family HTTPS recording
 

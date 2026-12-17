@@ -157,6 +157,28 @@ button,select,input[type=search]{min-height:44px}
   #practiceDialog .controls button{font-size:14px;padding:8px}
   #practiceDialog p.muted{font-size:12px}
 }
+#storyDialog{width:min(910px,96vw);padding:20px}
+#storyTitle{font-size:20px}
+#storyBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
+#storyImage{display:block;width:100%;height:52dvh;object-fit:contain;background:#f3f5ef;border-radius:12px}
+.storyRow,#storyChoices,#storyModes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.storyRow{justify-content:space-between}
+#storyModes{padding:4px;background:#eef3eb;border-radius:12px;gap:2px}
+#storyModes button{border:0;flex:auto;background:transparent;font-size:14px;padding:8px 5px}
+#storyModes [aria-pressed=true]{color:white;background:#24624c}
+#storyStep,#storyPrivacy{font-size:13px}
+#storyQuestion{font-size:clamp(20px,3vw,26px);margin:8px 0;line-height:1.3}
+#storyChoices button{font-weight:600;min-height:44px}
+#storyChoices [aria-pressed=true]{background:#e6f3de;border-color:#24624c}
+#storyReply:not(:empty){padding:12px;border-radius:10px;background:#fff3d6;font-size:16px}
+#storyPrivacy{border-top:1px solid #dae4dc;padding-top:10px}
+@media(max-width:740px){
+  #storyDialog{padding:12px}
+  #storyBody{display:block}
+  #storyImage{height:29dvh}
+  #storyDialog button{font-size:14px;padding:8px}
+  #storyModes button{padding:7px 4px}
+}
 </style>
 </head>
 <body>
@@ -191,14 +213,14 @@ button,select,input[type=search]{min-height:44px}
 <label id="autoLabel" hidden><input type="checkbox" id="auto" checked> 自动翻页</label>
 </div>
 <div class="controls playback"><button class="primary" id="listen">开始听读</button><audio controls id="audio"></audio></div>
-<div id="practice"><button id="openPractice" class="primary">逐页跟读</button><button id="pageWords">点读查词</button><button id="restart">从头读</button>
+<div id="practice"><button id="openPractice" class="primary">逐页跟读</button><button id="openStory">故事互动</button><button id="pageWords">点读查词</button><button id="restart">从头读</button>
 <label id="rateLabel">语速 <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select> ×</label>
 <button id="repeat" aria-pressed="false">单页循环</button></div>
 <p id="wordHint" class="muted" role="status"></p>
 <p id="status" class="muted" role="status"></p>
 </section>
 <p id="error" role="alert"></p>
-<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.3.1 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
+<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.4.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a></footer>
 </main>
 <dialog id="words" aria-labelledby="wordsHeading">
 <div class="controls"><strong id="wordsHeading"></strong><button id="closeWords">关闭</button></div>
@@ -243,6 +265,27 @@ button,select,input[type=search]{min-height:44px}
 <label>选择备份预览<input type="file" id="dbFile" accept=".sqlite3,.db"></label>
 <p id="dbPreview"></p><button hidden id="restoreDB">恢复全部学习数据</button></details>
 <p id="planMessage" role="status"></p>
+</dialog>
+<dialog id="storyDialog" aria-labelledby="storyTitle">
+<div class="storyRow"><h2 id="storyTitle">故事互动</h2><button id="exitStory">返回阅读</button></div>
+<div id="storyBody">
+<div>
+<img id="storyImage" alt="">
+<div class="storyRow"><button id="storyPrev">上一页</button><span id="storyPage"></span><button id="storyNext">下一页</button></div>
+</div>
+<div>
+<div id="storyModes" aria-label="活动">
+<button>读懂这一页</button><button>聊故事</button><button>用英语说</button>
+</div>
+<p class="muted" id="storyStep"></p>
+<h3 id="storyQuestion" lang="en"></h3>
+<p id="storyGuide"></p>
+<div id="storyChoices"></div>
+<p id="storyReply" role="status"></p>
+<div class="storyRow"><button id="storyHelp">给我提示</button><button id="storyMore" class="primary"></button></div>
+<p id="storyPrivacy" class="muted">只聊书里的内容，不说真实姓名、学校或住址。可以跳过，不录音、不保存回答。</p>
+</div>
+</div>
 </dialog>
 <dialog id="practiceDialog" aria-labelledby="practiceTitle">
 <div class="controls"><strong id="practiceTitle"></strong><button id="exitPractice">退出跟读</button></div>
@@ -379,6 +422,7 @@ button,select,input[type=search]{min-height:44px}
 <script src="/studio.js"></script>
 <script src="/words.js"></script>
 <script src="/practice.js"></script>
+<script src="/story.js"></script>
 <script src="/start.js"></script>
 </body>
 </html>

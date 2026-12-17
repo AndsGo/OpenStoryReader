@@ -1,3 +1,9 @@
+# 1.4.0 · 2026-12-17
+
+Add local page questions, evidence prompts, partner discussion, sentence building and oral English starters. Answers are temporary. No media conversion, account, AI provider or database migration is required.
+
+新增「故事互动」，支持逐页提问、阅读理解、找依据、同伴讨论及英语表达练习。回答不上传、不保存。无需重新入库或迁移数据库。
+
 # 1.3.1 · 2026-12-17
 
 Enable HTTPS on the authenticated family reader with Python or a Compose overlay. Generate a private LAN certificate locally, verify mobile trust and review device access before recording. Existing books and databases require no migration.

@@ -33,7 +33,10 @@ const vocabulary = (() => {
     } catch {
       if (id===generation) $('wordHint').textContent='无法提取单词，请通过「点读查词」手动输入。';
     } finally {
-      if (id===generation) $('pageWords').disabled=false;
+      if (id===generation) {
+        $('pageWords').disabled=false;
+        story.ready();
+      }
     }
   }
   function stop() {
@@ -145,5 +148,5 @@ const vocabulary = (() => {
   $('returnWords').onclick=()=>show(source);
   $('closeWords').onclick=()=>dialog.close();
   dialog.onclose=stop;
-  return {page:()=>load(),clear};
+  return {page:()=>load(),clear,tokens:()=>boxes.map(b=>b[0].toLowerCase())};
 })();

@@ -14,6 +14,8 @@
 
 **v1.3.1** · Family HTTPS / 家庭局域网安全录音。Python 和 Docker 支持 HTTPS 阅读端，提供家庭证书生成工具与移动设备信任指南。
 
+**v1.4.0** · Story activities / 绘本互动与故事讨论。逐页理解题、图文依据、同伴讨论、英语拼句和口头表达。预设提问在浏览器运行，不收集儿童回答。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。
@@ -21,6 +23,5 @@ These are discussion topics without delivery dates. 以下是讨论方向，尚�
 | Version | Proposed focus | 方向与验证目标 |
 | --- | --- | --- |
 | Future | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
-| 1.4 | Optional story discussion | 探索伴读问答，先评估儿童隐私和内容安全 |
 
 [Suggest a use case](.github/ISSUE_TEMPLATE/feature.yml) with public examples. 欢迎使用公开样书说明具体需求。

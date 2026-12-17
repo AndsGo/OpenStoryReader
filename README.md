@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.3.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.4.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,16 @@ Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Tr
 | --- | --- |
 | ![Recent books with saved positions](docs/media/shelf.png) | ![The green light page and audio controls](docs/media/reading.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+
+### Talk about the story
+
+Open **The Night Train → 故事互动** in the Python or Docker reader. Narration pauses while the current page stays visible. Change pages inside the activity or return to reading at any time.
+
+1. **读懂这一页** — Answer “What color is the train?” Use a hint, try again and select **找依据** to point out evidence in the picture or text.
+2. **聊故事** — Imagine the sound of the train. Pick **我有一个想法** to explain why, change the question or take turns with a reading partner.
+3. **用英语说** — Arrange word tiles to build “A red train.” Choose a starter like “I see …” or “I think …” to say something new.
+
+All 11 sample pages have tailored questions. For other books, local rules use selected English words and phrases, with picture prompts when clues are missing. Activities use a fixed vocabulary and prompts. No microphone, answer storage, answer uploads or grading of free speech. Parents should review imported material. [Activity guide](docs/guide.md#story-activities) · [Privacy](PRIVACY.md)
 
 ### Record on a phone or tablet
 

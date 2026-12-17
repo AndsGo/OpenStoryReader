@@ -12,6 +12,12 @@ Word lookup, OCR and pronunciation run on your own server. Requested English wor
 
 点读、查词和 OCR 在自建服务中完成。英文单词会出现在请求路径中，反向代理可能保留记录。生词本随家庭数据库备份，请妥善保管。
 
+## Story activities / 故事互动
+
+Page questions reuse the words already extracted for tap-to-hear. The browser chooses from fixed prompts and a limited vocabulary. Answer buttons and word tiles stay in the current dialog. No answers, scores or discussion transcripts are stored or transmitted. No model, external content provider or microphone is used. Pausing and changing pages still update ordinary reading progress. Review imported books before sharing.
+
+故事互动复用点读词框，只使用预设问题与限定词表。作答和拼句只在当前窗口显示，关闭、切页或切到后台时清除。应用不收集口头回答，不调用麦克风，不上传或保存互动答案。暂停朗读、翻页仍会同步原有阅读记录。请勿在讨论中透露身份、学校或联系方式。家长应先核对书库内容。
+
 ## Family HTTPS / 家庭 HTTPS
 
 HTTPS encrypts traffic between the device and the family reader. The certificate utility runs locally and never saves the signing key. Keep the server key outside the library, synced folders and backups shared with others. Migrating to HTTPS creates a new browser identity. Verify device access again. Browser permission to record is separate from trusting a certificate.

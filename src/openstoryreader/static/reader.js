@@ -34,11 +34,12 @@ function showPage(n) {
   $('prev').disabled = n === 1;
   $('next').disabled = n === readingPages.length;
   vocabulary.page();
+  story.refresh();
   learning.visit();
   practice.refresh();
 }
 function sync() {
-  if ($('practiceDialog').open || learning.looping() || !book || !hasCues(book) || !$('auto').checked || audio.seeking) return;
+  if ($('storyDialog').open || $('practiceDialog').open || learning.looping() || !book || !hasCues(book) || !$('auto').checked || audio.seeking) return;
   let current = 1;
   readingPages.forEach(([, time], index) => {
     if (time !== null && time <= audio.currentTime) current = index + 1;
@@ -128,6 +129,7 @@ $('listen').onclick = async () => {
   } catch { $('status').textContent = '音频播放失败，请重试。'; }
 };
 $('back').onclick = () => {
+  story.close();
   practice.close();
   vocabulary.clear();
   learning.leave();
