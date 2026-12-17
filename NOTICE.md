@@ -1,10 +1,14 @@
-# OpenStoryReader 1.3.0 · 资源、许可与对应源码 / Notices and source
+# OpenStoryReader 1.3.1 · 资源、许可与对应源码 / Notices and source
 
-## v1.3.0 source and Docker recipes / 源码和构建配方
+## v1.3.1 source and Docker recipes / 源码和构建配方
 
 The source ZIP includes project files, Paper Harbour samples, presentation assets and license notices. Installers fetch dependencies separately. No executable, wheel, third-party source archive or container image accompanies this edition. Instructions below for binary distribution apply only to future binary releases.
 
 本次核对 [Docker 运行清单](packaging/runtime.txt) 与本地镜像中的包元数据。PyMuPDF 1.28.2 采用 [AGPL 选项](https://pymupdf.readthedocs.io/en/latest/about.html)，另核对原生 MuPDF 版本。MarkupSafe 3.0.4、psutil 7.2.2、Werkzeug 3.1.9 标注 BSD-3-Clause。依赖由构建者另行获取。源码安装的版本范围见 pyproject.toml，实际解析版本可能不同。保留项目 [AGPL-3.0-only](LICENSE)、第三方声明和源码入口。对外提供修改后的网络服务时请核对许可第 13 节并提供相应源码。
+
+## Local certificate creation / 家庭证书生成
+
+The optional tls extra and development tests install [cryptography](https://github.com/pyca/cryptography) separately. See its [Apache-2.0 or BSD-3-Clause licensing and bundled component notices](https://github.com/pyca/cryptography/blob/main/LICENSE). The HTTPS listener uses Python ssl. No certificates, keys or cryptography wheels are included in the source archive. Docker needs only the server certificate and key mounted at runtime.
 
 ## Local builds and future binary distribution
 

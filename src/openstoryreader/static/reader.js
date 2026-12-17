@@ -370,6 +370,7 @@ async function init() {
   for (const id of ['switch','environment','newBook']) $(id).hidden = !state.parent;
   if (state.readOnly) {
     $('family').hidden = false;
+    $('family').textContent=location.protocol==='https:'?'家庭书库 · HTTPS':'家庭书库 · HTTP 未加密';
   }
   if (state.setup && state.parent) $('picker').showModal();
   await refresh();

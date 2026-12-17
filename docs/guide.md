@@ -4,7 +4,7 @@
 
 Read local PDF picture books with optional MP3 narration and synchronized page turns. The Chinese-language web interface supports search, single pages, horizontal and vertical spreads, explicit reading order and manual pages. No account or hosted service is required.
 
-## 1.3.0 source installation
+## 1.3.1 source installation
 
 Use Python for a single PC or Compose for a persistent household server. Start with the three demos, set a parent PIN and test a private backup before upgrading. Keep the previous application and a stopped copy of both databases. Reinstall the package or rebuild the image to get the local eSpeak NG engine (x64 or ARM64 Windows, macOS or glibc Linux). Keep your existing volumes and library path. The first learning sync adds missing vocabulary and practice tables. Pre-1.3 backups restore empty practice history. Recording permission is separate from learning backups. See [practice](../README.md#practice-one-page-aloud). Restoring a pre-1.2 backup restores an empty word list. See [word cards](../README.md#tap-a-word-and-review-it-later). For rollback stop all services and restore the matching application and data together.
 
@@ -43,7 +43,58 @@ Verify downloaded artifacts against SHA256SUMS from a trusted channel. These loc
 5. Compose uses a named learning volume for /data/learning.sqlite3 alongside the read-only library. Keep the Compose project name and library ID stable. Ordinary down preserves data. Removing the volume destroys it. Native and container databases are separate by default. Use one deployment for all devices. Keep learning data on trusted networks only.
 
 
+## Family HTTPS recording
+
+Replace 192.168.1.20 with the computer's private IPv4 address. Reserve that address on your home router if possible. Restrict firewall access to trusted home devices. Never forward ports to the public internet. Plain LAN HTTP exposes Basic credentials and cannot record on mobile devices.
+
+### 1. Certificates
+
+If you have a trusted PEM chain covering the exact hostname or IP and its unencrypted key, go to step 2. Otherwise activate your virtual environment in the project directory. Choose a new private directory outside the project, library and cloud storage.
+
+~~~sh
+python packaging/prepare.py
+python -m pip install ".[tls]"
+python -m openstoryreader.lan_cert 192.168.1.20 ~/osr-home
+~~~
+
+The tool issues a one-year reader.pem and unencrypted reader.key plus home-ca.crt. It never writes the CA signing key, changes system trust or replaces an existing folder. Record the printed SHA-256 fingerprint. **Transfer only home-ca.crt. Keep reader.key private.** Restrict directory permissions, including on Windows. A trusted root affects device-wide trust. Only install a verified root you created.
+
+### 2. Choose a deployment
+
+**Python** — Set a parent PIN and require device approval in the local app for this library. Keep the same library and data paths. Stop the old shared reader. From your home directory, run the following or use absolute certificate paths. Enter a unique family password of at least 12 characters when prompted.
+
+~~~sh
+python -m openstoryreader --share --root "/absolute/library/path" --port 8767 --tls-cert osr-home/reader.pem --tls-key osr-home/reader.key
+~~~
+
+**Docker** — Configure family-password.txt and the local parent portal as described below. Retain the Compose project, volumes and library identity. Add the following to .env. Substitute your own paths. On Linux grant read access to container UID 10001 for the two files without making the key world-readable.
+
+~~~ini
+OSR_BIND=192.168.1.20
+OSR_PORT=8767
+OSR_TLS_CERT=/home/me/osr-home/reader.pem
+OSR_TLS_KEY=/home/me/osr-home/reader.key
+COMPOSE_FILE=compose.yaml:compose.https.yaml
+~~~
+
+On Windows separate the two COMPOSE_FILE names with a semicolon. Alternatively omit COMPOSE_FILE and always supply both files explicitly. Starting only the base file would revert to HTTP.
+
+~~~sh
+docker compose -f compose.yaml -f compose.https.yaml up -d --build
+~~~
+
+Only the reading port uses TLS. Keep the parent portal on http://127.0.0.1:8768 on the host. Both deployment methods require a matching key and certificate. Failure to load either stops startup. The HTTPS listener does not accept HTTP.
+
+### 3. Phones and tablets
+
+1. Transfer home-ca.crt through a trusted channel and verify its identity and fingerprint. Install the profile on iPhone or iPad and enable full trust under Settings → General → About → Certificate Trust Settings as described by [Apple](https://support.apple.com/en-us/102390). On Android look for Install a certificate → CA certificate in Settings. Follow [Google's instructions](https://support.google.com/pixelphone/answer/2844832?hl=en) or your manufacturer's equivalent.
+2. Use Safari or Chrome on the same home Wi-Fi. Open https://192.168.1.20:8767 and verify there is no certificate warning before signing in as family. **Do not bypass certificate warnings.** HTTPS has separate browser storage. Check the new device code, approve the device again and select the original profile. The server retains reading and practice history.
+3. Enable temporary recording in **设备与 PIN** on the parent screen. Open The Night Train → 逐页跟读 → 开始录音 and grant site and OS microphone permission. Stop and tap **听自己** or **原音 → 我的录音**. If automatic playback is restricted, tap **听自己**. Finish syncs only a count with its date, book, page and profile.
+4. Check the [secure context requirement](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia), browser support, clock and parental permission. Managed devices may block CA installation. If the address changes, the certificate expires or the key leaks, remove the old trust, issue a fresh set in a new directory, replace the server files, restart and verify trust again. Remove the root and revoke microphone permission when no longer needed.
+
 ## Family access and mobile reading
+
+The following legacy HTTP option is for reading without mobile recording. Prefer the HTTPS setup above.
 
 Run Family.cmd on a trusted home network, enter an unquoted root containing books/ and a unique random password of at least 12 characters. Alternatively run one of these commands and enter the password when prompted.
 

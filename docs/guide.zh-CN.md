@@ -4,7 +4,7 @@
 
 本地打开 PDF 绘本，配合 MP3 和逐页时间表自动翻页。支持按系列和级别选书、搜索、单页阅读、上下或左右拆页、自定义页序。无需账号，默认只监听本机。
 
-## 1.3.0 源码部署
+## 1.3.1 源码部署
 
 单台电脑使用 Python，家庭服务器可用 Docker Compose。先用三本样书设置 PIN、验证备份和恢复。升级前保留旧程序，停服复制两个数据库。重新安装项目或重建镜像以获得本地 eSpeak NG 发音组件（支持 x64 或 ARM64 的 Windows、macOS 和 glibc Linux）。保留原卷和书库路径，首次同步时自动补齐生词表与跟读练习表。恢复 1.3 之前的备份会清空跟读记录，恢复 1.2 之前的备份还会清空生词本。录音权限独立于学习备份。参阅[跟读练习](../README.zh-CN.md#逐页跟读与录音对比)。参阅[点读与复习](../README.zh-CN.md#点读查词与生词本)。回退时先停服，配套还原旧程序与数据。
 
@@ -44,7 +44,58 @@
 6. Docker Compose 将 /data/learning.sqlite3 放在独立的 learning 命名卷，书库仍只读。保持 Compose 项目名和 OSR_LIBRARY_ID 稳定。普通 down 保留数据，删除卷会丢失学习记录。Docker 和原生版默认使用不同数据库，家庭设备应统一连接同一部署。仅在可信家庭网络中使用，学习数据没有额外加密。
 
 
+## 家庭 HTTPS 录音
+
+在家庭 Wi-Fi 上使用系统浏览器。以下用 192.168.1.20 代表运行服务的电脑，请换成实际家庭 IPv4 地址，建议在路由器保留该地址。仅对可信私有网络开放阅读端。不要转发公网端口。普通 HTTP 会明文传输家庭密码和书页，不能用于手机录音。
+
+### 1. 准备证书
+
+已有设备信任的证书时，可直接使用包含所访问主机名或 IP 的 PEM 证书链和配套私钥，跳至第 2 步。否则在项目目录激活虚拟环境后执行以下命令。证书目录应为新的、仅自己可访问的目录，放在项目、书库和网盘以外。
+
+~~~sh
+python packaging/prepare.py
+python -m pip install ".[tls]"
+python -m openstoryreader.lan_cert 192.168.1.20 ~/osr-home
+~~~
+
+工具生成一年期服务器证书 reader.pem、未加密的服务器私钥 reader.key 和家庭根证书 home-ca.crt。签发私钥只在生成时存在。不会修改系统信任设置或覆盖已有目录。记下输出的根证书 SHA-256 指纹。**只传输 home-ca.crt，绝不分享 reader.key**。Windows 请限制证书目录的访问权限。只信任自己生成且核对过的根证书，它会影响整台设备的信任设置。
+
+### 2. 选择一种部署方式
+
+**Python**　先在本机管理版选择相同书库、设置家长 PIN，开启新设备审批。保留原来的书库路径和数据目录。停止旧的家庭共享进程。以下示例在用户主目录下运行，或将两个证书路径换成绝对路径。按提示输入至少 12 个字符的独立家庭密码。
+
+~~~sh
+python -m openstoryreader --share --root "书库绝对路径" --port 8767 --tls-cert osr-home/reader.pem --tls-key osr-home/reader.key
+~~~
+
+**Docker**　先按下文准备 family-password.txt 和本机家长管理端。保留原 Compose 项目名、书库标识、卷和目录。在项目 .env 追加以下配置，改成宿主机实际路径，Windows 可用正斜杠。容器 UID 10001 须能读取这两个文件，在 Linux 上可仅给该 UID 读取权限。不要把私钥设成所有人可读。
+
+~~~ini
+OSR_BIND=192.168.1.20
+OSR_PORT=8767
+OSR_TLS_CERT=/home/me/osr-home/reader.pem
+OSR_TLS_KEY=/home/me/osr-home/reader.key
+COMPOSE_FILE=compose.yaml:compose.https.yaml
+~~~
+
+Windows 使用分号分隔 COMPOSE_FILE 中的两个文件名。也可以省略 COMPOSE_FILE，每次明确指定两个文件。避免之后只用基础配置重启而退回 HTTP。
+
+~~~sh
+docker compose -f compose.yaml -f compose.https.yaml up -d --build
+~~~
+
+仅阅读端使用 HTTPS。管理端仍在宿主机 http://127.0.0.1:8768 。不要将管理端映射到局域网。两种方式都要求同时提供证书和私钥，加载失败会停止启动。家庭 HTTPS 端口不接受 HTTP。
+
+### 3. 手机和平板
+
+1. 用可信方式传输 home-ca.crt，核对证书身份和指纹。iPhone 或 iPad 安装描述文件后，按 [Apple 说明](https://support.apple.com/zh-cn/102390) 在「设置 → 通用 → 关于本机 → 证书信任设置」开启该根证书的完全信任。Android 在设置里搜索「安装证书」，选择 CA 证书。不同厂商路径可能不同，参阅 [Google 说明](https://support.google.com/pixelphone/answer/2844832?hl=zh-Hans)。
+2. 用 Safari 或 Chrome 打开 https://192.168.1.20:8767 ，确认地址和证书无警告后再用 family 登录。**不要忽略证书警告**。HTTP 和 HTTPS 使用不同的浏览器存储，首次切换后重新核对设备码、审批设备并选择原读者。服务器上的档案、进度和练习次数保留。
+3. 家长在「设备与 PIN」允许本书库临时录音。打开 The Night Train → 逐页跟读 → 开始录音，允许网站和系统的麦克风权限。停止后点「听自己」或「原音 → 我的录音」。若浏览器阻止连续播放，手动点「听自己」。点击完成只同步次数及所属日期、书目和页码。
+4. 无法录音时确认使用[安全上下文](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)、系统浏览器、正确时间、同一 Wi-Fi 和家长授权。受管理的设备可能禁止安装根证书。地址变更、证书到期或密钥泄露时，移除设备上的旧信任，使用新目录重新生成并替换两份服务器文件，重启并重新核对信任。不再使用时删除家庭根证书并撤销麦克风权限。
+
 ## 家庭共享与移动阅读
+
+以下保留旧版 HTTP 方式，仅适合无需手机录音的场景。家庭共享优先使用上面的 HTTPS 部署。
 
 1. 在家中可信网络内，双击 Family.cmd，输入包含 books 的书库根目录（不加引号）及至少 12 个字符的专用随机密码。书库管理仍在本机独立运行。也可以使用下面的命令，密码在提示时输入。
 

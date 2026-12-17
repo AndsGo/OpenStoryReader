@@ -16,6 +16,7 @@ README.md
 README.zh-CN.md
 ROADMAP.md
 SECURITY.md
+compose.https.yaml
 compose.yaml
 docs/acceptance.md
 docs/guide.md
@@ -84,6 +85,7 @@ src/openstoryreader/examples/books/DEMO-0002/page-cues.json
 src/openstoryreader/examples/books/DEMO-0003/book.json
 src/openstoryreader/examples/books/DEMO-0003/book.pdf
 src/openstoryreader/http.py
+src/openstoryreader/lan_cert.py
 src/openstoryreader/learning.py
 src/openstoryreader/manage.py
 src/openstoryreader/model_download.py
@@ -115,6 +117,7 @@ tests/check_library.py
 tests/test_access.py
 tests/test_environment.py
 tests/test_family.py
+tests/test_https.py
 tests/test_learning.py
 tests/test_management.py
 tests/test_pages.py

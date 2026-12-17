@@ -12,6 +12,8 @@
 
 **v1.3.0** · Read-aloud practice / 逐页跟读。按页试听、临时录音回放、原音对比和按读者统计。家长授权后才可录音，录音不随记录同步。
 
+**v1.3.1** · Family HTTPS / 家庭局域网安全录音。Python 和 Docker 支持 HTTPS 阅读端，提供家庭证书生成工具与移动设备信任指南。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。

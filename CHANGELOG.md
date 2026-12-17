@@ -1,3 +1,9 @@
+# 1.3.1 · 2026-12-17
+
+Enable HTTPS on the authenticated family reader with Python or a Compose overlay. Generate a private LAN certificate locally, verify mobile trust and review device access before recording. Existing books and databases require no migration.
+
+家庭阅读端支持 HTTPS。增加本地证书工具、Docker 配置和移动设备信任指南。保留儿童录音默认关闭、临时回放与按读者记次。仅切换访问协议时无需迁移书库和数据库。
+
 # 1.3.0 · 2026-12-17
 
 Practice a page aloud, compare its narration with one temporary local take and log completed attempts. Parent opt-in and browser permission are required for recording. Existing libraries and older learning backups remain readable.

@@ -1,0 +1,11 @@
+# Overlay for compose.yaml. Keep the parent listener on host loopback.
+services:
+  reader:
+    command: ["--password-file", "/run/secrets/family", "--parent-port", "8768",
+              "--tls-cert", "/run/secrets/certificate", "--tls-key", "/run/secrets/private_key"]
+    secrets: [certificate, private_key]
+secrets:
+  certificate:
+    file: ${OSR_TLS_CERT:?Set OSR_TLS_CERT to the server PEM file}
+  private_key:
+    file: ${OSR_TLS_KEY:?Set OSR_TLS_KEY to the server key file}

@@ -7,6 +7,7 @@ import hashlib
 import ipaddress
 import os
 import sqlite3
+import ssl
 import socket
 import sys
 import webbrowser
@@ -59,6 +60,17 @@ def library_scope(server):
     return hashlib.sha256(identity.encode()).hexdigest()[:24]
 
 
+class ReaderServer(ThreadingHTTPServer):
+    tls = None
+
+    def get_request(self):
+        connection, address = super().get_request()
+        if self.tls:
+            # Defer negotiation to the worker so slow clients cannot block accept().
+            connection = self.tls.wrap_socket(connection, server_side=True, do_handshake_on_connect=False)
+        return connection, address
+
+
 class Reader(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # Default request and error logs include device addresses and reading history.
@@ -67,6 +79,16 @@ class Reader(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(60)
+
+    def handle(self):
+        if self.server.tls:
+            try:
+                self.connection.settimeout(10)
+                self.connection.do_handshake()
+            except OSError:
+                return
+            self.connection.settimeout(60)
+        super().handle()
 
     def end_headers(self):
         self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -80,6 +102,11 @@ class Reader(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
         super().end_headers()
+
+    def same_origin(self):
+        scheme = 'https' if self.server.tls else 'http'
+        host = self.headers.get('Host')
+        return host and self.headers.get('Origin') == f'{scheme}://{host}'
 
     def authorized(self):
         if self.server.portal and not re.fullmatch(r'(localhost|127\.0\.0\.1)(:[0-9]+)?', self.headers.get('Host', '')):
@@ -119,8 +146,7 @@ class Reader(BaseHTTPRequestHandler):
     def permissions(self):
         if not self.authorized():
             return
-        if (self.headers.get('Origin') != 'http://' + self.headers.get('Host', '')
-                or self.headers.get('X-Reader') != 'access'):
+        if not self.same_origin() or self.headers.get('X-Reader') != 'access':
             return self.send_error(403)
         try:
             size = int(self.headers.get('Content-Length', '0'))
@@ -144,7 +170,7 @@ class Reader(BaseHTTPRequestHandler):
     def learning(self):
         if not self.authorized():
             return
-        if (self.headers.get('Origin') != 'http://' + self.headers.get('Host', '')
+        if (not self.same_origin()
                 or self.headers.get('X-Reader') != 'learning'
                 or self.headers.get_content_type() != 'application/json'):
             return self.send_error(403)
@@ -195,8 +221,7 @@ class Reader(BaseHTTPRequestHandler):
         learning_action = action in ('goal', 'backup', 'preview', 'restore')
         if self.server.portal and not learning_action:
             return self.send_error(403)
-        if (self.headers.get('Origin') != 'http://' + self.headers.get('Host', '')
-                or self.headers.get('X-Reader') != 'manage'):
+        if not self.same_origin() or self.headers.get('X-Reader') != 'manage':
             return self.send_error(403)
         try:
             if self.rights()['role'] != 'parent':
@@ -327,7 +352,14 @@ class Reader(BaseHTTPRequestHandler):
                 remaining -= len(block)
 
 
-def create_server(root=None, port=0, config=None, password=None, bind=None):
+def create_server(root=None, port=0, config=None, password=None, bind=None, cert=None, key=None):
+    tls = None
+    if cert or key:
+        if not (password and cert and key):
+            raise ValueError('HTTPS requires --share, --tls-cert and --tls-key together')
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls.load_cert_chain(cert, key, password=lambda: b'')
     if password is not None and len(password.strip()) < 12:
         raise ValueError('家庭密码至少需要 12 个字符。')
     config = config or Path.home() / '.openstoryreader' / 'library.json'
@@ -342,7 +374,8 @@ def create_server(root=None, port=0, config=None, password=None, bind=None):
     root = (root or DEMO).resolve()
     books = {book['id']: book for book in discover_packages(root.resolve())}
     address = (bind or '0.0.0.0') if password else '127.0.0.1'
-    server = ThreadingHTTPServer((address, port), Reader)
+    server = ReaderServer((address, port), Reader)
+    server.tls = tls
     server.auth = b'Basic ' + base64.b64encode(('family:' + password).encode()) if password else None
     server.shared = password is not None
     server.portal = False
@@ -363,7 +396,7 @@ def create_portal(reader, port):
     """The container publishes this listener only on the host loopback interface."""
     if not reader.shared:
         raise ValueError('Parent portal requires an authenticated family reader')
-    portal = ThreadingHTTPServer((reader.server_address[0], port), Reader)
+    portal = ReaderServer((reader.server_address[0], port), Reader)
     portal.portal = True
     portal.shared = False
     portal.setup = False
@@ -382,10 +415,14 @@ def main():
     parser.add_argument('--port', type=int, default=8766)
     parser.add_argument('--parent-port', type=int, help='Docker parent portal, publish on host loopback only')
     parser.add_argument('--share', action='store_true', help='Shared learning, read-only books, login as family')
+    parser.add_argument('--tls-cert', type=Path, help='Family HTTPS certificate chain (PEM)')
+    parser.add_argument('--tls-key', type=Path, help='Family HTTPS private key (PEM)')
     parser.add_argument('--password-file', type=Path, help='UTF-8 file for --share')
     parser.add_argument('--no-browser', action='store_true', help='Do not open the bundled browser shortcut')
     args = parser.parse_args()
     password = None
+    if (args.tls_cert or args.tls_key) and not (args.share and args.tls_cert and args.tls_key):
+        parser.error('Use --share with both --tls-cert and --tls-key')
     if args.parent_port is not None and (not args.share or not 1 <= args.parent_port <= 65535
                                          or args.parent_port == args.port):
         parser.error('--parent-port requires --share and a separate TCP port')
@@ -404,20 +441,30 @@ def main():
             parser.error('Use one password of at least 12 characters')
     if args.root and not (args.root / 'books').is_dir():
         parser.error('Library must contain books/')
-    with create_server(args.root, args.port, password=password) as server:
+    try:
+        reader = create_server(args.root, args.port, password=password, cert=args.tls_cert, key=args.tls_key)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    with reader as server:
         if os.getenv('OSR_DATA_DIR'):
             server.database = Path(os.environ['OSR_DATA_DIR']).resolve() / 'learning.sqlite3'
         if args.model:
             server.model = server.override = args.model.resolve()
-        url = f'http://127.0.0.1:{server.server_port}'
-        print(f'{url} ({len(server.books)} books)', flush=True)
+        scheme = 'https' if server.tls else 'http'
+        url = f'{scheme}://127.0.0.1:{server.server_port}'
+        if server.tls:
+            print(f'HTTPS only · port {server.server_port} · use the address on your certificate', flush=True)
+        else:
+            print(f'{url} ({len(server.books)} books)', flush=True)
         if args.share:
+            if not server.tls:
+                print('HTTP is unencrypted. For LAN recording use --tls-cert and --tls-key.', flush=True)
             print('Books read-only, learning sync enabled. Login: family. Trusted networks only.', flush=True)
             try:
                 for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
                     addr = ipaddress.ip_address(ip)
                     if addr.is_private and not addr.is_loopback:
-                        print(f'LAN: http://{ip}:{server.server_port}', flush=True)
+                        print(f'LAN: {scheme}://{ip}:{server.server_port}', flush=True)
             except OSError:
                 pass
         elif getattr(sys, 'frozen', False) and not args.no_browser:

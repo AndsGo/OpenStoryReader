@@ -23,6 +23,6 @@ We aim to acknowledge reports within three business days and provide a triage up
 
 ## Safe operation
 
-Use a trusted host and private network. HTTP is unencrypted. Set a parent PIN before sharing, enable approval, review devices, lock after use and keep media read-only. Device grants protect learning profiles. Family credentials allow media access. Host or volume access permits credential resets. Never publish the parent listener outside loopback.
+Use a trusted host and private network. Use [HTTPS](docs/guide.md#family-https-recording) on the LAN, verify the exact host and certificate, and never share the private key. If the key leaks, remove trust in the old home CA on all devices, replace certificates and rotate credentials. HTTP is unencrypted. Set a parent PIN before sharing, enable approval, review devices, lock after use and keep media read-only. Device grants protect learning profiles. Family credentials allow media access. Host or volume access permits credential resets. Never publish the parent listener outside loopback.
 
 Back up the library and both databases before updates. Stop both listeners for raw file copies. Only restore trusted snapshots. Check SHA256SUMS over a trusted channel and verify the Windows publisher and timestamp. Local builds may be unsigned. See /privacy.

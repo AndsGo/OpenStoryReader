@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.3.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.3.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -63,6 +63,10 @@ Open [the reader](http://127.0.0.1:8766). Choose **全部绘本 → The Night Tr
 | --- | --- |
 | ![Recent books with saved positions](docs/media/shelf.png) | ![The green light page and audio controls](docs/media/reading.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+
+### Record on a phone or tablet
+
+Use the [family HTTPS setup](docs/guide.md#family-https-recording) for Python or Docker. A parent sets up a trusted certificate on each device, checks the new device code and enables recording. Open the secure family address in a supported mobile browser. No recordings are sent to the server. The local HTTP parent portal stays on the host.
 
 ### Practice one page aloud
 

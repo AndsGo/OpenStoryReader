@@ -67,7 +67,12 @@ const practice = (() => {
     playing=player;
     comparing=compare;
     const ref=player===original;
-    player.currentTime=ref?start:0;
+    const position=ref?start:0;
+    player.currentTime=position;
+    // Some mobile browsers defer seeking until the MP3 metadata is available.
+    player.onloadedmetadata=()=>{
+      if (playing===player && ref && player.currentTime<position) player.currentTime=position;
+    };
     player.playbackRate=ref?audio.playbackRate:1;
     message(ref?'正在听本页配套朗读…':'正在听自己的录音…');
     controls();
@@ -104,7 +109,7 @@ const practice = (() => {
       erase();
       message('无法确认录音许可，已清除本页录音。');
     }
-    $('recordHint').textContent=ok?'点击开始才使用麦克风。':'录音关闭或无法验证。家长可在「设备与 PIN」中开启。';
+    $('recordHint').textContent=ok?(location.protocol==='https:'?'HTTPS 已连接。':'')+'点击开始才使用麦克风。':'录音关闭或无法验证。家长可在「设备与 PIN」中开启。';
     controls();
     return ok;
   }
@@ -127,7 +132,9 @@ const practice = (() => {
     $('practiceNext').disabled=page===readingPages.length;
     message(start==null?'本页没有独立朗读，可看图自主朗读。':'先听本页朗读，再试着读一遍。'+(book.audioSource==='synthetic'||book.syntheticPages?.length?'本书含合成朗读。':''));
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      $('recordHint').textContent='此环境无法录音。请使用本机 localhost 或 127.0.0.1 的现代浏览器。';
+      $('recordHint').textContent=!window.isSecureContext
+        ? '手机和平板录音请用受信任的 HTTPS 家庭地址。普通 HTTP 仍可听读和记次。'
+        : '当前浏览器不支持录音，请用系统浏览器打开并检查麦克风权限。';
       return;
     }
     $('recordHint').textContent='检查家长许可…';

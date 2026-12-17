@@ -12,6 +12,12 @@ Word lookup, OCR and pronunciation run on your own server. Requested English wor
 
 点读、查词和 OCR 在自建服务中完成。英文单词会出现在请求路径中，反向代理可能保留记录。生词本随家庭数据库备份，请妥善保管。
 
+## Family HTTPS / 家庭 HTTPS
+
+HTTPS encrypts traffic between the device and the family reader. The certificate utility runs locally and never saves the signing key. Keep the server key outside the library, synced folders and backups shared with others. Migrating to HTTPS creates a new browser identity. Verify device access again. Browser permission to record is separate from trusting a certificate.
+
+HTTPS 加密设备与家庭阅读端之间的传输。生成工具不保存根证书签发私钥。服务器私钥由家长保管，不放入书库、同步盘或共享备份。切换至 HTTPS 后需重新核对设备权限。信任证书不会自动授予麦克风权限。
+
 ## Read-aloud practice / 跟读隐私
 
 Recording requires a parent opt-in for the library and browser permission. The reader requests audio only after a click. It uses MediaRecorder and a temporary browser playback URL. It does not upload, transcribe, export or persist the clip in application storage. A take stops after two minutes. Delete, re-record, change pages, leave practice, finish or hide the tab to discard the current take. Browser and OS permission settings are separate. To revoke access completely, also remove microphone permission in your browser.

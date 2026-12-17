@@ -27,6 +27,10 @@ family-password.txt
 /src/openstoryreader/release/
 *.db
 *.sqlite
+*.crt
+*.cer
+*.pfx
+*.p12
 *.pem
 *.key
 .env.*
