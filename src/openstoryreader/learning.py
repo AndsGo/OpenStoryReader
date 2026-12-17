@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS progress(
 CREATE TABLE IF NOT EXISTS dictation(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, word TEXT, attempts INTEGER, mistakes INTEGER,
  pending INTEGER, PRIMARY KEY(profile,word));
+CREATE TABLE IF NOT EXISTS scenes(
+ profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, book TEXT, route TEXT, sentence INTEGER,
+ fingerprint TEXT, target TEXT, PRIMARY KEY(profile,book,route,sentence,fingerprint,target));
 CREATE TABLE IF NOT EXISTS practice(
  profile TEXT REFERENCES profiles(id) ON DELETE CASCADE, day TEXT, book TEXT, page INTEGER, times INTEGER,
  PRIMARY KEY(profile,day,book,page));
@@ -80,6 +83,15 @@ def check_word(word):
     require(isinstance(word, str) and len(word) <= 48 and re.fullmatch("[a-z]+(?:'[a-z]+)?", word))
 
 
+def check_scene(book, route, sentence, fingerprint, target):
+    require(isinstance(book, str) and re.fullmatch(PACKAGE_ID, book))
+    require(isinstance(route, str) and re.fullmatch(r'page/[1-9][0-9]{0,6}(/[01])?', route))
+    require(type(sentence) is int and 0 <= sentence <= 999)
+    require(isinstance(fingerprint, str) and re.fullmatch('[0-9a-f]{16}', fingerprint))
+    if target != '':
+        check_word(target)
+
+
 def check_practice(day, book, page, times):
     require(date.fromisoformat(day).isoformat() == day)
     require(isinstance(book, str) and re.fullmatch(PACKAGE_ID, book))
@@ -102,7 +114,8 @@ def snapshot(db, scope):
         vocabulary = dict(db.execute('SELECT word,known FROM vocabulary WHERE profile=? ORDER BY rowid DESC', (pid,)))
         practice = list(db.execute('SELECT day,book,page,times FROM practice WHERE profile=? ORDER BY day DESC, rowid DESC', (pid,)))
         missed = dict(db.execute('SELECT word,mistakes FROM dictation WHERE profile=? AND pending=1 ORDER BY mistakes DESC', (pid,)))
-        children.append(dict(id=pid, missed=missed, practice=practice, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
+        scenes = list(db.execute('SELECT book,route,sentence,fingerprint,target FROM scenes WHERE profile=? ORDER BY rowid', (pid,)))
+        children.append(dict(id=pid, scenes=scenes, missed=missed, practice=practice, vocabulary=vocabulary, daily=daily, goals=goals, name=name, speed=rate, listened=duration, days=json.loads(dates), books=books))
     return children
 
 
@@ -148,6 +161,16 @@ def change(db, scope, request):
         if db.execute('SELECT COUNT(*) FROM profiles WHERE scope=?', (scope,)).fetchone()[0] <= 1:
             raise ValueError('至少保留一个读者。')
         db.execute('DELETE FROM profiles WHERE id=?', (pid,))
+    elif action == 'dictation' and 'scene' in request:
+        scene = request['scene']
+        require(isinstance(scene, list) and len(scene) == 5)
+        check_scene(*scene)
+        require(request['result'] in ('missed', 'hint', 'correct'))
+        if request['result'] == 'correct':
+            db.execute('DELETE FROM scenes WHERE profile=? AND book=? AND route=? AND sentence=? AND fingerprint=? AND target=?',
+                       (pid, *scene))
+        else:
+            db.execute('INSERT OR IGNORE INTO scenes VALUES (?,?,?,?,?,?)', (pid, *scene))
     elif action == 'dictation':
         word, result = request['word'], request['result']
         check_word(word)

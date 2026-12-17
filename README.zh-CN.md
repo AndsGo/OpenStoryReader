@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.5.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.6.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -65,6 +65,16 @@ python -m openstoryreader --root src/openstoryreader/examples
 | --- | --- |
 | ![最近阅读中的三本样书和各自进度](docs/media/shelf.png) | ![火车绘本第 2 页及朗读控制区](docs/media/reading.png) |
 | 每个孩子都有独立档案，分别保存收藏和阅读进度。 | 上下拼版和左右拼版都可以拆开读，还能单页重复和调整语速。 |
+
+### 绘本情景听写
+
+在安装版打开 **Pip Sets Sail**，选择 **情景听写 → 情景 · 当前页 → 开始听写**。看原图、听原句，选择单词、拼字母或用键盘填空。页面中识别出的同一个答案会一起遮住。选择 **情景 · 整本** 可按阅读顺序连续练习，每轮最多 10 题，优先练重复句型中变化的词。
+
+- **进阶 · 整句听写** 隐藏识别出的文字，按词序检查整句。忽略大小写、多余空格和常用标点，缩写中的撇号需保留。首次答错时提示第一个不匹配的位置并慢速重播，再次提交后可对照原文。
+- 从书架进入 **单词听写 → 情景错题复习**，回到原图和原句。答错、跳过或借助提示完成的题目会保留到独立答对。整句错题仍按整句练习，普通错词本单独保留。
+- 有可用起止时间的单句页播放书中音轨。多句页、时间点不完整或只有 PDF 时，按原文在本地生成英文语音并标注 **合成朗读**。页码按阅读器顺序显示。全程无需麦克风。
+
+扫描页需要英文 OCR。带标点的英文短句效果较好，长句、含数字的句子或残句可能跳过。文字识别、排版和时间点误差会影响遮词和播放。没有可用原句时可换页或使用单词听写。GitHub Pages 仅提供在线试读。
 
 ### 单词听写
 

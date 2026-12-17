@@ -12,6 +12,12 @@ Word lookup, OCR and pronunciation run on your own server. Requested English wor
 
 点读、查词和 OCR 在自建服务中完成。英文单词会出现在请求路径中，反向代理可能保留记录。生词本随家庭数据库备份，请妥善保管。
 
+## Story dictation / 情景听写
+
+The family server and backups store pending items per reader using a book ID, page route, sentence index, a short text fingerprint and the target word (empty for full sentences). These references can reveal reading choices. The browser grades answers locally and sends item references and outcomes. Typed answers are never submitted. Keep backups private. Independent success removes the pending item. Changed or unavailable pages are skipped during review.
+
+家庭服务器和备份按读者保存待复习题目的书号、页位置、句序、原文短指纹和目标词（整句题为空）。这些信息会反映阅读偏好，请妥善保存备份。浏览器本地判分，只提交题目标识及结果。独立答对后移出复习，原页不可用或原句变化时跳过。
+
 ## Word dictation / 单词听写
 
 The browser checks spelling locally. It sends the target word and result to the household server for sync. The learning database and its backups include per-reader words, attempt and mistake counts and review status. Skips count as mistakes. Typed responses are shown temporarily for correction and are not submitted, logged or stored by the app. Dictation uses local speech synthesis without microphone access. Device keyboards and browser extensions are outside the app’s control.

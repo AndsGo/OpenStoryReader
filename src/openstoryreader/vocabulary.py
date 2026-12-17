@@ -1,5 +1,6 @@
 """Offline glosses and word boxes in the coordinate system of the displayed sheet."""
 import asyncio
+import hashlib
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -80,25 +81,29 @@ async def windows_boxes(pix):
         stream.close()
 
 
-def normalize(items, clip):
+def normalize(items, clip, scene=False):
     boxes = []
     for raw, rect in items:
-        word = raw.replace('’', "'").strip(".,!?;:()[]{}\"'“”‘…—-")
+        raw = raw.replace("’", "'").replace("“", '"').replace("”", '"')
+        word = raw.strip(".,!?;:()[]{}\"'“”‘…—-")
         if len(word) > 48 or not re.fullmatch("[a-zA-Z]+(?:'[a-zA-Z]+)?", word):
-            continue
+            if not scene or not re.search(r'\w', raw):
+                continue
         if not clip.contains((rect.tl + rect.br) / 2):
+            continue
+        if scene and raw.isdigit() and (rect.y0-clip.y0)/clip.height > .9:
             continue
         rect &= clip
         if not rect.is_empty:
-            boxes.append([word, (rect.x0-clip.x0)/clip.width, (rect.y0-clip.y0)/clip.height,
+            boxes.append([raw if scene else word, (rect.x0-clip.x0)/clip.width, (rect.y0-clip.y0)/clip.height,
                           rect.width/clip.width, rect.height/clip.height])
     return boxes
 
 
-def page_words(sheet, clip, scan):
+def page_words(sheet, clip, scan, scene=False):
     def text_boxes(page, area):
         return normalize(((w[4], fitz.Rect(w[:4]) * page.rotation_matrix)
-                          for w in page.get_text('words', sort=True)), area)
+                          for w in page.get_text('words', sort=True)), area, scene)
 
     boxes = text_boxes(sheet, clip)
     if boxes or not scan:
@@ -108,7 +113,7 @@ def page_words(sheet, clip, scan):
     pix = sheet.get_pixmap(matrix=fitz.Matrix(scale, scale), clip=clip)
     if sys.platform == 'win32':
         try:
-            boxes = normalize(asyncio.run(windows_boxes(pix)), fitz.Rect(0, 0, pix.width, pix.height))
+            boxes = normalize(asyncio.run(windows_boxes(pix)), fitz.Rect(0, 0, pix.width, pix.height), scene)
         except (ImportError, OSError, RuntimeError):
             pass
     if not boxes and (data := tessdata()):
@@ -118,3 +123,31 @@ def page_words(sheet, clip, scan):
         except RuntimeError:
             pass
     return boxes
+
+
+def scenes(boxes):
+    """Keep punctuation and original coordinates. Reject credits and incomplete fragments."""
+    tokens = [b[0].strip(".,!?;:()[]{}\"'“”‘…—-").lower() for b in boxes]
+    candidates = set(dictation_words([[w] for w in tokens]))
+    sentences = []
+    start = 0
+    for end, box in enumerate(boxes, 1):
+        if not re.search(r'[.!?]["\x27)]*$', box[0]):
+            continue
+        words = tokens[start:end]
+        text = ' '.join(b[0] for b in boxes[start:end])
+        offset, start = start, end
+        if not (2 <= len(words) <= 28 and len(text) <= 200 and
+                re.fullmatch(r"""[A-Za-z ,.!?;:'"()-]+""", text) and
+                all(re.fullmatch("[a-z]+(?:'[a-z]+)?", w) for w in words) and
+                candidates.intersection(words)):
+            continue
+        content = [w for w in dict.fromkeys(words) if w in candidates and w not in
+                   'the is are was were and for with without that this they not you have would can we it to of in on at he she his her my'.split()]
+        if not content:
+            content = [w for w in words if w in candidates]
+        sentences.append(dict(text=text, start=offset, end=end, targets=content,
+                              key=hashlib.sha256(text.encode()).hexdigest()[:16],
+                              whole=offset == 0 and (end == len(boxes) or
+                                    ('level' in tokens[end:] and all(b[2] > .88 for b in boxes[end:])))))
+    return dict(boxes=boxes, tokens=tokens, sentences=sentences)

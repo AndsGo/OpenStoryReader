@@ -20,14 +20,16 @@
 
 **v1.5.0** · Word dictation / 单词听写。绘本按页或整本自动取词，支持听音选词、字母拼词、键盘听写、生词本练习和按读者复习错词。
 
+**v1.6.0** · Story dictation / 绘本情景听写。原页遮词、单句页音轨和本地合成朗读，支持选词、拼词、键盘填空、整句听写及按原页复习。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。
 
 | Version | Proposed focus | 方向与验证目标 |
 | --- | --- | --- |
-| v1.5.1 | Scheduled review and goals | 间隔复习、每日目标和听写统计 |
-| v1.6.0 | Sentence dictation | 逐句听写、听音填空和逐词纠错 |
+| Future | Scheduled review and goals | 间隔复习、每日目标和听写统计 |
+| Future | Sentence timing | 为多句页面增加可复核的逐句录音时间点 |
 | Future | Reading layout and accessibility | 改善小屏阅读与键盘操作，保留手动翻页 |
 
 [Suggest a use case](.github/ISSUE_TEMPLATE/feature.yml) with public examples. 欢迎使用公开样书说明具体需求。

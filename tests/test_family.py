@@ -80,7 +80,7 @@ class Family(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_server(DEMO, password='short')
         headers = auth(self.password)
-        for path in ('/', '/dictation.js', '/language.js', '/story.js', '/library', '/catalog', '/pronounce/train', '/meaning/train',
+        for path in ('/', '/scene.js', '/book/DEMO-0001/scene/page/1', '/book/DEMO-0001/sentence/0/page/1', '/dictation.js', '/language.js', '/story.js', '/library', '/catalog', '/pronounce/train', '/meaning/train',
                      '/book/DEMO-0001/words/page/1', '/studio.js', '/book/DEMO-0001/audio',
                      '/book/DEMO-0001/page/1', '/book/DEMO-0001/reading-pages'):
             for bad in ({}, auth('wrong')):

@@ -46,7 +46,7 @@ def render_page(pdf, modified, detect_rotation, layout, page, part=None, lookup=
         matrix = fitz.Matrix(scale, scale)
         if not rotations or not any(rotations):
             if lookup:
-                return page_words(sheet, clip, lookup == 'scan')
+                return page_words(sheet, clip, lookup in ('scan', 'scene'), lookup == 'scene')
             return sheet.get_pixmap(matrix=matrix, clip=clip, alpha=False).tobytes('jpeg')
         with fitz.open() as display:
             upright = display.new_page(width=rect.width, height=rect.height)
@@ -55,7 +55,7 @@ def render_page(pdf, modified, detect_rotation, layout, page, part=None, lookup=
             for half, rotation in zip(halves, rotations):
                 upright.show_pdf_page(half, doc, page - 1, clip=half, rotate=rotation)
             if lookup:
-                return page_words(upright, clip, lookup == 'scan')
+                return page_words(upright, clip, lookup in ('scan', 'scene'), lookup == 'scene')
             return upright.get_pixmap(matrix=matrix, clip=clip, alpha=False).tobytes('jpeg')
 
 

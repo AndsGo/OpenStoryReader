@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.5.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.6.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -65,6 +65,16 @@ Open [the reader](http://127.0.0.1:8766). Choose **All books → The Night Train
 | --- | --- |
 | ![Recent books with saved positions](docs/media/shelf-en.png) | ![The green light page and audio controls](docs/media/reading-en.png) |
 | Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+
+### Story dictation
+
+Open **Pip Sets Sail** in the installed reader and choose **Story dictation → Story · Current page → Start dictation**. Listen and choose a word, arrange letter tiles or type the missing word. Look at the original illustration and the gap in the sentence. Repeated occurrences of the answer are covered on the page. Use **Story · Whole book** for up to ten consecutive questions, with preference for words that change across repeated sentences.
+
+- **Advanced · Full sentence** hides detected text. Type the sentence in order. Case, whitespace and common punctuation are ignored. Keep apostrophes in contractions. The first mismatch gets a position hint and a slower replay. On the second attempt compare your words with the original.
+- **Dictation → Story review** on the shelf returns to the same illustration and sentence. Missed, skipped and hinted items remain until answered independently. Full sentences stay in sentence mode. The ordinary word review list stays separate.
+- A single sentence with usable page boundaries plays the book track. Multi-sentence pages, missing cues and PDF-only books use local English speech marked **Synthetic narration**. The page number follows reading order. No microphone is needed.
+
+Scans need English OCR. Short, punctuated English sentences work best. Long sentences, digits and uncertain fragments may be skipped. OCR, text order or cue errors can affect masks and playback. If no sentence is available, switch pages or use word dictation. The GitHub Pages preview is for reading only.
 
 ### Practice word dictation
 

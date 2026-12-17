@@ -1,3 +1,9 @@
+# 1.6.0 · 2026-12-17
+
+Practice directly on the illustrated page with word choices, letter tiles, typed gaps or full sentences. Replay the book audio on timed single-sentence pages or use labeled local speech. Review missed items in context. Back up both databases before upgrading.
+
+新增绘本情景听写和进阶整句听写，在原页遮词、播放单句页音轨或本地合成朗读，支持回到原图复习。升级前请备份学习和权限数据库。
+
 # 1.5.0 · 2026-12-17
 
 Practice words from a page, an entire book, saved vocabulary or past mistakes. Choose, assemble or type what you hear. Local speech and in-browser grading keep typed answers private. The first sync adds a per-reader dictation table. Back up before upgrading.

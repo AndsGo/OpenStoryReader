@@ -13,7 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 from openstoryreader.http import create_server, DEMO
 from openstoryreader.learning import sync
 from openstoryreader.parent import parent
-from openstoryreader.vocabulary import dictation_words
+from openstoryreader.vocabulary import dictation_words, scenes
 
 
 class Dictation(unittest.TestCase):
@@ -37,6 +37,7 @@ class Dictation(unittest.TestCase):
         change(1, 'word', id=pid, word='green', status='known')
         change(2, 'add', id='a'*32, name='Sam')
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute('DROP TABLE scenes')
             db.execute('DROP TABLE dictation')
         old = self.path.read_bytes()
         self.assertEqual(load()[0]['missed'], {})
@@ -147,4 +148,120 @@ class Dictation(unittest.TestCase):
         expect(p.locator('#dictFeedback')).to_contain_text('Correct spelling')
         p.click('#dictNext')
         expect(p.locator('#dictList')).to_have_text('green')
+        self.assertEqual(errors, [])
+
+    def test_scene_extraction(self):
+        def extract(text):
+            return scenes([[w,0,.4,.2,.1] for w in text.split()])['sentences']
+        self.assertEqual(extract('The train has 3 wheels.'), [])
+        self.assertEqual(extract('Without bees we'), [])
+        self.assertEqual(extract('All rights reserved.'), [])
+        repeat = extract('The dog runs. The dog runs.')
+        self.assertEqual([s['start'] for s in repeat], [0,3])
+        self.assertFalse(any(s['whole'] for s in repeat))
+        self.assertTrue(extract('Pip sets sail.')[0]['whole'])
+
+    def test_scene_restore(self):
+        def load():
+            return sync(self.path, 'demo', dict(scope='demo', action='load'))['children'][0]
+        pid = load()['id']
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute('DROP TABLE scenes')
+        old = self.path.read_bytes()
+        scene = ['DEMO-0001','page/1',0,'f'*16,'sail']
+
+        def change(seq, result, row):
+            sync(self.path, 'demo', dict(scope='demo', action='dictation', client='d'*32,
+                                         seq=seq, id=pid, result=result, scene=row))
+        change(1, 'hint', scene)
+        current = self.path.read_bytes()
+        change(2, 'correct', scene)
+        self.assertEqual(load()['scenes'], [])
+        with self.assertRaises(ValueError):
+            change(3, 'missed', scene[:-1]+['private response'])
+        for raw, pending in [(current,[tuple(scene)]),(old,[])]:
+            def upload(action, digest=''):
+                return parent(self.path, 'demo', action, dict(digest=digest), dict(database=BytesIO(raw)))
+            upload('restore', upload('preview')['digest'])
+            self.assertEqual(load()['scenes'], pending)
+
+    def test_story_dictation(self):
+        server = self.enterContext(create_server(DEMO, config=self.home/'library.json'))
+        Thread(target=server.serve_forever,daemon=True).start()
+        self.addCleanup(server.shutdown)
+        pw = self.enterContext(sync_playwright())
+        browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
+        self.addCleanup(browser.close)
+        base = f'http://127.0.0.1:{server.server_port}'
+        p = browser.new_page(viewport=dict(width=375,height=760))
+        p.set_default_timeout(9000)
+        sent, errors = [], []
+        p.on('request',lambda r:sent.append(r.url+(r.post_data or '')))
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.goto(base)
+        p.select_option('#level',index=1)
+        p.click('.book')
+        p.click('#sceneOpen')
+        self.assertEqual(p.evaluate("""storyDictation.questions([
+            {s:{targets:['bees','apples']}},{s:{targets:['bees','carrots']}}],false).map(x=>x.target)"""),
+            ['apples','carrots'])
+        self.assertTrue(p.evaluate("""storyDictation.compare('the red train','the train')"""))
+        self.assertTrue(p.evaluate("""storyDictation.compare('train the','the train')"""))
+        expect(p.locator('#dictTitle')).to_have_text('Story dictation')
+        p.select_option('#dictMode','sentence')
+        p.click('#dictStart')
+        expect(p.locator('#sceneMasks i')).to_have_count(3)
+        expect(p.locator('#sceneLine')).to_be_hidden()
+        expect(p.locator('#sceneInfo')).to_contain_text('Synthetic narration')
+        self.assertTrue(p.locator('#dictation').evaluate('el=>el.scrollWidth<=el.clientWidth'))
+        p.fill('#dictTyped','myprivateinput')
+        p.press('#dictTyped','Enter')
+        expect(p.locator('#dictFeedback')).to_contain_text('Check spelling')
+        p.fill('#dictTyped','Pip sets')
+        p.press('#dictTyped','Enter')
+        expect(p.locator('#dictFeedback mark')).to_have_text('sail')
+        expect(p.locator('#sceneLine')).to_have_text('Pip sets sail.')
+        p.click('#dictClose')
+        p.click('#back')
+        expect(p.locator('#syncState')).to_have_text('Synced')
+        self.assertNotIn('myprivateinput',''.join(sent))
+        self.assertNotIn(b'myprivateinput',self.path.read_bytes())
+        p.reload()
+        p.click('#openDictation')
+        expect(p.locator('#dictSource')).to_have_value('sceneReview')
+        p.click('#dictStart')
+        p.fill('#dictTyped','PIP  sets sail!')
+        p.press('#dictTyped','Enter')
+        expect(p.locator('#dictFeedback')).to_contain_text('Correct')
+        p.click('#dictClose')
+        expect(p.locator('#syncState')).to_have_text('Synced')
+        p.reload()
+        p.select_option('#level',index=2)
+        p.click('.book')
+        p.click('#sceneOpen')
+        p.select_option('#dictSource','sceneReview')
+        expect(p.locator('#dictPool')).to_have_text('No story items to review.')
+        p.select_option('#dictSource','scenePage')
+        p.select_option('#dictMode','choose')
+        with p.expect_response(lambda r:'/sentence/' in r.url) as response:
+            p.click('#dictStart')
+        self.assertTrue(response.value.body().startswith(b'RIFF'))
+        expect(p.locator('#sceneLine mark')).to_contain_text('____')
+        expect(p.locator('#dictChoices button')).to_have_count(4)
+        p.click('#dictSkip')
+        p.click('#dictClose')
+        p.click('#back')
+        expect(p.locator('#syncState')).to_have_text('Synced')
+        with p.expect_navigation():
+            p.select_option('header .language','zh-CN')
+        p.click('#openDictation')
+        expect(p.locator('#dictTitle')).to_have_text('情景听写')
+        p.select_option('#dictMode','tiles')
+        p.click('#dictStart')
+        word = p.locator('#dictChoices').inner_text().replace('\n','')
+        target = 'what' if 'w' in word else 'see'
+        for letter in target:
+            p.locator('#dictChoices button:enabled').filter(has_text=letter).first.click()
+        p.click('#dictCheck')
+        expect(p.locator('#dictFeedback')).to_contain_text('答对了')
         self.assertEqual(errors, [])

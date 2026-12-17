@@ -28,7 +28,7 @@ from .access import access
 from .parent import parent
 from .environment import initialize
 from .reading_pages import render_book_page
-from .vocabulary import meaning, dictation_words
+from .vocabulary import meaning, dictation_words, scenes
 from .voice import pronounce
 from .book_packages import PACKAGE_ID, discover_packages
 
@@ -278,7 +278,7 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_bytes(file.read_bytes(), mime)
         if path == '/icon.svg':
             return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml')
-        if path in ('/dictation.js', '/language.js', '/story.js', '/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
+        if path in ('/scene.js', '/dictation.js', '/language.js', '/story.js', '/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
             return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
         if self.server.portal:
             return self.send_error(403)
@@ -295,7 +295,7 @@ class Reader(BaseHTTPRequestHandler):
             with self.server.lock:
                 public = list(catalog(self.server.books))
             return self.send_bytes(json.dumps(public, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
-        match = re.fullmatch(rf'/book/({PACKAGE_ID})/(audio|reading-pages|(?:(?:words|scan|dictation)/)?page/(\d+)(?:/([01]))?)', path)
+        match = re.fullmatch(rf'/book/({PACKAGE_ID})/(audio|reading-pages|(?:(?:words|scan|dictation|scene|sentence/[0-9]{{1,3}})/)?page/(\d+)(?:/([01]))?)', path)
         book = self.server.books.get(match[1]) if match else None
         if not book:
             return self.send_error(404)
@@ -307,6 +307,18 @@ class Reader(BaseHTTPRequestHandler):
                 if not 1 <= page <= book['pdfPages']:
                     return self.send_error(404)
                 part = int(match[4]) if match[4] is not None else None
+                if match[2].startswith(('scene/', 'sentence/')):
+                    data = scenes(render_book_page(book, media(book, 'pdf'), page, part, lookup='scene'))
+                    if match[2].startswith('scene/'):
+                        return self.reply(data)
+                    try:
+                        sentence = data['sentences'][int(match[2].split('/')[1])]
+                    except IndexError:
+                        return self.send_error(404)
+                    try:
+                        return self.send_bytes(pronounce(sentence['text']), 'audio/wav')
+                    except (ImportError, OSError, ValueError):
+                        return self.send_error(503)
                 if match[2].startswith('dictation/'):
                     boxes = render_book_page(book, media(book, 'pdf'), page, part, lookup='scan')
                     return self.reply(dictation_words(boxes))

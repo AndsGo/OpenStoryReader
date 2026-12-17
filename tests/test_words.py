@@ -66,6 +66,7 @@ class Words(unittest.TestCase):
                 return sync(path, 'demo', dict(scope='demo', action='load'))['children']
             pid = children()[0]['id']
             with closing(sqlite3.connect(path)) as db, db:
+                db.execute('DROP TABLE scenes')
                 db.execute('DROP TABLE dictation')
                 db.execute('DROP TABLE practice')
                 db.execute('DROP TABLE vocabulary')
