@@ -1,3 +1,9 @@
+# 1.6.1 · 2026-12-18
+
+One Dictation entry for four illustrated modes. The reader prefers the book recording and uses page audio when pauses are ambiguous. Saved words and older mistakes can use matching pages from reading history. The 1.6.0 database schema is unchanged.
+
+统一听写入口，四种模式都在原图上遮词或遮句。优先播放书中录音，分句不确定时播放整页。生词与旧错词可以从阅读记录匹配原图。沿用 1.6.0 数据库结构。
+
 # 1.6.0 · 2026-12-17
 
 Practice directly on the illustrated page with word choices, letter tiles, typed gaps or full sentences. Replay the book audio on timed single-sentence pages or use labeled local speech. Review missed items in context. Back up both databases before upgrading.

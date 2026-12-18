@@ -5,41 +5,120 @@ const storyDictation = (() => {
     return res.json();
   }
   async function collect(kind,signal,label) {
-    const review=kind==='sceneReview', items=[];
-    const rows=review?learning.scenes():readingPages.map(([route])=>[book.id,route]);
-    const pages=new Map(), cache=new Map();
+    const review=kind==='review', saved=kind==='saved', items=[];
+    const pending=new Set(Object.keys(saved?learning.vocabulary():review?learning.missed():{}));
+    const rows=review?[...learning.scenes()]:[];
+    if (!review && !saved) {
+      const pages=kind==='page'?[readingPages[page-1]]:readingPages;
+      for (const [route] of pages) rows.push([book.id,route]);
+    }
+    const orders=new Map(), books=new Map(catalog.map(b=>[b.id,b]));
+    if (book) orders.set(book.id,readingPages);
     let missing=0;
-    for (const [i,[id,route,n,key,target]] of rows.entries()) {
-      if (kind==='scenePage' && i!==page-1) continue;
-      label.textContent=tr('正在提取单词 · ')+(i+1)+' / '+rows.length;
-      const info=catalog.find(b=>b.id===id);
-      if (!info) { missing++; continue; }
-      try {
-        if (!pages.has(id)) pages.set(id,review?await get(id,'reading-pages',signal):readingPages);
-        const order=pages.get(id), number=order.findIndex(([r])=>r===route);
-        if (number<0) { missing++; continue; }
-        const path=id+'/'+route;
-        if (!cache.has(path)) cache.set(path,await get(id,'scene/'+route,signal));
-        const data=cache.get(path);
-        if (review && (data.sentences[n]?.key!==key || (target && !data.sentences[n].targets.includes(target)))) {
-          missing++;
-          continue;
+    async function orderFor(id) {
+      if (!orders.has(id)) orders.set(id,await get(id,'reading-pages',signal));
+      return orders.get(id);
+    }
+    async function add(id,route,n,key,target,find=false) {
+      const info=books.get(id);
+      if (!info) { if (!find) missing++; return; }
+      const order=await orderFor(id), number=order.findIndex(([r])=>r===route);
+      if (number<0) { if (!find) missing++; return; }
+      const data=await get(id,'scene/'+route,signal);
+      if (key && data.sentences[n]?.key!==key) { missing++; return; }
+      const from=order[number][1];
+      const to=order.slice(number+1).find(([,time])=>time!==null)?.[1]??info.audioDurationSeconds;
+      const clip=info.hasAudio && from!==null && to>from;
+      const synthetic=!clip || info.audioSource==='synthetic' || info.syntheticPages?.includes(Number(route.split('/')[1]));
+      for (const [j,s] of data.sentences.entries()) {
+        if (key && j!==n) continue;
+        const tokens=data.tokens.slice(s.start,s.end);
+        if (target && !tokens.includes(target)) { missing++; continue; }
+        const item={id,route,n:j,s,data,number:number+1,target,synthetic,
+          duration:info.audioDurationSeconds,clip:clip?{from,to}:null,
+          audio:clip?url(id,'audio'):url(id,'sentence/'+j+'/'+route)};
+        if (!find) {
+          items.push(item);
+          pending.delete(target);
+        } else for (const w of tokens) {
+          if (pending.delete(w)) items.push({...item,target:w,matched:true});
         }
-        const from=order[number][1], to=order[number+1]?.[1]??info.audioDurationSeconds;
-        for (const [j,s] of data.sentences.entries()) {
-          if (review && j!==n) continue;
-          const clip=s.whole && info.hasAudio && from!==null && to>from &&
-            (number===order.length-1 || order[number+1][1]!==null) && to-from<25;
-          const synthetic=!clip || info.audioSource==='synthetic' || info.syntheticPages?.includes(Number(route.split('/')[1]));
-          items.push({id,route,n:j,s,data,number:number+1,target,synthetic,
-            clip:clip?{from,to}:null, audio:clip?url(id,'audio'):url(id,'sentence/'+j+'/'+route)});
-        }
-      } catch (e) {
-        if (signal.aborted || !review) throw e;
-        missing++;
       }
     }
-    return {items,missing};
+    for (const [i,row] of rows.entries()) {
+      label.textContent=tr('正在提取单词 · ')+(i+1)+' / '+rows.length;
+      try { await add(...row); }
+      catch (e) { if (signal.aborted || !review) throw e; missing++; }
+    }
+    if (pending.size) {
+      const history=learning.history();
+      const ids=Object.keys(history).sort((a,b)=>history[b].last-history[a].last);
+      if (book) ids.unshift(book.id);
+      for (const id of new Set(ids)) {
+        if (!pending.size || signal.aborted) break;
+        if (!books.has(id)) continue;
+        label.textContent=tr('正在查找原图 · ')+id;
+        try {
+          const order=await orderFor(id);
+          const routes=new Set([history[id]?.route,...(history[id]?.seen||[]),...order.map(([r])=>r)]);
+          for (const route of routes) {
+            if (!pending.size || signal.aborted) break;
+            if (route) await add(id,route,undefined,undefined,undefined,true);
+          }
+        } catch (e) { if (signal.aborted) throw e; }
+      }
+    }
+    return {items,missing:missing+pending.size};
+  }
+
+  // Decode one book at a time. Use the original page if pauses are ambiguous.
+  let cachedId, decoded;
+  async function original(item) {
+    const {id,audio,clip,n,data}=item;
+    if (!clip || item.synthetic || data.sentences.length<2 || item.duration>1200) return clip;
+    const sentences=data.sentences;
+    if (sentences[0].start || sentences.some((s,i)=>i && sentences[i-1].end!==s.start) ||
+        data.boxes.slice(sentences.at(-1).end).some(b=>b[2]<.88)) return clip;
+    try {
+      if (cachedId!==id) {
+        cachedId=id;
+        decoded=fetch(audio).then(async res=>{
+          if (!res.ok || Number(res.headers.get('Content-Length'))>32000000) throw Error();
+          const ctx=new OfflineAudioContext(1,1,16000);
+          return ctx.decodeAudioData(await res.arrayBuffer());
+        });
+      }
+      const buffer=await decoded;
+      const pcm=buffer.getChannelData(0), rate=buffer.sampleRate;
+      const gaps=[];
+      let quiet=null;
+      for (let t=clip.from;t<clip.to;t+=.02) {
+        const a=Math.floor(t*rate), b=Math.min(pcm.length,a+Math.round(rate*.02));
+        let power=0;
+        for (let k=a;k<b;k++) power+=pcm[k]*pcm[k];
+        if (power<.0001*(b-a)) {
+          quiet??=t;
+        } else if (quiet!==null) {
+          if (t-quiet>=.32) gaps.push({time:(quiet+t)/2,length:t-quiet});
+          quiet=null;
+        }
+      }
+      const cuts=[clip.from], total=sentences.at(-1).end;
+      for (const s of sentences.slice(0,-1)) {
+        const expected=clip.from+(clip.to-clip.from)*s.end/total;
+        const window=Math.min(1.8,(clip.to-clip.from)/sentences.length*.4);
+        const options=gaps.filter(g=>Math.abs(g.time-expected)<window &&
+          g.time>cuts.at(-1)+.6 && g.time<clip.to-.6);
+        const score=g=>Math.min(g.length,1.2)-.28*Math.abs(g.time-expected);
+        options.sort((a,b)=>score(b)-score(a));
+        if (!options.length || (options[1] && score(options[0])-score(options[1])<.10)) return clip;
+        cuts.push(options[0].time);
+      }
+      cuts.push(clip.to);
+      return {from:cuts[n],to:cuts[n+1]};
+    } catch {
+      return clip;
+    }
   }
 
   function questions(items,full) {
@@ -58,10 +137,9 @@ const storyDictation = (() => {
     const {data,s,id,route,n,number,synthetic}=item;
     const image=$('sceneImage'), masks=$('sceneMasks'), line=$('sceneLine');
     if (!reveal) {
-      image.onerror=()=>{ $('dictError').textContent=tr('图片加载失败，请换一页。'); };
-      image.src=url(id,route);
+      image.style.visibility='hidden';
       $('sceneInfo').textContent=[id,tr('第 {} 页',number),tr('第 {} 句',n+1),
-        synthetic?tr('合成朗读'):tr('本页朗读')].join(' · ');
+        synthetic?tr('合成朗读'):tr('本页朗读'),item.matched?tr('匹配页'):''].filter(Boolean).join(' · ');
     }
     masks.replaceChildren();
     data.boxes.forEach(([,x,y,w,h],i)=>{
@@ -96,5 +174,5 @@ const storyDictation = (() => {
     if (first<0 && typed.length===expected.length) return '';
     return tr('请检查第 {} 个词的拼写或顺序。',first<0?expected.length+1:first+1);
   }
-  return {collect,questions,show,compare,words};
+  return {collect,original,questions,show,compare,words};
 })();

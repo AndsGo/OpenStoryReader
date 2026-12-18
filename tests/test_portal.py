@@ -21,7 +21,8 @@ def verify_portal(admin, shared, password):
         phone = browser.new_page(http_credentials=credentials, viewport=dict(width=390, height=844))
         pc.set_default_timeout(8000)
         phone.set_default_timeout(8000)
-        pc.goto(admin)
+        response = pc.goto(admin)
+        assert '<section id="library" hidden>' in response.text()
         expect(pc.locator('#unlock')).to_be_visible()
         expect(pc.locator('#library')).to_be_hidden()
         assert pc.evaluate("""()=>fetch('/learning',{method:'POST',headers:{'X-Reader':'learning',
@@ -78,6 +79,7 @@ def verify_portal(admin, shared, password):
             .then(r=>r.status)""") == 403
         with pc.expect_navigation():
             pc.click('#lock')
+        expect(pc.locator('#unlock')).to_be_visible()
         expect(pc.locator('#unlock')).to_have_text('Unlock parent mode')
         expect(pc.locator('#library')).to_be_hidden()
         browser.close()

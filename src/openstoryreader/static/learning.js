@@ -384,5 +384,5 @@ const learning = (() => {
   function practiceCount() {
     return child.practice.reduce((sum,[,id,n,count])=>sum+(id===book.id && n===page?count:0),0);
   }
-  return {logScene,scenes:()=>child.scenes,logDictation,missed:()=>child.missed,logPractice,practiceCount,mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
+  return {history:()=>child.books,logScene,scenes:()=>child.scenes,logDictation,missed:()=>child.missed,logPractice,practiceCount,mark,vocabulary:()=>child.vocabulary,init,readers:()=>data.children,report,pull,filter,decorate,visit,resume,save,leave,stopLoop,looping:()=>!!loop,all:()=>{ view='all'; }};
 })();

@@ -256,6 +256,8 @@ class Reader(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == '/':
             html = (STATIC / 'index.html').read_text('utf8')
+            if self.server.portal:
+                html = html.replace('<section id="library">', '<section id="library" hidden>')
             if not (STATIC.parent / 'release/source.zip').is_file():
                 html = html.replace('<a href="/source.zip" download>下载项目源码</a> · ', '')
             return self.send_bytes(html.encode(), 'text/html; charset=utf-8')

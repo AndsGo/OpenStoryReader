@@ -5,7 +5,10 @@ const dictation = (() => {
   let pool=[], round=[], missed=[], tiles=[], index, word, hinted, answered, request, sound=0;
 
   let scene, target, retry, boundary;
-  const scenic=()=>source.value.startsWith('scene');
+  const isolated=document.createElement('button');
+  isolated.textContent=tr('单词合成音');
+  isolated.onclick=()=>play(1,true);
+  $('dictSlow').after(isolated);
   const sentence=()=>scene && !target;
   function shuffle(items) {
     const a=[...items];
@@ -22,14 +25,29 @@ const dictation = (() => {
     player.removeAttribute('src');
     player.load();
   }
-  function play(rate=1) {
+  async function play(rate=1,single=false) {
     clearInterval(boundary);
     const id=++sound;
     $('dictError').textContent='';
-    player.src=scene?scene.audio:'/pronounce/'+word;
-    if (scene?.clip) {
-      const {from,to}=scene.clip;
-      player.currentTime=from;
+    player.pause();
+    const item=single?null:scene;
+    let clip;
+    if (item?.clip) {
+      $('dictError').textContent=tr('正在定位原音…');
+      clip=await storyDictation.original(item);
+      if (sound!==id) return;
+      $('dictError').textContent='';
+      const pageAudio=clip===item.clip && !item.s.whole;
+      $('dictPlay').textContent=pageAudio?tr('听本页'):tr('听原句');
+      const label=item.synthetic?tr('合成朗读'):pageAudio?tr('整页原音'):tr('原句录音');
+      $('sceneInfo').textContent=[item.id,tr('第 {} 页',item.number),tr('第 {} 句',item.n+1),label,
+        item.matched?tr('匹配页'):''].filter(Boolean).join(' · ');
+    }
+    const src=item?item.audio:'/pronounce/'+word;
+    if (player.getAttribute('src')!==src) player.src=src;
+    player.currentTime=clip?.from??0;
+    if (clip) {
+      const {to}=clip;
       boundary=setInterval(()=>{
         if (!player.seeking && player.currentTime>=to) {
           player.pause();
@@ -47,7 +65,7 @@ const dictation = (() => {
   player.onended=()=>clearInterval(boundary);
   function panel(id) {
     for (const name of ['dictSetup','dictRound','dictDone']) $(name).hidden=name!==id;
-    dialog.classList.toggle('scenic',id==='dictRound' && scenic());
+    dialog.classList.toggle('scenic',id==='dictRound');
     dialog.scrollTop=0;
   }
   async function prepare() {
@@ -58,68 +76,38 @@ const dictation = (() => {
     $('dictStart').disabled=true;
     const label=$('dictPool');
     const kind=source.value;
-    $('dictTitle').textContent=scenic()?tr('情景听写'):tr('单词听写');
+    const fixed=kind==='review' || kind==='saved';
     const advanced=mode.querySelector('[value=sentence]');
-    advanced.disabled=advanced.hidden=!scenic();
-    if (!scenic() && mode.value==='sentence') mode.value='choose';
-    const review=kind==='sceneReview';
-    mode.disabled=false;
-    if (scenic()) {
-      try {
-        const {items,missing}=await storyDictation.collect(kind,signal,label);
-        if (signal.aborted) return;
-        pool=items;
-        const empty=review?tr('暂无情景错题。'):tr('找不到可用原句。请换页、启用英文 OCR 或切换到单词听写。');
-        label.textContent=(pool.length?tr('可用句子 · ')+pool.length+tr('　每轮最多 10 题'):missing?'':empty)+
-          (missing?' · '+tr('原页已变更或不可用 · ')+missing:'');
-        mode.disabled=review && !pool.some(item=>item.target);
-        if (mode.disabled) mode.value='sentence';
-        else if (review) {
-          advanced.disabled=advanced.hidden=true;
-          if (mode.value==='sentence') mode.value='type';
-        }
-        $('dictStart').disabled=!pool.length;
-      } catch {
-        if (!signal.aborted) label.textContent=tr('提取失败，请重新选择练习范围。');
-      }
-      return;
-    }
-    if (kind==='saved' || kind==='missed') {
-      pool=Object.keys(kind==='saved'?learning.vocabulary():learning.missed());
-    } else {
-      const words=new Set();
-      const pages=kind==='page'?[readingPages[page-1]]:readingPages;
-      try {
-        for (const [i,[route]] of pages.entries()) {
-          label.textContent=tr('正在提取单词 · ')+(i+1)+' / '+pages.length;
-          const res=await fetch(url(book.id,'dictation/'+route),{signal});
-          if (!res.ok) throw Error();
-          for (const w of await res.json()) words.add(w);
-        }
-      } catch {
-        if (!signal.aborted) label.textContent=tr('提取失败，请重新选择练习范围。');
-        return;
-      }
+    mode.disabled=true;
+    try {
+      const {items,missing}=await storyDictation.collect(kind,signal,label);
       if (signal.aborted) return;
-      pool=[...words];
+      pool=items;
+      const empty=kind==='review'?tr('暂无错题。'):kind==='saved'?tr('请先在绘本中收藏单词。'):
+        tr('没有可用原句，请换页或选择整本绘本。');
+      const status=items.length?tr('本轮可练习 · ')+items.length+tr('　每轮最多 10 题'):missing?'':empty;
+      label.textContent=[status,missing?tr('未匹配原图，已保留 · ')+missing:''].filter(Boolean).join(' · ');
+      const fullOnly=fixed && items.length && items.every(item=>!item.target);
+      advanced.hidden=advanced.disabled=!!(fixed && !fullOnly);
+      if (fullOnly) mode.value='sentence';
+      else if (fixed && mode.value==='sentence') mode.value='type';
+      mode.disabled=!!fullOnly;
+      $('dictStart').disabled=!items.length;
+    } catch {
+      if (!signal.aborted) label.textContent=tr('提取失败，请重新选择练习范围。');
     }
-    const empty=kind==='saved'?tr('请先在绘本中收藏单词。'):kind==='missed'?tr('目前没有待复习的错词。'):
-      tr('没有提取到合适的词。扫描页需要英文 OCR，也可以选择生词本。');
-    label.textContent=pool.length?tr('可用单词 · ')+pool.length+tr('　每轮最多 10 题'):empty;
-    $('dictStart').disabled=!pool.length;
   }
   function open(kind) {
     audio.pause();
     learning.stopLoop();
-    for (const opt of source.options) opt.hidden=opt.disabled=!book && ['page','book','sceneBook','scenePage'].includes(opt.value);
+    for (const opt of source.options) opt.hidden=opt.disabled=!book && ['page','book'].includes(opt.value);
     source.value=kind;
     dialog.showModal();
     prepare();
   }
   function start(words) {
-    const offset=scenic() && words.length>10?Math.floor(Math.random()*(words.length-9)):0;
-    round=scenic()?storyDictation.questions(words,mode.value==='sentence').slice(offset,offset+10):
-      shuffle(words).slice(0,10);
+    const offset=words.length>10?Math.floor(Math.random()*(words.length-9)):0;
+    round=storyDictation.questions(words,mode.value==='sentence').slice(offset,offset+10);
     missed=[];
     index=0;
     panel('dictRound');
@@ -132,26 +120,25 @@ const dictation = (() => {
     choices.append(button);
   }
   function build() {
-    if (scene) for (const gap of $('sceneLine').querySelectorAll('mark')) {
+    for (const gap of $('sceneLine').querySelectorAll('mark')) {
       gap.textContent=tiles.map(b=>b.textContent).join('')+'·'.repeat(word.length-tiles.length);
     }
-    $('dictBuilt').textContent=tiles.map(b=>b.textContent).join('')+'·'.repeat(word.length-tiles.length);
     $('dictUndo').disabled=!tiles.length;
     $('dictCheck').disabled=tiles.length!==word.length;
   }
   function question() {
-    scene=scenic()?round[index]:null;
-    target=scene?.target;
+    scene=round[index];
+    target=scene.target;
     retry=false;
-    word=scene?(target || scene.s.text):round[index];
-    $('sceneView').hidden=!scene;
-    $('sceneLine').hidden=true;
-    $('dictPlay').textContent=scene?tr('听原句'):tr('▶ 重听');
+    word=target || scene.s.text;
+    isolated.hidden=!target;
+    $('sceneView').hidden=false;
+    $('dictPlay').textContent=tr('听原句');
     $('dictHint').textContent=sentence()?tr('首词提示'):tr('首字母提示');
     typed.placeholder=sentence()?tr('输入听到的句子'):tr('输入听到的单词');
     typed.setAttribute('aria-label',typed.placeholder);
     typed.maxLength=sentence()?320:64;
-    if (scene) storyDictation.show(scene,target);
+    storyDictation.show(scene,target);
     hinted=answered=false;
     tiles=[];
     typed.value='';
@@ -167,12 +154,11 @@ const dictation = (() => {
     choices.replaceChildren();
     choices.classList.toggle('options',choose);
     $('dictUndo').hidden=!spell;
-    $('dictBuilt').hidden=!spell || !!scene;
     typed.hidden=choose || spell;
     $('dictCheck').hidden=choose;
     $('dictCheck').disabled=true;
     if (choose) {
-      const candidates=scene?pool.flatMap(item=>item.s.targets):pool;
+      const candidates=pool.flatMap(item=>item.s.targets);
       const others=new Set([...shuffle(candidates),'train','light','book','green','sun','fish']);
       others.delete(word);
       for (const w of shuffle([word,...[...others].slice(0,3)])) option(w,()=>check(w));
@@ -188,16 +174,30 @@ const dictation = (() => {
         build();
       });
       build();
-    } else typed.focus();
+    }
     dialog.scrollTop=0;
-    play();
+    const image=$('sceneImage');
+    $('sceneTasks').hidden=true;
+    $('dictError').textContent='';
+    image.onerror=()=>{
+      stop();
+      panel('dictSetup');
+      $('dictPool').textContent=tr('图片加载失败，请换一页。');
+    };
+    image.onload=()=>{
+      image.style.visibility='visible';
+      $('sceneTasks').hidden=false;
+      if (!typed.hidden) typed.focus({preventScroll:true});
+      play();
+    };
+    image.src=url(scene.id,scene.route);
   }
   function check(answer) {
-    if (answered) return;
+    if (answered || $('sceneTasks').hidden) return;
     const difference=sentence()?storyDictation.compare(answer,word):'';
     const correct=sentence()?!difference:answer===word;
-    const row=scene && [scene.id,scene.route,scene.n,scene.s.key,target];
-    if (scene && !correct && answer && !retry) {
+    const row=[scene.id,scene.route,scene.n,scene.s.key,target];
+    if (!correct && answer && !retry) {
       learning.logScene(row,'missed');
       retry=hinted=true;
       feedback.dataset.miss='true';
@@ -208,19 +208,18 @@ const dictation = (() => {
     }
     answered=true;
     const result=!correct?'missed':hinted?'hint':'correct';
-    if (result!=='correct') missed.push(scene || word);
-    if (scene) {
-      if (!retry) learning.logScene(row,result);
-      storyDictation.show(scene,target,true);
-      play();
-    } else learning.logDictation(word,result);
+    if (result!=='correct') missed.push(scene);
+    if (!retry) learning.logScene(row,result);
+    if (result==='correct' && target && Object.hasOwn(learning.missed(),target)) learning.logDictation(target,'correct');
+    storyDictation.show(scene,target,true);
+    play();
     $('dictInput').hidden=$('dictHint').hidden=$('dictSkip').hidden=true;
     feedback.dataset.miss=String(!correct);
     feedback.textContent=(correct?(hinted?tr('借助提示答对了'):tr('答对了')):sentence()?tr('正确原句'):tr('正确拼写'))+' · '+word+
       (difference && answer?'\n'+difference:'')+
       (!correct && answer?'\n'+tr('你的拼写')+' · '+answer:'');
     typed.value='';
-    if (scene && !correct && answer && difference) {
+    if (!correct && answer && difference) {
       const entered=storyDictation.words(answer);
       const expected=storyDictation.words(word);
       const details=document.createElement('span');
@@ -249,15 +248,14 @@ const dictation = (() => {
     panel('dictDone');
     $('dictScore').textContent=tr('独立答对')+' · '+(round.length-missed.length)+' / '+round.length+
       '\n'+tr('需要复习')+' · '+missed.length;
-    $('dictList').textContent=missed.map(item=>scenic()?(item.target || item.s.text):item).join(' · ');
+    $('dictList').textContent=missed.map(item=>item.target || item.s.text).join(' · ');
     $('dictRetry').hidden=!missed.length;
   }
   $('openDictation').onclick=async()=>{
     await learning.pull();
-    if (!book && !document.querySelector('dialog[open]')) open(learning.scenes().length?'sceneReview':Object.keys(learning.missed()).length?'missed':'saved');
+    if (!book && !document.querySelector('dialog[open]')) open(learning.scenes().length || Object.keys(learning.missed()).length?'review':'saved');
   };
-  $('sceneOpen').onclick=()=>open('scenePage');
-  $('bookDictation').onclick=()=>open('book');
+  $('bookDictation').onclick=()=>open('page');
   source.onchange=prepare;
   $('dictStart').onclick=()=>start(pool);
   $('dictPlay').onclick=()=>play();
@@ -292,10 +290,10 @@ const dictation = (() => {
   dialog.onclose=()=>{
     request?.abort();
     stop();
-    typed.value=feedback.textContent=$('dictList').textContent=$('dictBuilt').textContent='';
+    typed.value=feedback.textContent=$('dictList').textContent='';
     choices.replaceChildren();
     pool=round=missed=tiles=[];
-    $('sceneImage').onerror=null;
+    $('sceneImage').onload=$('sceneImage').onerror=null;
     $('sceneImage').removeAttribute('src');
     $('sceneLine').replaceChildren();
     scene=word=null;

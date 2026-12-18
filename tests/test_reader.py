@@ -1,5 +1,6 @@
 from access_helpers import wait_until
 from contextlib import ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+from zipfile import ZipFile
 
 
 from openstoryreader.book_packages import read_package
@@ -53,6 +55,41 @@ class Books(unittest.TestCase):
             (folder / 'narration.mp3').write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'hashes'):
                 read_package(folder)
+
+    @unittest.skipUnless(os.getenv('GITHUB_ACTIONS') == 'true' and sys.platform == 'linux',
+                         'Docker release check on GitHub Linux runners')
+    def test_docker_dictation(self):
+        subprocess.run(['docker','compose','config','--quiet'], check=True)
+        subprocess.run(['docker','build','-t','osr:verify','.'], check=True, timeout=480)
+        script = """
+from openstoryreader.http import create_server, DEMO
+from threading import Thread
+from urllib.request import urlopen
+from pathlib import Path
+import hashlib, json
+from io import BytesIO
+from zipfile import ZipFile
+with create_server(DEMO,config=Path('/tmp/library.json')) as server:
+    Thread(target=server.serve_forever,daemon=True).start()
+    def get(route):
+        with urlopen(f'http://127.0.0.1:{server.server_port}/'+route,timeout=10) as response:
+            return response.read()
+    assert b'bookDictation' in get('') and b'sceneOpen' not in get('')
+    assert b'storyDictation' in get('scene.js')
+    assert b'original(' in get('dictation.js')
+    route = server.books['DEMO-0002']['readingPages'][0][0]
+    assert len(json.loads(get('book/DEMO-0002/scene/'+route))['sentences']) == 2
+    assert get('book/DEMO-0002/sentence/0/'+route).startswith(b'RIFF')
+    with ZipFile(BytesIO(get('source.zip'))) as archive:
+        print(hashlib.sha256(b''.join(archive.read(n) for n in archive.namelist())).hexdigest())
+    server.shutdown()
+"""
+        digest = subprocess.check_output(['docker','run','--rm','--network','none',
+                                          '--entrypoint','python','osr:verify','-c',script],
+                                         text=True, timeout=45).strip()
+        with ZipFile('src/openstoryreader/release/source.zip') as archive:
+            expected = hashlib.sha256(b''.join(archive.read(n) for n in archive.namelist())).hexdigest()
+        self.assertEqual(digest, expected)
 
     def test_browser(self):
         from playwright.sync_api import sync_playwright, expect
