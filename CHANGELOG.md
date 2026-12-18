@@ -1,3 +1,8 @@
+# 1.6.3 · 2026-12-18
+
+- Windows managed installation adds Install.cmd, Reader.cmd and Update.cmd with release checks, backups and rollback.
+- Windows 新增独立安装、启动和升级入口，支持正式版校验、自动备份和失败回退。书库和学习数据库格式不变。
+
 # 1.6.2 · 2026-12-18
 
 - Word questions now play the full timed page, including slow replay and review. A pause in the narration can no longer cut the target word out of the passage. Full sentence mode keeps pause detection.

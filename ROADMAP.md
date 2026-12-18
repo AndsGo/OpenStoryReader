@@ -26,6 +26,8 @@
 
 **v1.6.2** · Full-page audio for word dictation / 三种单词听写保留整页语境，慢速与错词复习沿用同一段，整句听写保留分句播放。
 
+**v1.6.3** · Windows one-click updates / Windows 一键检查正式版、程序与家庭数据备份、隔离验证、失败回退和中断恢复。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。

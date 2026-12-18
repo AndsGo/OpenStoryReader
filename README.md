@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.6.2 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.6.3 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -20,6 +20,16 @@ The live demo narrates all 11 pages with synthetic English speech, automatic tur
 ![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo-en.gif)
 
 *Silent screen capture with condensed timing. The train reaches home on page 3. Page 4, “Good night!”, has no narration and stays available by hand.*
+
+## Windows one-click updates
+
+1. Install Python 3.12 or 3.13 with `python` on PATH. Extract the official [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) to a short, trusted path. Keep this folder for the launchers.
+2. Double-click **Install.cmd** once, then **Reader.cmd** to open http://127.0.0.1:8770/ and choose your library. Installation requires internet access. You can make desktop shortcuts to the scripts.
+3. Wait for learning sync and imports to finish. Double-click **Update.cmd** to check GitHub and install a newer stable release automatically. If already current, the reader keeps running.
+
+The managed installation uses `%LOCALAPPDATA%\OpenStoryReader`. The updater checks GitHub asset digests and SHA256SUMS before building. It pauses the managed reader, saves runtime and family ZIPs in `backups`, then checks the new version against a database copy. Failed installation or validation restores the previous runtime. After an interruption, run **Update.cmd** again before reading. Keep backups private and back up your external books separately.
+
+Existing source installs and Docker deployments remain separate. To reuse a local profile, stop both readers, back up both data folders and copy the old learning and access databases together into the empty managed `family` folder before first launch. Select the same library location. Never overwrite a populated profile. Docker users should rebuild with their existing volumes.
 
 ## Try the three examples
 

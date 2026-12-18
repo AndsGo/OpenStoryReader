@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.6.2 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.6.3 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -20,6 +20,16 @@
 ![从最近阅读选择夜班火车，自动翻两页后手动查看结尾](docs/media/demo.gif)
 
 *动图来自真实操作，已压缩等待时间，不含声音。火车在第 3 页到家。第 4 页的「Good night!」没有朗读，可以手动翻看。*
+
+## Windows 一键升级
+
+1. 安装 Python 3.12 或 3.13 并将 python 加入 PATH。将官方 [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) 解压到可信的短路径，保留此目录作为启动入口。
+2. 联网双击 **Install.cmd** 安装一次，之后双击 **Reader.cmd** 打开 http://127.0.0.1:8770/ 并选择书库。可为脚本创建桌面快捷方式。
+3. 等学习记录同步、入库和对齐完成后，双击 **Update.cmd**。工具会查询 GitHub 并自动安装更新的正式版，已是最新版时保持运行。
+
+程序位于 `%LOCALAPPDATA%\OpenStoryReader`。升级前核对 GitHub 附件摘要及 SHA256SUMS，准备好依赖后暂停阅读器，将程序和家庭数据分别压缩到 backups。新版使用数据库副本验收，安装或验收失败时恢复原程序。意外中断后请先再次运行 **Update.cmd**。备份含家庭隐私，请妥善保管。外部绘本需另行备份。
+
+原源码安装和 Docker 仍独立运行。要沿用原有本机档案，请先关闭两边的阅读器并备份两边的数据，在首次启动前将旧版学习库和权限库一起复制到空的 family 目录，选择同一书库路径。不要覆盖已有档案。Docker 用户继续保留原卷并重建镜像。
 
 ## 先听一本样书
 

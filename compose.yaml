@@ -1,7 +1,7 @@
 services:
   reader:
     build: .
-    image: openstoryreader:1.6.2
+    image: openstoryreader:1.6.3
     environment:
       OSR_LIBRARY_ID: "${OSR_LIBRARY_ID:-${OSR_LIBRARY:-demo}}"
     ports:

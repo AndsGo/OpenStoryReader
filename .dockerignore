@@ -140,3 +140,10 @@
 !tests/test_sync.py
 !tests/test_wizard.py
 !tests/test_words.py
+!Install.cmd
+!Reader.cmd
+!Update.cmd
+!updater/update.py
+!updater/probe.py
+!updater/start.py
+!tests/test_update.py
