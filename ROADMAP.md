@@ -24,6 +24,8 @@
 
 **v1.6.1** · Unified Dictation / 听写练习。四种模式统一在原图上遮词或遮句，优先使用绘本音轨，按停顿尝试分句，旧错词和生词可匹配书页。
 
+**v1.6.2** · Full-page audio for word dictation / 三种单词听写保留整页语境，慢速与错词复习沿用同一段，整句听写保留分句播放。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。

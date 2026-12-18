@@ -1,3 +1,8 @@
+# 1.6.2 · 2026-12-18
+
+- Word questions now play the full timed page, including slow replay and review. A pause in the narration can no longer cut the target word out of the passage. Full sentence mode keeps pause detection.
+- 三种单词题、慢速重播和错词复习都使用完整的本页音轨，避免按停顿切分时漏掉目标词。整句听写仍可分句。沿用 1.6.1 书库与家庭数据格式。
+
 # 1.6.1 · 2026-12-18
 
 One Dictation entry for four illustrated modes. The reader prefers the book recording and uses page audio when pauses are ambiguous. Saved words and older mistakes can use matching pages from reading history. The 1.6.0 database schema is unchanged.

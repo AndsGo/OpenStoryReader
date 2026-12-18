@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.6.1 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.6.2 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -71,7 +71,8 @@ python -m openstoryreader --root src/openstoryreader/examples
 在安装版中打开 **The Night Train → 听写练习 → 当前书页 → 开始听写**。每道题都显示绘本原图。**听音选词、字母拼词、键盘听写** 会遮住当前页识别出的所有同名目标词。**进阶 · 整句听写** 隐藏识别出的整页文字。按词序输入，保留缩写中的撇号。判分忽略大小写和常见标点，首次答错会提示第一个不匹配的位置。
 
 - 选择 **整本绘本** 可按阅读顺序连续练习，每轮最多 10 题，重复句型优先练习变化的词。书架上的 **听写练习** 可直接进入错题复习或生词本。
-- 有可用时间点时优先播放书中音轨。多句页会根据停顿尝试分句，边界不清时播放整页，并标出题目所在句序。**慢速播放** 沿用同一段录音。音轨本身是合成的，或因缺少可用时间点而在本地生成语音时，会标注 **合成朗读**。也可以单独点 **单词合成音**。
+- 听音选词、字母拼词和键盘听写都会播放整页朗读。根据页面提示的句子序号找到遮词处，听单词在原句中的连读和重音。**慢速播放** 重播同一段。需要单独听发音时，点 **单词合成音**。
+- **整句听写** 仍按停顿尝试定位原句，边界不清时播放整页。合成音轨会标注 **合成朗读**。没有可用音轨或页面时间点时，阅读器在本地合成完整句子并标注来源。
 - **生词本** 用于练习收藏的词。**错题复习** 汇总答错、跳过或借助提示完成的题目，独立答对后移出。没有原页记录的旧词，会从当前绘本和读过的书中找图。**匹配页** 表示页面含有该词，可能与最初收藏的位置不同。未匹配的词仍保留。
 
 扫描页需要英文 OCR。原文顺序、文字识别和时间点误差可能影响遮词和朗读。当前页没有合适原句时，可以换页或选择整本绘本。

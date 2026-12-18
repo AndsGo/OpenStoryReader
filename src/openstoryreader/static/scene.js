@@ -75,7 +75,8 @@ const storyDictation = (() => {
   let cachedId, decoded;
   async function original(item) {
     const {id,audio,clip,n,data}=item;
-    if (!clip || item.synthetic || data.sentences.length<2 || item.duration>1200) return clip;
+    // A pause cannot establish which side contains the masked word.
+    if (item.target || !clip || item.synthetic || data.sentences.length<2 || item.duration>1200) return clip;
     const sentences=data.sentences;
     if (sentences[0].start || sentences.some((s,i)=>i && sentences[i-1].end!==s.start) ||
         data.boxes.slice(sentences.at(-1).end).some(b=>b[2]<.88)) return clip;

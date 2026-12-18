@@ -343,11 +343,13 @@ class Dictation(unittest.TestCase):
           const first=await storyDictation.original(item);
           item.n=1;
           const last=await storyDictation.original(item);
+          const word=await storyDictation.original({...item,target:'green'});
           samples.fill(.1);
           const whole=await storyDictation.original(item);
           window.OfflineAudioContext=old;
-          return [first.to,last.from,whole];
+          return [first.to,last.from,whole,word];
         }""")
         self.assertAlmostEqual(cuts[0],2.5,delta=.03)
         self.assertEqual(cuts[0],cuts[1])
         self.assertEqual(cuts[2],{'from':0,'to':5})
+        self.assertEqual(cuts[3],{'from':0,'to':5})

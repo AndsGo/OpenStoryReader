@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.6.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.6.2 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -71,7 +71,8 @@ Open [the reader](http://127.0.0.1:8766). Choose **All books → The Night Train
 Open **The Night Train → Dictation → Current page → Start dictation** in the installed reader. Each question shows the illustrated page. **Listen and choose**, **Build the word** and **Type the word** cover every detected occurrence of the answer. **Advanced · Full sentence** hides all detected text. Type the sentence in order, keeping apostrophes in contractions. The reader ignores case and common punctuation and points to the first mismatch.
 
 - Choose **Whole book** for up to ten consecutive questions. Repeated patterns favor words that change. On the shelf, **Dictation** opens your review queue or vocabulary.
-- The reader plays the book track when page timing is available. On multi-sentence pages it looks for pauses. If it cannot isolate a sentence, listen to the page and use the sentence number. **Slow audio** replays the same clip. **Synthetic narration** identifies generated speech, including a local fallback for pages without usable audio timing. **Synthetic word** is an optional pronunciation aid.
+- In all three word modes, listen to the whole page and use the sentence number to find the gap. This keeps the word in context even if the narrator pauses mid-sentence. **Slow audio** repeats the same passage. **Synthetic word** plays the word alone only when you ask.
+- **Full sentence** still uses pauses to locate the sentence and plays the page if the boundary is unclear. **Synthetic narration** marks generated tracks or a locally spoken sentence when page audio or timing is unavailable.
 - Choose **Vocabulary** for saved words or **Review mistakes** for missed, skipped or hinted questions. Answer independently to clear a question. For words without a page reference, the reader searches the current book and your reading history. **Matching page** means a page containing the word, possibly different from the original. Unmatched words stay saved.
 
 Scans need English OCR. Text order, recognition and timing can affect masks and audio. If no suitable sentence is available, try another page or the whole book.
