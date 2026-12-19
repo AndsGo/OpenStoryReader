@@ -27,7 +27,7 @@ def verify_devices(local, shared, password):
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         devices = []
         for size in [(1280,800),(390,844),(768,1024)]:
-            context = browser.new_context(viewport=dict(width=size[0],height=size[1]),
+            context = browser.new_context(locale='en-US', viewport=dict(width=size[0],height=size[1]),
                                           http_credentials=dict(username='family',password=password))
             p = context.new_page()
             p.set_default_timeout(8000)

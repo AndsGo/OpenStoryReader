@@ -89,14 +89,14 @@ class HTTPS(unittest.TestCase):
             '--host-resolver-rules=MAP '+self.address+' 127.0.0.1'])
         self.stack.callback(browser.close)
         auth = dict(username='family',password=self.password)
-        parent = browser.new_page(http_credentials=auth)
+        parent = browser.new_page(locale='en-US', http_credentials=auth)
         parent.goto(f'http://127.0.0.1:{self.portal.server_port}')
         setup_parent(parent)
         parent.click('#permissions')
         with parent.expect_response(lambda r:r.url.endswith('/access') and '"recording"' in (r.request.post_data or '')):
             parent.check('#allowRecording')
         for i, (width,height) in enumerate(((390,844),(768,1024)),1):
-            page = browser.new_page(http_credentials=auth, is_mobile=True, has_touch=True,
+            page = browser.new_page(locale='en-US', http_credentials=auth, is_mobile=True, has_touch=True,
                                     viewport=dict(width=width,height=height))
             page.set_default_timeout(10000)
             posts, errors = [], []

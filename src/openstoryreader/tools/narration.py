@@ -109,7 +109,55 @@ def generate(book, audio, model, progress=lambda message: None, ocr='auto', devi
     return align(texts, spoken, times, starts)
 
 
+def whisper_cli(home=None):
+    base = Path(home) if home is not None else Path.home() / '.openstoryreader'
+    exe = 'whisper-cli.exe' if sys.platform == 'win32' else 'whisper-cli'
+    local = base / 'bin' / exe
+    if local.is_file() and not local.is_symlink():
+        return local
+    found = shutil.which('whisper-cli')
+    return Path(found) if found else None
+
+
+def _ffmpeg_has_whisper():
+    try:
+        res = subprocess.run(['ffmpeg', '-hide_banner', '-filters'], capture_output=True, timeout=8)
+        return not res.returncode and bool(re.search(rb'\bwhisper\s+A->A', getattr(res, 'stdout', b'') or b''))
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _transcribe_cli(cli, audio, model, device):
+    gpu = device == 'gpu'
+    with tempfile.TemporaryDirectory() as work:
+        cmd = [str(cli), '-m', str(model.resolve()), '-l', 'en', '-osrt', '-of', 'audio', '-f', str(audio.resolve())]
+        if not gpu:
+            cmd.append('-ng')
+        run = subprocess.run(cmd, cwd=work, capture_output=True)
+        srt = Path(work) / 'audio.srt'
+        if run.returncode or not srt.exists():
+            raise ValueError('whisper-cli 转写失败，请检查模型格式和音频。')
+        spoken, times = transcript(srt)
+    starts = []
+    if shutil.which('ffmpeg'):
+        try:
+            probe = subprocess.run([
+                'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-loglevel', 'info',
+                '-protocol_whitelist', 'file', '-f', 'mp3', '-i', str(audio.resolve()),
+                '-af', 'silencedetect=n=-42dB:d=0.32', '-f', 'null', '-',
+            ], capture_output=True, timeout=60)
+            starts = [float(t) for t in re.findall(rb'silence_end: ([0-9.]+)', probe.stderr or b'')]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if not spoken:
+        raise ValueError('未识别到英文朗读。')
+    return spoken, times, starts, 'GPU (whisper-cli)' if gpu else 'CPU (whisper-cli)'
+
+
 def transcribe(audio, model, device):
+    cli = whisper_cli()
+    if cli and not _ffmpeg_has_whisper():
+        return _transcribe_cli(cli, audio, model, device)
     gpu = device == 'gpu'
     with tempfile.TemporaryDirectory() as work:
         shutil.copyfile(model, Path(work) / 'whisper.bin')

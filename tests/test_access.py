@@ -20,6 +20,10 @@ class Access(unittest.TestCase):
             def call(action, secret='', **fields):
                 return access(path, 'demo', False, {'X-Parent':secret}, dict(action=action, **fields))
             with patch('openstoryreader.access.time.time', return_value=100):
+                # Optional PIN on local loopback; portal stays locked until PIN is set.
+                self.assertEqual(call('status')['role'], 'parent')
+                self.assertTrue(call('status')['setup'])
+                self.assertEqual(access(path, 'demo', False, {}, dict(action='status'), portal=True)['role'], 'all')
                 secret = call('setup', pin='123456')['secret']
                 self.assertIn('error', call('setup', pin='111111'))
                 self.assertEqual(call('status', secret)['role'], 'parent')
@@ -46,8 +50,8 @@ class Access(unittest.TestCase):
             pw = stack.enter_context(sync_playwright())
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
             stack.callback(browser.close)
-            pc = browser.new_page()
-            phone = browser.new_page(http_credentials=dict(username='family', password=password))
+            pc = browser.new_page(locale='en-US')
+            phone = browser.new_page(locale='en-US', http_credentials=dict(username='family', password=password))
             pc.set_default_timeout(7000)
             phone.set_default_timeout(7000)
             pc.goto(urls[0])

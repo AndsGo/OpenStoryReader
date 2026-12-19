@@ -1,3 +1,12 @@
+# 1.7.0 · 2026-12-19
+
+- Effortless local onboarding: auto-detect browser language, auto-create a writable default library seeded with the three sample books, and make the parent PIN optional on local loopback (while keeping Docker parent portals and LAN sharing strictly locked).
+- Zero-config importing & alignment: built-in pure-Python MP3 duration probing with LAME delay/padding trimming (no FFmpeg/ffprobe needed to import MP3s), batch drag-and-drop for multiple files or whole folders with auto-pairing, one-click verified downloads for English Tesseract OCR data (`eng.traineddata`) and standalone `whisper-cli` on Windows x64, and persistent SQLite book hash caching for fast restarts.
+- Easier family sharing & Windows distribution: one-click in-app LAN sharing with built-in SVG QR code, manual footer update check, Windows system tray icon, selective static/page `Cache-Control`, and automated Windows portable ZIP builds in GitHub Releases. Database schemas remain compatible with 1.6.x.
+- 简化本机首次上手：自动匹配浏览器中英文、自动创建含 3 本样书的默认可写书库、本机家长 PIN 改为可选（Docker 管理端与局域网共享仍严格锁定）。
+- 零配置导入与对齐：内置纯 Python MP3 探测（支持 LAME 裁剪校准，导入 MP3 无需 FFmpeg/ffprobe）、支持多文件或整个文件夹批量拖入并自动配对同名 PDF/MP3、网页内一键校验下载英文 OCR 数据与 Windows x64 独立 `whisper-cli` 引擎、新增 SQLite 持久化书库哈希缓存加速二次启动。
+- 更顺手的家庭共享与分发：网页内一键开启手机/平板局域网共享并生成二维码、页脚手动检查更新、Windows 系统托盘图标、静态资源与书页图片分级缓存，以及 GitHub Releases 自动构建 Windows 免安装压缩包。学习与权限数据库结构兼容 1.6.x。
+
 # 1.6.3 · 2026-12-18
 
 - Windows managed installation adds Install.cmd, Reader.cmd and Update.cmd with release checks, backups and rollback.

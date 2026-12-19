@@ -11,7 +11,7 @@ config = home / "family" / "library.json"
 port = int(url.split(":")[-1].strip("/"))
 library = Path(json.loads(config.read_text(encoding="utf8"))) if config.exists() else None
 scope = hashlib.sha256(
-    ("demo" if library is None else str(library.resolve())).encode()
+    str((library or config.with_name("library")).resolve()).encode()
 ).hexdigest()[:24]
 
 

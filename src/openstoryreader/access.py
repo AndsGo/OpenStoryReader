@@ -25,7 +25,7 @@ def derive(pin, salt):
     return hashlib.pbkdf2_hmac('sha256', pin.encode(), salt, 600000)
 
 
-def access(path, scope, shared, headers, data=None):
+def access(path, scope, shared, headers, data=None, portal=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     token = digest(headers.get('X-Parent', ''))
     now = time.time()
@@ -80,7 +80,7 @@ def access(path, scope, shared, headers, data=None):
             db.execute('DELETE FROM sessions WHERE expires<=?', (now,))
             db.execute('INSERT INTO sessions VALUES (?,?)', (digest(secret), now+600))
             return dict(secret=secret)
-        if not expiry:
+        if not expiry and (stored or portal):
             if action != 'status':
                 raise PermissionError
             return dict(role='all', setup=not stored, recording=recording)
@@ -102,7 +102,11 @@ def access(path, scope, shared, headers, data=None):
                     if not library.execute('SELECT 1 FROM profiles WHERE scope=? AND id=?', (scope, role)).fetchone():
                         raise ValueError
             db.execute('UPDATE devices SET role=? WHERE scope=? AND device=?', (role, scope, data['device']))
-        result = dict(role='parent', recording=recording, remaining=expiry[0]-now)
+        result = dict(role='parent', recording=recording)
+        if expiry:
+            result['remaining'] = expiry[0]-now
+        else:
+            result['setup'] = True
         if action in ('list', 'assign', 'approval'):
             result['required'] = bool(db.execute('SELECT 1 FROM approval WHERE scope=?', (scope,)).fetchone())
             result['devices'] = db.execute('SELECT device,label,role FROM devices WHERE scope=?', (scope,)).fetchall()

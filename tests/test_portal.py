@@ -17,8 +17,8 @@ def verify_portal(admin, shared, password):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         credentials = dict(username='family', password=password)
-        pc = browser.new_page(http_credentials=credentials)
-        phone = browser.new_page(http_credentials=credentials, viewport=dict(width=390, height=844))
+        pc = browser.new_page(locale='en-US', http_credentials=credentials)
+        phone = browser.new_page(locale='en-US', http_credentials=credentials, viewport=dict(width=390, height=844))
         pc.set_default_timeout(8000)
         phone.set_default_timeout(8000)
         response = pc.goto(admin)

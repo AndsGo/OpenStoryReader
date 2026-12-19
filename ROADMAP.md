@@ -28,6 +28,8 @@
 
 **v1.6.3** · Windows one-click updates / Windows 一键检查正式版、程序与家庭数据备份、隔离验证、失败回退和中断恢复。
 
+**v1.7.0** · Zero-friction family setup / 免初始化上手（自动语言、默认书库、可选 PIN）、免 `ffprobe` 与批量文件夹导入、一键下载 OCR 与 Whisper 引擎、网页扫码局域网共享、大书库哈希缓存、Windows 托盘与免安装包自动发布。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。

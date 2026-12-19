@@ -1,0 +1,52 @@
+name: Release Windows package
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    timeout-minutes: 30
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python packaging/prepare.py
+          python -m pip install -r packaging/windows.txt
+          python -m pip install -c packaging/windows.txt ".[ocr]"
+      - name: Build Windows portable archive
+        shell: pwsh
+        run: |
+          .\packaging\build.ps1
+          Copy-Item src\openstoryreader\release\source.zip dist\source.zip -Force
+          $files = @('source.zip') + @(Get-ChildItem dist\OpenStoryReader-*-win-x64.zip | Select-Object -ExpandProperty Name)
+          $lines = foreach ($name in $files) {
+            $hash = (Get-FileHash "dist\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          [System.IO.File]::WriteAllText("$PWD\dist\SHA256SUMS", ($lines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+          Get-Content dist\SHA256SUMS
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $assets = Get-ChildItem dist\source.zip, dist\OpenStoryReader-*-win-x64.zip, dist\SHA256SUMS | Select-Object -ExpandProperty FullName
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag @assets --clobber
+          } else {
+            gh release create $tag @assets --title $tag --generate-notes
+          }

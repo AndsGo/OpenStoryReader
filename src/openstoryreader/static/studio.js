@@ -170,7 +170,7 @@
   const settings = $('settings'), form = $('preferences'), note = $('envStatus');
   function showEnvironment(result) {
     const d = result.info;
-    const services = [['FFmpeg',d.ffmpeg],['ffprobe',d.ffprobe],[tr('Whisper 滤镜'),d.whisper],
+    const services = [['FFmpeg',d.ffmpeg],[d.ffprobe?'ffprobe':tr('内置 MP3 探测'),true],[tr('Whisper 引擎'),d.whisper||d.whisperCli],
       ['Windows OCR',d.windows],[tr('Tesseract 英文数据'),d.tesseract]];
     $('hardware').textContent = [d.system+' · '+d.memory+tr(' GiB 内存'),d.cpu.replace(/ 线程$/,tr(' 线程')),tr(d.gpu),
       'PyMuPDF '+d.pdf,services.map(([name,ok])=>(ok?'✓ ':tr('缺少 '))+name).join('  ·  ')].join('\n');
@@ -181,6 +181,8 @@
     $('engine').value = result.ocr;
     $('engine').querySelector('[value=windows]').disabled = !d.windows;
     $('engine').querySelector('[value=tesseract]').disabled = !d.tesseract;
+    $('installOcr').hidden = !!d.tesseract;
+    $('installWhisperCli').hidden = !!(d.whisper || d.whisperCli || !d.canDownloadWhisperCli);
     if ($('engine').selectedOptions[0]?.disabled) $('engine').value = 'auto';
     $('results').hidden = true;
   }
@@ -202,17 +204,17 @@
     finally { form.inert = false; }
   }
   let poll, transferring=false;
-  async function transfer(start=false) {
+  async function transfer(choice=null) {
     if (transferring) return;
     clearTimeout(poll);
     poll=null;
     transferring=true;
-    const button=$('installModel'), progress=$('downloadProgress'), status=$('downloadStatus');
-    button.disabled=true;
+    const button=$('installModel'), ocrBtn=$('installOcr'), cliBtn=$('installWhisperCli'), progress=$('downloadProgress'), status=$('downloadStatus');
+    button.disabled=ocrBtn.disabled=cliBtn.disabled=true;
     try {
       const data=new FormData();
-      data.set('name',$('downloadChoice').value);
-      const job=await post(start?'model-install':'model-status',data);
+      data.set('name',choice||$('downloadChoice').value);
+      const job=await post(choice?'model-install':'model-status',data);
       if (!job.name) return;
       progress.hidden=false;
       progress.max=job.total;
@@ -224,11 +226,18 @@
       }
       if (job.error) throw Error(serverText(job.error));
       button.textContent=tr('下载并安装');
+      if (job.kind==='ocr' || job.kind==='cli') {
+        const fresh = choice || status.dataset.active==='yes';
+        status.dataset.active='';
+        status.textContent=job.kind==='ocr'?tr('英文 OCR 数据已校验并安装。'):tr('Whisper 引擎已校验并安装。');
+        if (fresh && settings.open) run('environment');
+        return;
+      }
       if (!Array.from($('model').options).some(o=>o.value===job.file)) {
         if (!$('model').value && $('model').length===1) $('model').replaceChildren();
         $('model').add(new Option(job.file,job.file));
       }
-      if (start || status.dataset.active==='yes') $('model').value=job.file;
+      if (choice || status.dataset.active==='yes') $('model').value=job.file;
       status.dataset.active='';
       status.textContent=job.name+tr(' 已校验并安装。选择后点击「保存设置」启用。');
     } catch(e) {
@@ -237,18 +246,21 @@
       button.textContent=tr('重试下载');
     } finally {
       transferring=false;
-      button.disabled=!!poll;
+      button.disabled=ocrBtn.disabled=cliBtn.disabled=!!poll;
       $('downloadChoice').disabled=!!poll;
     }
   }
-  $('installModel').onclick=()=>{
+  function startDownload(name, hint) {
     $('downloadChoice').disabled=true;
     $('downloadStatus').dataset.active='yes';
-    $('downloadStatus').textContent=tr('正在连接 Hugging Face…');
+    $('downloadStatus').textContent=hint;
     $('downloadProgress').hidden=false;
     $('downloadProgress').removeAttribute('value');
-    transfer(true);
-  };
+    transfer(name);
+  }
+  $('installModel').onclick=()=>startDownload($('downloadChoice').value, tr('正在连接 Hugging Face…'));
+  $('installOcr').onclick=()=>startDownload('tessdata-eng', tr('正在下载英文 OCR 数据…'));
+  $('installWhisperCli').onclick=()=>startDownload('whisper-cli', tr('正在下载 Whisper 引擎…'));
   $('environment').onclick = async () => {
     settings.showModal();
     $('hardware').textContent=tr('检测本机环境…');

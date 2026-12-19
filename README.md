@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.6.3 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.7.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -13,7 +13,7 @@
 
 Mark where each page starts or use local Whisper to suggest timings. Review and publish them so children can listen and follow along on a computer, tablet or phone. Books and family records stay on your devices. No cloud account required.
 
-**Language** · The installed reader and [live demo](https://andsgo.github.io/OpenStoryReader/) default to English. Select **简体中文** on the shelf or during first setup. The page reloads and remembers your choice in this browser for this address. Book text, narration and Chinese dictionary meanings stay unchanged.
+**Language** · The installed reader and [live demo](https://andsgo.github.io/OpenStoryReader/) follow your browser language automatically (Chinese or English) and can be switched from the header menu at any time. On first launch, the local reader creates a writable default library seeded with the three sample books; a parent PIN is optional and can be set whenever you want to lock settings or manage family devices.
 
 The live demo narrates all 11 pages with synthetic English speech, automatic turns, speed controls and repeat. It saves no progress. The local examples below keep silent pages for manual practice.
 
@@ -21,7 +21,16 @@ The live demo narrates all 11 pages with synthetic English speech, automatic tur
 
 *Silent screen capture with condensed timing. The train reaches home on page 3. Page 4, “Good night!”, has no narration and stays available by hand.*
 
-## Windows one-click updates
+## Quick start: Windows portable ZIP (easiest)
+
+1. Download `OpenStoryReader-*-win-x64.zip` from [Releases](https://github.com/AndsGo/OpenStoryReader/releases/latest) (verify against `SHA256SUMS`) and extract the whole archive.
+2. Double-click **StartReader.cmd** (or `OpenStoryReader.exe`). Your browser opens `http://127.0.0.1:8766/` automatically.
+   - The ZIP is unsigned; if Windows SmartScreen warns you, choose **More info → Run anyway**.
+   - If Windows reports a missing `vcruntime140.dll`, install the Microsoft Visual C++ x64 Redistributable shown in the prompt.
+3. Read the three included books or click **+ Import book** to drop PDF/MP3 files or an entire folder (matching PDF and MP3 filenames are paired automatically). **No Python or FFmpeg is required to import and play MP3s.**
+4. Want to read on a phone or tablet? Click **Phone & tablet → Start LAN sharing** and scan the QR code on the same Wi-Fi. Use **Check updates** in the footer anytime (only connects when clicked); the Windows portable app also adds a system tray icon (right-click to open or quit).
+
+## Windows one-click updates (managed source install)
 
 1. Install Python 3.12 or 3.13 with `python` on PATH. Extract the official [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) to a short, trusted path. Keep this folder for the launchers.
 2. Double-click **Install.cmd** once, then **Reader.cmd** to open http://127.0.0.1:8770/ and choose your library. Installation requires internet access. You can make desktop shortcuts to the scripts.
@@ -33,7 +42,7 @@ Existing source installs and Docker deployments remain separate. To reuse a loca
 
 ## Try the three examples
 
-Extract [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) and open a terminal in the folder containing pyproject.toml. Use Python 3.11+. The examples need no FFmpeg, OCR or models. No portable Windows ZIP or prebuilt image is available.
+Extract [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) and open a terminal in the folder containing pyproject.toml. Use Python 3.11+. Importing and playing MP3s works out of the box without FFmpeg; FFmpeg with the Whisper filter is only needed for automatic alignment. Prebuilt Docker images are not yet published.
 
 **Windows PowerShell**
 

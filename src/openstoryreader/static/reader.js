@@ -147,7 +147,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   turn(event.key === 'ArrowLeft' ? -1 : 1);
 });
-let state, editing, pdf, mp3, counts, scan = 0;
+let state, editing, pdf, mp3, counts, scan = 0, batch = [];
 async function post(action, data = new FormData()) {
   data.set('generation', state.generation);
   const res = await fetch('/' + action, {method:'POST', headers:{...permissions.headers(),'X-Reader':'manage'}, body:data});
@@ -199,14 +199,13 @@ async function readiness() {
     const {info,selected,models,ocr} = await post('environment');
     if (sequence !== checkSequence) return;
     const missing = [];
-    if (!info.ffprobe) missing.push(tr('ffprobe（导入 MP3 和发布必需）'));
-    if (!info.whisper) missing.push(tr('带 Whisper 滤镜的 FFmpeg'));
+    if (!info.whisper && !info.whisperCli) missing.push(tr('Whisper 引擎（带滤镜的 FFmpeg 或独立引擎）'));
     if (!selected) missing.push(tr('英文 Whisper 模型'));
     const scanOK = ocr==='auto' ? info.windows || info.tesseract : info[ocr];
     node.textContent = (missing.length ? tr('缺少 ')+missing.join(tr('、'))+tr('。') :
       tr('✓ 转写环境就绪 · ')+models[selected]) + '\n' +
       (scanOK?tr('✓ 扫描页可使用 OCR。'):tr('扫描页需要另配英文 OCR，文本页无需 OCR。')) +
-      (!info.ffprobe?tr(' 请安装 FFmpeg 工具并重启服务，或移除 MP3。'):missing.length?tr(' 可先手动标记。'):'');
+      (missing.length?tr(' 可先手动标记或直接上架听读。'):'');
   } catch(e) {
     if (sequence===checkSequence) node.textContent=e.message;
   }
@@ -223,7 +222,7 @@ $('removeTrack').onclick = () => {
   mp3=null;
   $('files').value='';
   $('details').elements.audioSource.selectedIndex=0;
-  $('drop').textContent = pdf?.name || tr('拖入或点击选择 PDF 和可选的 MP3');
+  $('drop').textContent = pdf?.name || tr('拖入 PDF / MP3 文件或整个文件夹，或点击选择');
   audioStep();
   describe();
 };
@@ -234,18 +233,26 @@ function edit(item) {
   if (item) audio.pause();
   scan++;
   pdf = mp3 = counts = null;
+  batch = [];
   $('details').reset();
+  $('files').value = '';
+  $('folderInput').value = '';
+  $('nameLabel').hidden = false;
+  $('nameInput').required = true;
+  $('batchList').hidden = true;
+  $('batchList').textContent = '';
+  $('batchProgress').hidden = true;
   $('steps').hidden = !!item;
-  $('steps').textContent = tr('1　选择 PDF，可同时或分开添加 MP3　→　2　核对书目　→　3　制作朗读');
+  $('steps').textContent = tr('1　选择 PDF，可同时或分开添加 MP3，或直接拖入文件夹　→　2　核对书目　→　3　制作朗读');
   audioStep();
   $('problem').textContent = '';
   $('heading').textContent = item ? tr('编辑书目') : tr('导入与制作绘本');
   $('save').textContent = item ? tr('保存修改') : tr('确认上架');
   $('save').disabled = !item;
-  $('drop').hidden = $('options').hidden = !!item;
+  $('drop').hidden = $('pickFolder').hidden = $('options').hidden = !!item;
   $('sourceLabel').hidden = true;
-  $('drop').textContent = tr('拖入或点击选择 PDF 和可选的 MP3');
-  $('summary').textContent = item ? tr('保留原编号、页序、音频和翻页时间。') : tr('每次导入一本，PDF 和 MP3 可以分开选择。');
+  $('drop').textContent = tr('拖入 PDF / MP3 文件或整个文件夹，或点击选择');
+  $('summary').textContent = item ? tr('保留原编号、页序、音频和翻页时间。') : tr('支持单本导入，或拖入多个文件/整个文件夹自动配对同名 PDF 和 MP3。');
   const current = item || catalog.find(b=>shelfKey(b)===$('level').value);
   $('nameInput').value = item?.title || '';
   $('seriesInput').value = current?.series || '';
@@ -261,14 +268,41 @@ $('edit').onclick = () => edit(book);
 $('editor').oncancel = e => { if ($('cancel').disabled) e.preventDefault(); };
 $('cancel').onclick = () => $('editor').close();
 $('drop').onclick = () => $('files').click();
-$('files').onchange = e => addFiles([...e.target.files]);
+$('pickFolder').onclick = () => $('folderInput').click();
+$('files').onchange = e => addEntries([...e.target.files].map(file => ({file, dir: ''})));
+$('folderInput').onchange = e => {
+  const list = [...e.target.files];
+  const root = list[0]?.webkitRelativePath?.split('/')[0] || '';
+  addEntries(list.map(file => ({file, dir: (file.webkitRelativePath || '').split('/').slice(0, -1).join('/')})), root);
+};
 $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
 $('drop').ondragleave = () => $('drop').classList.remove('over');
-$('drop').ondrop = e => {
+async function readEntry(entry, dir, out) {
+  if (entry.isFile) {
+    out.push({file: await new Promise((res, rej) => entry.file(res, rej)), dir});
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const sub = dir ? dir + '/' + entry.name : entry.name;
+    let chunk;
+    do {
+      chunk = await new Promise((res, rej) => reader.readEntries(res, rej));
+      for (const child of chunk) await readEntry(child, sub, out);
+    } while (chunk.length);
+  }
+}
+$('drop').ondrop = async e => {
   e.preventDefault();
   if ($('drop').disabled) return;
   $('drop').classList.remove('over');
-  addFiles([...e.dataTransfer.files]);
+  const items = e.dataTransfer.items ? [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean) : [];
+  if (items.length) {
+    const out = [];
+    for (const entry of items) await readEntry(entry, '', out);
+    const folder = items.length === 1 && items[0].isDirectory ? items[0].name : '';
+    addEntries(out, folder);
+  } else {
+    addEntries([...e.dataTransfer.files].map(file => ({file, dir: ''})));
+  }
 };
 function describe() {
   if (!counts) return;
@@ -282,41 +316,144 @@ function describe() {
     (mp3 && mode==='auto' ? (ocrPages ? ocrPages+tr(' 页未检出英文，自动对齐需 OCR。') : tr('已检测到英文文本，无需 OCR。')) : '')+(mp3?tr(' 选择「上架并制作」后可自动对齐或手动标记。'):'');
 }
 $('layout').onchange = describe;
-async function addFiles(files) {
-  const docs = files.filter(f=>/\.pdf$/i.test(f.name));
-  const tracks = files.filter(f=>/\.mp3$/i.test(f.name));
+async function addEntries(entries, folderName = '') {
+  const docs = entries.filter(e => /\.pdf$/i.test(e.file.name));
+  const tracks = entries.filter(e => /\.mp3$/i.test(e.file.name));
   $('problem').textContent = '';
-  if (docs.length>1 || tracks.length>1 || docs.length+tracks.length!==files.length) {
-    $('problem').textContent = tr('请一次选择一个 PDF 和最多一个 MP3。');
+  if (!entries.length) return;
+  if (!docs.length && !tracks.length) {
+    $('problem').textContent = tr('未找到 PDF 或 MP3 文件。');
     return;
   }
-  if (docs.length && pdf && pdf!==docs[0]) mp3 = null;
-  pdf = docs[0] || pdf;
-  mp3 = tracks[0] || mp3;
+  const ignored = entries.length - docs.length - tracks.length;
+  if (docs.length > 1 || tracks.length > 1 || (batch.length && docs.length)) {
+    if (!docs.length) {
+      $('problem').textContent = tr('请同时包含 PDF 文件。');
+      return;
+    }
+    scan++;
+    pdf = mp3 = counts = null;
+    const byDir = new Map(), byStem = new Map(), used = new Set();
+    for (const t of tracks) {
+      const stem = t.file.name.slice(0, -4).trim().toLowerCase();
+      byDir.set(t.dir + '\0' + stem, t);
+      if (!byStem.has(stem)) byStem.set(stem, t);
+    }
+    docs.sort((a, b) => (a.dir + '/' + a.file.name).localeCompare(b.dir + '/' + b.file.name, 'en', {numeric: true}));
+    batch = docs.map(d => {
+      const title = d.file.name.slice(0, -4).trim();
+      const stem = title.toLowerCase();
+      let match = byDir.get(d.dir + '\0' + stem);
+      if (!match || used.has(match)) match = byStem.get(stem);
+      if (match && used.has(match)) match = null;
+      if (match) used.add(match);
+      return {pdf: d.file, mp3: match?.file || null, title};
+    });
+    const paired = batch.filter(b => b.mp3).length;
+    const leftover = tracks.length - used.size;
+    $('nameLabel').hidden = true;
+    $('nameInput').required = false;
+    $('audioSetup').hidden = true;
+    $('makeBook').hidden = true;
+    $('sourceLabel').hidden = !paired;
+    $('drop').textContent = (folderName ? folderName + ' · ' : '') + tr('已选择 {} 本绘本', batch.length);
+    const lines = batch.slice(0, 30).map(b => (b.mp3 ? '♪ ' : '□ ') + b.title);
+    if (batch.length > 30) lines.push(tr('… 另有 {} 本', batch.length - 30));
+    $('batchList').hidden = false;
+    $('batchList').style.whiteSpace = 'pre-line';
+    $('batchList').style.maxHeight = '28vh';
+    $('batchList').style.overflow = 'auto';
+    $('batchList').textContent = lines.join('\n');
+    $('steps').textContent = tr('批量模式 · 共 {} 本', batch.length) + tr('（{} 本含配音）', paired);
+    $('summary').textContent = (leftover ? tr('另有 {} 个未配对的 MP3 将跳过。', leftover) : '') +
+      (ignored ? tr('已忽略 {} 个其他文件。', ignored) : '') +
+      tr(' 确认系列和版式后点击批量导入。');
+    if (!$('seriesInput').value.trim()) $('seriesInput').value = folderName || tr('我的绘本');
+    $('save').textContent = tr('批量导入 {} 本', batch.length);
+    $('save').classList.add('primary');
+    $('save').disabled = false;
+    return;
+  }
+  batch = [];
+  $('nameLabel').hidden = false;
+  $('nameInput').required = true;
+  $('batchList').hidden = true;
+  const pdfFile = docs[0]?.file, mp3File = tracks[0]?.file;
+  if (pdfFile && pdf && pdf !== pdfFile) mp3 = null;
+  pdf = pdfFile || pdf;
+  mp3 = mp3File || mp3;
   audioStep();
-  $('drop').textContent = [pdf?.name||tr('请添加 PDF'),mp3?.name||tr('可继续添加 MP3')].join(' · ');
-  if (!docs.length) return describe();
+  $('drop').textContent = [pdf?.name || tr('请添加 PDF'), mp3?.name || tr('可继续添加 MP3')].join(' · ');
+  if (!pdfFile) return describe();
+  if (!$('seriesInput').value.trim()) $('seriesInput').value = folderName || tr('我的绘本');
   $('steps').textContent = tr('1　检查文件和版式…');
   const token = ++scan;
   counts = null;
   $('makeBook').disabled = $('save').disabled = true;
-  $('nameInput').value = pdf.name.slice(0,-4);
+  $('nameInput').value = pdf.name.slice(0, -4);
   $('summary').textContent = tr('正在检查重复并识别版式…');
   const data = new FormData();
-  data.set('pdf',pdf);
+  data.set('pdf', pdf);
   try {
-    const result = await post('inspect',data);
-    if (token!==scan) return;
+    const result = await post('inspect', data);
+    if (token !== scan) return;
     ocrPages = result.ocrPages;
     counts = result.counts;
     describe();
     $('makeBook').disabled = $('save').disabled = false;
-  } catch(e) {
-    if (token===scan) { $('steps').textContent=tr('1　请重新选择文件'); $('summary').textContent=''; $('problem').textContent=e.message; }
+  } catch (e) {
+    if (token === scan) { $('steps').textContent = tr('1　请重新选择文件'); $('summary').textContent = ''; $('problem').textContent = e.message; }
   }
 }
 $('details').onsubmit = async e => {
   e.preventDefault();
+  if (batch.length && !editing) {
+    const queue = batch.slice();
+    const series = $('seriesInput').value.trim() || tr('我的绘本');
+    const level = $('levelInput').value.trim();
+    const layout = $('layout').value;
+    const audioSource = $('details').elements.audioSource.value;
+    const prog = $('batchProgress');
+    prog.hidden = false;
+    prog.max = queue.length;
+    prog.value = 0;
+    $('details').inert = true;
+    $('save').disabled = $('cancel').disabled = true;
+    let ok = 0, lastId = null;
+    const notes = [];
+    for (let i = 0; i < queue.length; i++) {
+      const item = queue[i];
+      $('problem').textContent = '';
+      $('summary').textContent = tr('正在导入 ') + (i + 1) + ' / ' + queue.length + ' · ' + item.title;
+      const data = new FormData();
+      data.set('title', item.title);
+      data.set('series', series);
+      if (level) data.set('level', level);
+      data.set('layout', layout);
+      data.set('pdf', item.pdf);
+      if (item.mp3) { data.set('audio', item.mp3); data.set('audioSource', audioSource); }
+      try {
+        const res = await post('import', data);
+        if (res.conflict) notes.push(item.title + '：' + tr('同系列已存在，已跳过'));
+        else { ok++; lastId = res.id; }
+      } catch (err) {
+        notes.push(item.title + '：' + err.message);
+      }
+      prog.value = i + 1;
+    }
+    await refresh(lastId);
+    $('details').inert = false;
+    $('cancel').disabled = false;
+    batch = [];
+    if (!notes.length) {
+      $('editor').close();
+    } else {
+      $('summary').textContent = tr('批量导入完成：成功 {} 本', ok) + tr('，跳过或失败 {} 本。', notes.length);
+      $('batchList').textContent = notes.join('\n');
+      $('save').disabled = true;
+    }
+    return;
+  }
   const data = new FormData(e.target);
   if (editing) {
     data.set('id',editing.id);
@@ -366,10 +503,11 @@ async function init() {
     $('openPlan').textContent=tr('学习计划');
     $('goalSettings').hidden=$('backupSettings').hidden=true;
   }
-  $('libraryName').textContent = state.demo ? tr('示例书库') : state.name;
+  $('libraryName').textContent = state.demo ? tr('示例书库') : (state.name === 'library' ? tr('我的书库') : state.name);
   $('dismiss').textContent = state.setup ? tr('先看示例') : tr('取消');
   $('edit').hidden = state.demo;
-  for (const id of ['switch','environment','newBook']) $(id).hidden = !state.parent;
+  for (const id of ['switch','environment','newBook','shareBtn','checkUpdate']) $(id).hidden = !state.parent;
+  if (state.readOnly || state.portal) { $('shareBtn').hidden = true; $('checkUpdate').hidden = true; }
   if (state.readOnly) {
     $('family').hidden = false;
     $('family').textContent=location.protocol==='https:'?tr('家庭书库 · HTTPS'):tr('家庭书库 · HTTP 未加密');
@@ -377,3 +515,86 @@ async function init() {
   if (state.setup && state.parent) $('picker').showModal();
   await refresh();
 }
+(() => {
+  const dlg = $('shareDialog');
+  if (!dlg) return;
+  let lastData = null;
+  function renderShare(data) {
+    lastData = data;
+    $('shareError').textContent = '';
+    $('shareOff').hidden = !!data.active;
+    $('shareOn').hidden = !data.active;
+    $('shareBtn').textContent = data.active ? tr('手机/平板 · 已开启') : tr('手机/平板阅读');
+    if (!data.active) return;
+    const sel = $('shareUrlSelect');
+    sel.replaceChildren(...data.urls.map(u => new Option(u, u)));
+    $('sharePass').textContent = data.password || '';
+    $('shareTlsNote').textContent = data.tls
+      ? tr('已启用 HTTPS，安装并信任家庭根证书后可在手机上逐页跟读录音。')
+      : tr('当前为 HTTP，适合听读与同步。如需在手机上跟读录音，请配置家庭 HTTPS 证书。');
+    updateQr();
+  }
+  function updateQr() {
+    const u = $('shareUrlSelect').value;
+    const svg = lastData?.qrs?.[u] || '';
+    $('shareQr').hidden = !svg;
+    if (svg) $('shareQr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  $('shareUrlSelect').onchange = updateQr;
+  $('shareBtn').onclick = async () => {
+    dlg.showModal();
+    $('shareError').textContent = '';
+    try { renderShare(await post('share-status')); }
+    catch (e) { $('shareError').textContent = e.message; }
+  };
+  $('shareStart').onclick = async () => {
+    $('shareStart').disabled = true;
+    $('shareError').textContent = '';
+    try {
+      const form = new FormData();
+      const pw = $('sharePasswordInput').value.trim();
+      if (pw) form.set('password', pw);
+      renderShare(await post('share-start', form));
+    } catch (e) { $('shareError').textContent = e.message; }
+    finally { $('shareStart').disabled = false; }
+  };
+  $('shareStop').onclick = async () => {
+    $('shareStop').disabled = true;
+    try { renderShare(await post('share-stop')); }
+    catch (e) { $('shareError').textContent = e.message; }
+    finally { $('shareStop').disabled = false; }
+  };
+  async function copyText(text, btn) {
+    try {
+      await navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = tr('已复制');
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    } catch { $('shareError').textContent = tr('请手动选中并复制。'); }
+  }
+  $('copyShareUrl').onclick = () => copyText($('shareUrlSelect').value, $('copyShareUrl'));
+  $('copySharePass').onclick = () => copyText($('sharePass').textContent, $('copySharePass'));
+  $('closeShare').onclick = () => dlg.close();
+})();
+(() => {
+  const btn = $('checkUpdate'), out = $('updateStatus');
+  if (!btn) return;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    out.textContent = tr('正在检查更新…');
+    try {
+      const info = await post('check-update');
+      if (info.hasUpdate) {
+        const link = document.createElement('a');
+        link.href = info.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = tr('前往下载 v{}', info.latest);
+        out.replaceChildren(document.createTextNode(tr('发现新版 ') + 'v' + info.latest + ' · '), link);
+      } else {
+        out.textContent = tr('已是最新版 (v{})', info.current);
+      }
+    } catch (e) { out.textContent = e.message; }
+    finally { btn.disabled = false; }
+  };
+})();

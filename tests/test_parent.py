@@ -66,7 +66,7 @@ class Parent(unittest.TestCase):
             pw = stack.enter_context(sync_playwright())
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
             stack.callback(browser.close)
-            page = browser.new_page()
+            page = browser.new_page(locale='en-US')
             page.set_default_timeout(6000)
             page.goto(urls[0])
             setup_parent(page)
@@ -101,7 +101,7 @@ class Parent(unittest.TestCase):
                 page.click('#restoreDB')
             page.click('#openPlan')
             expect(page.locator('#todayPlan')).to_contain_text('2 / 2 pages')
-            phone = browser.new_page(viewport=dict(width=360,height=780),
+            phone = browser.new_page(locale='en-US', viewport=dict(width=360,height=780),
                                      http_credentials=dict(username='family',password=password))
             phone.goto(urls[1])
             phone.click('#openPlan')

@@ -99,7 +99,7 @@ class Words(unittest.TestCase):
             pw = stack.enter_context(sync_playwright())
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
             stack.callback(browser.close)
-            page = browser.new_page(viewport=dict(width=390,height=844), has_touch=True)
+            page = browser.new_page(locale='en-US', viewport=dict(width=390,height=844), has_touch=True)
             page.set_default_timeout(8000)
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))

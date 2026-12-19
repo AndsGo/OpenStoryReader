@@ -98,7 +98,7 @@ class Studio(unittest.TestCase):
                 Thread(target=server.serve_forever, daemon=True).start()
                 cleanup.callback(server.shutdown)
                 browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
-                page = browser.new_page()
+                page = browser.new_page(locale='en-US')
                 page.goto(f'http://127.0.0.1:{server.server_port}')
                 setup_parent(page)
                 page.click('#newBook')

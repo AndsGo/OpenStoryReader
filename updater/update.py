@@ -117,7 +117,7 @@ def build(tmp):
         tmp / "wheels",
         "-r",
         "packaging/runtime.txt",
-        ".",
+        ".[ocr]",
         cwd=src,
     )
 

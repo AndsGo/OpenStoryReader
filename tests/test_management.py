@@ -34,23 +34,20 @@ class Management(unittest.TestCase):
             root = Path(tmp) / '测试书库'
             root.mkdir()
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
-            page = browser.new_page()
+            page = browser.new_page(locale='en-US')
             page.set_default_timeout(8000)
             with create_server(config=config) as server:
                 Thread(target=server.serve_forever, daemon=True).start()
                 base = f'http://127.0.0.1:{server.server_port}'
                 page.goto(base)
-                expect(page.locator('#pinDialog')).to_be_visible()
-                expect(page.locator('#pinTitle')).to_have_text('Create a parent PIN')
-                with page.expect_navigation():
-                    page.select_option('#pinDialog .language','zh-CN')
-                expect(page.locator('#pinTitle')).to_have_text('首次设置家长 PIN')
-                with page.expect_navigation():
-                    page.select_option('#pinDialog .language','en')
-                page.click('#cancelPin')
+                # First run opens directly in a writable default library with optional PIN.
+                expect(page.locator('#pinDialog')).to_be_hidden()
+                expect(page.locator('#picker')).to_be_hidden()
                 expect(page.locator('.book')).to_have_count(3)
+                expect(page.locator('#newBook')).to_be_visible()
                 expect(page.locator('#error')).to_be_empty()
                 setup_parent(page)
+                page.click('#switch')
                 expect(page.locator('#picker')).to_be_visible()
                 self.assertEqual(page.request.post(base+'/select').status, 403)
                 with patch('openstoryreader.manage.choose_folder', return_value=str(root)):
@@ -123,7 +120,7 @@ class Management(unittest.TestCase):
         from io import BytesIO
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / 'books').mkdir()
+            (root / 'books').mkdir(parents=True)
             with create_server(root, config=root / 'config.json') as server:
                 form = dict(title='Test', series='Demo', generation=server.generation)
                 pdf = (SAMPLES/'DEMO-0001/book.pdf').read_bytes()
@@ -134,6 +131,66 @@ class Management(unittest.TestCase):
                 manage(server, 'select', dict(**form, path=str(root)), {})
                 with self.assertRaisesRegex(ValueError, '切换'):
                     manage(server, 'import', form, files)
+
+    def test_mp3_probe_fallback_without_ffprobe(self):
+        from openstoryreader.tools.import_book import probe_audio
+        mp3 = SAMPLES / 'DEMO-0001/narration.mp3'
+        with patch('openstoryreader.tools.import_book.subprocess.run', side_effect=FileNotFoundError):
+            duration = probe_audio(mp3)
+            self.assertGreater(duration, 4.5)
+            self.assertLess(duration, 6.0)
+            with TemporaryDirectory() as tmp:
+                bad = Path(tmp) / 'bad.mp3'
+                bad.write_bytes(b'not an mp3')
+                with self.assertRaisesRegex(ValueError, 'MP3'):
+                    probe_audio(bad)
+
+    def test_persistent_hash_cache(self):
+        from openstoryreader import book_packages as bp
+        with TemporaryDirectory() as tmp:
+            cache = Path(tmp) / 'cache.sqlite3'
+            bp.set_cache(cache)
+            try:
+                first = list(bp.discover_packages(DEMO))
+                self.assertEqual(len(first), 3)
+                self.assertTrue(cache.is_file())
+                bp._package_hash.cache_clear()
+                with patch.object(bp, 'file_hash', wraps=bp.file_hash) as hashed:
+                    second = list(bp.discover_packages(DEMO))
+                    self.assertEqual(len(second), 3)
+                    # Only book.json revisions are hashed; PDF/MP3 come from SQLite cache.
+                    self.assertEqual(hashed.call_count, 3)
+            finally:
+                bp.set_cache(None)
+
+    def test_batch_import(self):
+        with TemporaryDirectory() as tmp, sync_playwright() as pw:
+            root = Path(tmp) / 'lib'
+            (root / 'books').mkdir(parents=True)
+            staging = Path(tmp) / 'drop'
+            staging.mkdir()
+            shutil.copy2(SAMPLES / 'DEMO-0001/book.pdf', staging / 'Alpha.pdf')
+            shutil.copy2(SAMPLES / 'DEMO-0001/narration.mp3', staging / 'alpha.mp3')
+            shutil.copy2(SAMPLES / 'DEMO-0003/book.pdf', staging / 'Beta.pdf')
+            with create_server(root, config=Path(tmp) / 'cfg.json') as server:
+                Thread(target=server.serve_forever, daemon=True).start()
+                browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
+                page = browser.new_page(locale='en-US')
+                page.set_default_timeout(8000)
+                page.goto(f'http://127.0.0.1:{server.server_port}')
+                page.click('#newBook')
+                page.set_input_files('#files', [staging / 'Alpha.pdf', staging / 'alpha.mp3', staging / 'Beta.pdf'])
+                expect(page.locator('#batchList')).to_contain_text('♪ Alpha')
+                expect(page.locator('#batchList')).to_contain_text('□ Beta')
+                expect(page.locator('#save')).to_contain_text('Batch import 2 books')
+                page.click('#save')
+                expect(page.locator('#editor')).to_be_hidden()
+                expect(page.locator('.book')).to_have_count(2)
+                by_title = {b['title']: b for b in server.books.values()}
+                self.assertIsNotNone(by_title['Alpha']['audio'])
+                self.assertIsNone(by_title['Beta']['audio'])
+                browser.close()
+                server.shutdown()
 
     def test_edit_preserves_cues(self):
         from openstoryreader.manage import manage

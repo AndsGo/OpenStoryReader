@@ -3,25 +3,69 @@ import hashlib
 from http.client import HTTPException
 import os
 from pathlib import Path
+import platform
 import shutil
+import sys
 from tempfile import NamedTemporaryFile
 from threading import Thread
 from urllib.request import urlopen
+from zipfile import BadZipFile, ZipFile
 
 REVISION = '5359861c739e955e79d9a303bcbc70fb988958b1'
 MODELS = {
     'base.en': (147964211, 'a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002'),
     'tiny.en': (77704715, '921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f'),
 }
+TESSDATA_REV = '923915d4ced2a7235221788285785a29c4a42d4a'
+TESSDATA_ENG = (4113088, '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2')
+WHISPER_CLI_TAG = 'b4938'
+WHISPER_CLI_WIN_X64 = (
+    8361840,
+    'c2a4b60edb11f7e11a9191ffb50929535527d4d91c9903dbe3e554583bbbc63d',
+    f'https://github.com/ggml-org/whisper.cpp/releases/download/{WHISPER_CLI_TAG}/whisper-bin-x64.zip',
+)
+
+
+def _spec(name, filename):
+    if name == 'tessdata-eng':
+        return (*TESSDATA_ENG, f'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/{TESSDATA_REV}/{filename}')
+    if name == 'whisper-cli':
+        return WHISPER_CLI_WIN_X64
+    size, expected = MODELS[name]
+    return size, expected, f'https://huggingface.co/ggerganov/whisper.cpp/resolve/{REVISION}/{filename}'
+
+
+def _extract_whisper_cli(archive_path, dest_dir):
+    allowed = {'whisper-cli.exe', 'whisper.dll', 'ggml.dll', 'ggml-base.dll'}
+    with ZipFile(archive_path) as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            base = Path(info.filename).name
+            if base not in allowed and not (base.startswith('ggml-cpu-') and base.endswith('.dll')):
+                continue
+            if info.file_size > 20 * 1024 * 1024:
+                raise ValueError('压缩包内文件过大。')
+            out = dest_dir / base
+            with zf.open(info) as src, NamedTemporaryFile(dir=dest_dir, delete=False) as tmp:
+                shutil.copyfileobj(src, tmp)
+                tmp_path = Path(tmp.name)
+            try:
+                tmp_path.replace(out)
+            finally:
+                tmp_path.unlink(missing_ok=True)
 
 
 def install(target, job):
-    size, expected = MODELS[job['name']]
+    size, expected, url = _spec(job['name'], target.name)
     temp = None
     try:
         if target.is_symlink():
             raise ValueError('模型路径不能是链接。')
         if target.exists():
+            if job['name'] == 'whisper-cli':
+                job['received'] = size
+                return
             with target.open('rb') as stream:
                 if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
                     raise ValueError('同名文件校验不符，已保留原文件。请先移走该文件再试。')
@@ -29,7 +73,6 @@ def install(target, job):
             return
         if shutil.disk_usage(target.parent).free < size:
             raise ValueError('磁盘空间不足。')
-        url = f'https://huggingface.co/ggerganov/whisper.cpp/resolve/{REVISION}/{target.name}'
         digest = hashlib.sha256()
         with urlopen(url, timeout=30) as response, NamedTemporaryFile(dir=target.parent, delete=False) as output:
             temp = Path(output.name)
@@ -41,9 +84,14 @@ def install(target, job):
                 job['received'] += len(chunk)
         if job['received'] != size or digest.hexdigest() != expected:
             raise ValueError('文件不完整或 SHA-256 校验失败，请重试。')
-        # Atomic publication without replacing a concurrently created model.
-        os.link(temp, target)
-    except ValueError as exc:
+        if job['name'] == 'whisper-cli':
+            _extract_whisper_cli(temp, target.parent)
+            if not target.is_file():
+                raise ValueError('压缩包内未找到 whisper-cli.exe。')
+        else:
+            # Atomic publication without replacing a concurrently created model.
+            os.link(temp, target)
+    except (ValueError, BadZipFile) as exc:
         job['error'] = str(exc)
     except (OSError, HTTPException):
         job['error'] = '下载或安装失败，请检查网络、磁盘和目录权限，也可手动安装。'
@@ -62,16 +110,24 @@ def download(server, home, action, form):
     if action == 'model-status':
         return job.copy()
     name = form.get('name')
-    if name not in MODELS:
+    if name not in ('tessdata-eng', 'whisper-cli') and name not in MODELS:
         raise ValueError('请选择支持的英文模型。')
+    if name == 'whisper-cli' and not (sys.platform == 'win32' and platform.machine().lower() in ('amd64', 'x86_64')):
+        raise ValueError('仅 Windows x64 支持一键下载 Whisper 引擎，请手动安装 whisper-cli。')
     if job.get('running'):
         raise ValueError('已有模型正在下载。')
-    folder = home / 'models'
+    if name == 'tessdata-eng':
+        kind, sub, filename, total = 'ocr', 'tessdata', 'eng.traineddata', TESSDATA_ENG[0]
+    elif name == 'whisper-cli':
+        kind, sub, filename, total = 'cli', 'bin', 'whisper-cli.exe', WHISPER_CLI_WIN_X64[0]
+    else:
+        kind, sub, filename, total = 'model', 'models', f'ggml-{name}.bin', MODELS[name][0]
+    folder = home / sub
     folder.mkdir(parents=True, exist_ok=True)
     if folder.is_symlink() or folder.resolve().parent != home.resolve():
         raise ValueError('模型目录不能指向其他位置。')
-    target = folder / f'ggml-{name}.bin'
-    job = dict(name=name, file=target.name, running=True, received=0, total=MODELS[name][0])
+    target = folder / filename
+    job = dict(name=name, kind=kind, file=target.name, running=True, received=0, total=total)
     server.download = job
     Thread(target=install, args=(target, job), daemon=True).start()
     return job.copy()

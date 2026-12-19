@@ -1,6 +1,6 @@
 const permissions = (() => {
   const session='osr.parent', device='osr.device';
-  let key, operation;
+  let key, operation, noPin=false;
   function headers() {
     return state.readOnly ? {'X-Device':key} : {'X-Parent':sessionStorage.getItem(session)||''};
   }
@@ -86,7 +86,7 @@ const permissions = (() => {
   $('permissions').onclick=()=>{ $('accessDialog').showModal(); devices(); };
   $('refreshDevices').onclick=()=>devices();
   $('closeAccess').onclick=()=>$('accessDialog').close();
-  $('changePin').onclick=()=>pin('change');
+  $('changePin').onclick=()=>pin(noPin?'setup':'change');
   $('retryAccess').onclick=()=>location.reload();
   $('blocked').oncancel=e=>e.preventDefault();
   function block() {
@@ -108,28 +108,27 @@ const permissions = (() => {
     }
     const status=await request('status');
     state.parent=status.role==='parent';
-    $('mode').textContent=state.parent?tr('家长模式 · 10 分钟内有效'):tr('儿童模式');
+    noPin=!state.readOnly && !!status.setup;
+    $('changePin').textContent=noPin?tr('设置家长 PIN'):tr('修改 PIN');
+    $('mode').textContent=state.parent?(noPin?tr('本机模式 · 未设 PIN'):tr('家长模式 · 10 分钟内有效')):tr('儿童模式');
     if (state.readOnly) {
       $('deviceCode').textContent=tr('设备码 ')+status.code;
       $('mode').textContent+=' · '+status.code;
       if (status.role==='blocked') { block(); return false; }
     } else {
-      $('unlock').hidden=state.parent;
-      $('unlock').textContent=status.setup?tr('设置家长 PIN'):tr('家长解锁');
-      $('unlock').onclick=()=>pin(status.setup?'setup':'unlock');
+      $('unlock').hidden=state.parent && !noPin;
+      $('unlock').textContent=noPin?tr('设置家长 PIN'):tr('家长解锁');
+      $('unlock').onclick=()=>pin(noPin?'setup':'unlock');
       if (state.portal && !state.parent) {
         $('mode').textContent=tr('管理页已锁定');
         $('portalHelp').textContent=status.setup?tr('请先设置独立的家长 PIN。'):tr('请用家长 PIN 解锁后管理家庭学习数据。');
         return false;
       }
-      if (status.setup && state.setup) {
-        pin('setup');
-        await new Promise(resolve=>$('pinDialog').addEventListener('close',resolve,{once:true}));
-      }
     }
-    $('profiles').hidden=$('permissions').hidden=$('lock').hidden=!state.parent;
+    $('profiles').hidden=$('permissions').hidden=!state.parent;
+    $('lock').hidden=!state.parent || noPin;
     if (!state.parent) state.demo=true;
-    else {
+    else if (status.remaining!=null) {
       setTimeout(()=>location.reload(),Math.ceil(status.remaining*1000)+100);
       setInterval(async()=>{
         try { if ((await request('status')).role!=='parent') location.reload(); }

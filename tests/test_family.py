@@ -23,7 +23,7 @@ def verify_mobile(base, password=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         for width, height in [(360, 800), (768, 1024)]:
-            page = browser.new_page(viewport=dict(width=width, height=height),
+            page = browser.new_page(locale='en-US', viewport=dict(width=width, height=height),
                                     has_touch=True, is_mobile=True,
                                     http_credentials=dict(username='family', password=password) if password else None)
             page.goto(base)
@@ -105,9 +105,65 @@ class Family(unittest.TestCase):
             self.assertEqual(response.headers['Referrer-Policy'], 'no-referrer')
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
             self.assertNotIn(b'<script>', response.read())
+        for static_path in ('/icon.svg', '/reader.js', '/book/DEMO-0001/page/1'):
+            with urlopen(Request(self.base + static_path, headers=auth(self.password))) as response:
+                self.assertEqual(response.headers['Cache-Control'], 'private, max-age=3600')
         for route in ('/license', '/privacy', '/security', '/notices'):
             with urlopen(Request(self.base + route, headers=auth(self.password))) as response:
                 self.assertGreater(len(response.read()), 100)
 
     def test_mobile(self):
         verify_mobile(self.base, self.password)
+
+    def test_qr_and_web_share_and_update_check(self):
+        import json
+        from io import BytesIO
+        from unittest.mock import patch
+        from openstoryreader.qr import make_matrix, to_svg
+
+        url = 'http://192.168.1.20:8767/'
+        svg = to_svg(url)
+        self.assertTrue(svg.startswith('<svg ') and '<rect ' in svg)
+        mat = make_matrix(url)
+        self.assertEqual(len(mat), len(mat[0]))
+        self.assertEqual(mat[0][:7], [1, 1, 1, 1, 1, 1, 1])
+        self.assertEqual(mat[len(mat) - 8][8], 1)
+        self.assertIsNone(make_matrix('x' * 200))
+
+        with TemporaryDirectory() as tmp, create_server(DEMO, config=Path(tmp) / 'cfg.json') as local:
+            Thread(target=local.serve_forever, daemon=True).start()
+            base = f'http://127.0.0.1:{local.server_port}'
+            def post(action, **fields):
+                boundary = '----osrtest'
+                parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
+                         for k, v in (dict(generation=local.generation) | fields).items()]
+                body = (''.join(parts) + f'--{boundary}--\r\n').encode()
+                req = Request(base + '/' + action, data=body, headers={
+                    'Origin': base, 'X-Reader': 'manage',
+                    'Content-Type': f'multipart/form-data; boundary={boundary}',
+                })
+                return json.loads(urlopen(req).read())
+            try:
+                self.assertFalse(post('share-status')['active'])
+                started = post('share-start', port='0')
+                self.assertTrue(started['active'])
+                self.assertGreaterEqual(len(started['password']), 12)
+                self.assertTrue(any(v.startswith('<svg ') for v in started['qrs'].values()))
+                sub_url = f"http://127.0.0.1:{started['port']}/catalog"
+                with urlopen(Request(sub_url, headers=auth(started['password']))) as r:
+                    self.assertEqual(len(json.loads(r.read())), 3)
+                self.assertFalse(post('share-stop')['active'])
+                with self.assertRaises(Exception):
+                    urlopen(sub_url, timeout=1)
+
+                fake_resp = BytesIO(json.dumps(dict(
+                    tag_name='v9.9.9', draft=False, prerelease=False,
+                    html_url='https://github.com/AndsGo/OpenStoryReader/releases/tag/v9.9.9',
+                )).encode())
+                fake_resp.url = 'https://api.github.com/repos/AndsGo/OpenStoryReader/releases/latest'
+                with patch('openstoryreader.http.urlopen', return_value=fake_resp):
+                    upd = post('check-update')
+                    self.assertTrue(upd['hasUpdate'])
+                    self.assertEqual(upd['latest'], '9.9.9')
+            finally:
+                local.shutdown()

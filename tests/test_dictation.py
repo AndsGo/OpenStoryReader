@@ -66,7 +66,7 @@ class Dictation(unittest.TestCase):
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         self.addCleanup(browser.close)
         base = f'http://127.0.0.1:{server.server_port}'
-        p = browser.new_page(viewport=dict(width=375,height=730),has_touch=True)
+        p = browser.new_page(locale='en-US', viewport=dict(width=375,height=730),has_touch=True)
         p.set_default_timeout(8000)
         errors, sent = [], []
         p.on('pageerror',lambda e:errors.append(str(e)))
@@ -129,7 +129,7 @@ class Dictation(unittest.TestCase):
         expect(p.locator('#syncState')).to_have_text('Synced')
         self.assertNotIn('grenenprivate', ''.join(sent))
         self.assertNotIn(b'grenenprivate',self.path.read_bytes())
-        q = browser.new_page(viewport=dict(width=320,height=640))
+        q = browser.new_page(locale='en-US', viewport=dict(width=320,height=640))
         q.goto(base)
         with q.expect_navigation():
             q.select_option('header .language','zh-CN')
@@ -232,7 +232,7 @@ class Dictation(unittest.TestCase):
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         self.addCleanup(browser.close)
         base = f'http://127.0.0.1:{server.server_port}'
-        p = browser.new_page(viewport=dict(width=375,height=760))
+        p = browser.new_page(locale='en-US', viewport=dict(width=375,height=760))
         p.set_default_timeout(9000)
         sent, errors = [], []
         p.on('request',lambda r:sent.append(r.url+(r.post_data or '')))
@@ -313,7 +313,7 @@ class Dictation(unittest.TestCase):
         pw = self.enterContext(sync_playwright())
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         self.addCleanup(browser.close)
-        p = browser.new_page()
+        p = browser.new_page(locale='en-US')
         p.set_default_timeout(8000)
         p.goto(f'http://127.0.0.1:{server.server_port}')
         p.select_option('#level',index=3)

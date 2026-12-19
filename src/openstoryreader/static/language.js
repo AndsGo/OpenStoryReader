@@ -2,7 +2,9 @@
 const languageKey = 'openstoryreader.language';
 let language = 'en';
 try {
-  if (localStorage.getItem(languageKey)==='zh-CN') language='zh-CN';
+  const saved = localStorage.getItem(languageKey);
+  if (saved === 'en' || saved === 'zh-CN') language = saved;
+  else if ((navigator.languages || [navigator.language || '']).some(l => /^zh\b/i.test(l))) language = 'zh-CN';
 } catch {}
 document.documentElement.lang=language;
 
@@ -697,6 +699,63 @@ const english = {
   "本页识别出的英文中，哪个词表示「{}」？": "Look for a word in the {} group.",
   "在书页上找找 “{}”。它和这一页的主要内容有什么关系？": "Find “{}”. How does it connect to the main idea?",
   "请允许浏览器存储以切换语言。": "Enable browser storage to switch languages.",
+  "本机模式 · 未设 PIN": "Local mode · No PIN",
+  "我的书库": "My Library",
+  "我的绘本": "My Books",
+  "拖入 PDF / MP3 文件或整个文件夹，或点击选择": "Drop PDF / MP3 files or a folder here, or click to browse",
+  "选择文件夹批量导入…": "Choose a folder to batch import…",
+  "1　选择 PDF，可同时或分开添加 MP3，或直接拖入文件夹　→　2　核对书目　→　3　制作朗读": "1  Choose PDF/MP3 files or a folder  →  2  Check details  →  3  Add narration",
+  "支持单本导入，或拖入多个文件/整个文件夹自动配对同名 PDF 和 MP3。": "Import one book, or drop multiple files or a folder to auto-pair matching PDF and MP3 names.",
+  "未找到 PDF 或 MP3 文件。": "No PDF or MP3 files found.",
+  "请同时包含 PDF 文件。": "Please include PDF files as well.",
+  "已选择 {} 本绘本": "{} books selected",
+  "… 另有 {} 本": "… and {} more",
+  "批量模式 · 共 {} 本": "Batch mode · {} books",
+  "（{} 本含配音）": " ({} with audio)",
+  "另有 {} 个未配对的 MP3 将跳过。": "{} unmatched MP3(s) will be skipped.",
+  "已忽略 {} 个其他文件。": "Ignored {} other file(s).",
+  " 确认系列和版式后点击批量导入。": " Check series and layout, then click Batch import.",
+  "批量导入 {} 本": "Batch import {} books",
+  "正在导入 ": "Importing ",
+  "同系列已存在，已跳过": "already exists in this series, skipped",
+  "批量导入完成：成功 {} 本": "Batch import done: {} imported",
+  "，跳过或失败 {} 本。": ", {} skipped or failed.",
+  " 可先手动标记或直接上架听读。": " You can mark timings manually or add to shelf directly.",
+  "内置 MP3 探测": "Built-in MP3 probe",
+  "一键下载英文 OCR 数据（约 4 MiB）": "Download English OCR data (~4 MiB)",
+  "正在下载英文 OCR 数据…": "Downloading English OCR data…",
+  "英文 OCR 数据已校验并安装。": "English OCR data verified and installed.",
+  "手机/平板阅读": "Phone & tablet",
+  "手机/平板 · 已开启": "Phone & tablet · On",
+  "手机 / 平板局域网阅读": "Phone & tablet LAN reading",
+  "在同一 Wi-Fi 下用手机或平板浏览器扫码打开，绘本只读，学习记录实时同步。仅在可信家庭网络使用。": "Scan with a phone or tablet on the same Wi-Fi. Books are read-only and progress syncs automatically. Trusted home networks only.",
+  "自定义密码（留空则自动生成，至少 12 位）": "Custom password (leave blank to auto-generate, 12+ chars)",
+  "留空自动生成随机密码": "Leave blank for random password",
+  "开启局域网共享": "Start LAN sharing",
+  "访问地址": "Address",
+  "复制地址": "Copy URL",
+  "用户名：": "Username: ",
+  "　密码：": "  Password: ",
+  "复制密码": "Copy password",
+  "停止共享": "Stop sharing",
+  "已启用 HTTPS，安装并信任家庭根证书后可在手机上逐页跟读录音。": "HTTPS enabled. After trusting the home root certificate, phones and tablets can record read-aloud practice.",
+  "当前为 HTTP，适合听读与同步。如需在手机上跟读录音，请配置家庭 HTTPS 证书。": "HTTP is active (great for reading and sync). Configure a home HTTPS certificate if you need mobile recording.",
+  "已复制": "Copied",
+  "请手动选中并复制。": "Please select and copy manually.",
+  "Whisper 引擎": "Whisper engine",
+  "Whisper 引擎（带滤镜的 FFmpeg 或独立引擎）": "Whisper engine (FFmpeg whisper filter or standalone CLI)",
+  "一键下载 Whisper 引擎（约 8 MiB）": "Download Whisper engine (~8 MiB)",
+  "正在下载 Whisper 引擎…": "Downloading Whisper engine…",
+  "Whisper 引擎已校验并安装。": "Whisper engine verified and installed.",
+  "仅 Windows x64 支持一键下载 Whisper 引擎，请手动安装 whisper-cli。": "One-click Whisper engine download is Windows x64 only. Please install whisper-cli manually.",
+  "whisper-cli 转写失败，请检查模型格式和音频。": "whisper-cli transcription failed. Check the model format and audio file.",
+  "检查更新": "Check updates",
+  "正在检查更新…": "Checking for updates…",
+  "发现新版 ": "Update available: ",
+  "前往下载 v{}": "Download v{}",
+  "已是最新版 (v{})": "Up to date (v{})",
+  "无法连接 GitHub 检查更新，请稍后再试。": "Could not reach GitHub to check for updates. Try again later.",
+  "检查更新失败。": "Update check failed.",
 
 };
 

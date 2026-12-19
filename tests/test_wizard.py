@@ -41,6 +41,34 @@ class Wizard(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b'personal')
         with self.assertRaises(ValueError):
             download(self, self.home, 'model-install', dict(name='../custom'))
+        ocr_blob = b'tess-fast-data'
+        with patch('openstoryreader.model_download.TESSDATA_ENG',
+                   (len(ocr_blob), hashlib.sha256(ocr_blob).hexdigest())):
+            job = dict(name='tessdata-eng', received=0, running=True)
+            ocr_target = self.home / 'eng.traineddata'
+            with patch('openstoryreader.model_download.urlopen', return_value=BytesIO(ocr_blob)):
+                install(ocr_target, job)
+            self.assertNotIn('error', job)
+            self.assertEqual(ocr_target.read_bytes(), ocr_blob)
+        from zipfile import ZipFile
+        zbuf = BytesIO()
+        with ZipFile(zbuf, 'w') as zf:
+            zf.writestr('Release/whisper-cli.exe', b'MZ-cli')
+            zf.writestr('Release/ggml-cpu-x64.dll', b'MZ-cpu')
+            zf.writestr('Release/llama.dll', b'MZ-skip')
+        zbytes = zbuf.getvalue()
+        with patch('openstoryreader.model_download.WHISPER_CLI_WIN_X64',
+                   (len(zbytes), hashlib.sha256(zbytes).hexdigest(), 'https://example.invalid/w.zip')):
+            bin_dir = self.home / 'bin'
+            bin_dir.mkdir()
+            cli_target = bin_dir / 'whisper-cli.exe'
+            job = dict(name='whisper-cli', received=0, running=True)
+            with patch('openstoryreader.model_download.urlopen', return_value=BytesIO(zbytes)):
+                install(cli_target, job)
+            self.assertNotIn('error', job)
+            self.assertEqual(cli_target.read_bytes(), b'MZ-cli')
+            self.assertEqual((bin_dir / 'ggml-cpu-x64.dll').read_bytes(), b'MZ-cpu')
+            self.assertFalse((bin_dir / 'llama.dll').exists())
 
     def test_install_from_import(self):
         root = self.home/'library'
@@ -53,7 +81,7 @@ class Wizard(unittest.TestCase):
             pw = stack.enter_context(sync_playwright())
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
             stack.callback(browser.close)
-            page = browser.new_page(viewport=dict(width=390,height=844))
+            page = browser.new_page(locale='en-US', viewport=dict(width=390,height=844))
             page.goto(f'http://127.0.0.1:{server.server_port}')
             setup_parent(page)
             page.click('#newBook')

@@ -52,6 +52,9 @@ class Practice(unittest.TestCase):
             upload('restore', upload('preview')['digest'])
             self.assertEqual(load()[0]['practice'], expected)
         with self.assertRaises(PermissionError):
+            access(self.path, 'demo', False, {}, dict(action='recording', enabled=True), portal=True)
+        access(self.path, 'demo', False, {}, dict(action='setup', pin='123456'))
+        with self.assertRaises(PermissionError):
             access(self.path, 'demo', False, {}, dict(action='recording', enabled=True))
 
     def reader(self):
@@ -63,7 +66,7 @@ class Practice(unittest.TestCase):
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'),
             args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
         stack.callback(browser.close)
-        page = browser.new_page(viewport=dict(width=390, height=844), has_touch=True)
+        page = browser.new_page(locale='en-US', viewport=dict(width=390, height=844), has_touch=True)
         page.set_default_timeout(8000)
         self.errors, self.posts = [], []
         page.on('pageerror', lambda error:self.errors.append(str(error)))

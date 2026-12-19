@@ -1,7 +1,7 @@
 """Validate native package origins and omit Microsoft runtimes from the Windows ZIP."""
 import ast
 import hashlib
-from importlib.metadata import distribution
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 import sys
 
@@ -16,9 +16,18 @@ def microsoft(name):
 def main():
     prefix = Path(sys.base_prefix).resolve()
     origins = {}
-    for dep in ('pymupdf', 'psutil', 'markupsafe'):
-        package = distribution(dep)
-        for item in package.files:
+    deps = (
+        'pymupdf', 'psutil', 'markupsafe', 'espeakng-loader',
+        'winrt-runtime', 'winrt-windows-foundation', 'winrt-windows-foundation-collections',
+        'winrt-windows-globalization', 'winrt-windows-graphics-imaging',
+        'winrt-windows-media-ocr', 'winrt-windows-storage-streams',
+    )
+    for dep in deps:
+        try:
+            package = distribution(dep)
+        except PackageNotFoundError:
+            continue
+        for item in package.files or ():
             if item.suffix.lower() in ('.dll', '.pyd'):
                 origins[Path(package.locate_file(item)).resolve()] = dep
     entries = ast.literal_eval((ROOT/'build/OpenStoryReader/COLLECT-00.toc').read_text('utf8'))[0]

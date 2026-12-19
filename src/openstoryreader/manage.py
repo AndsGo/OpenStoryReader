@@ -55,6 +55,9 @@ def select_library(server, location):
     shelf.mkdir(exist_ok=True)
     with _render_lock:
         books = {b['id']: b for b in discover_packages(root)}
+    if getattr(server, 'share_server', None):
+        from .http import stop_share
+        stop_share(server)
     server.config.parent.mkdir(parents=True, exist_ok=True)
     write_json(server.config, str(root))
     server.root, server.books = root, books

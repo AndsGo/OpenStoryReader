@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.6.3 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.7.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -13,7 +13,7 @@
 
 导入绘本和朗读，手动标记每页的开口，或用本机 Whisper 生成候选时间。复核发布后，孩子可以在电脑、手机或平板上一页一页跟着听。书库和阅读记录保存在家里，无需云端账号。
 
-**界面语言** 本地版和[在线试读](https://andsgo.github.io/OpenStoryReader/)均默认显示英文。在书架顶部或首次设置窗口，打开 **English** 下拉菜单并选择 **简体中文**。页面会刷新，当前浏览器会为这个访问地址记住选择。阅读时先返回书架，待同步完成后再切换。绘本原文、朗读和词典中文释义保持不变。
+**界面语言** 本地版和[在线试读](https://andsgo.github.io/OpenStoryReader/)会优先按浏览器语言自动选择中文或英文，也可在顶部下拉菜单手动切换（当前浏览器会为该地址记住选择）。首次打开本机版会自动创建默认可写书库并放入 3 本样书，家长 PIN 默认不强制（需要防孩子误操作或连接手机时可在顶部随时设置）。
 
 在线试读含 11 页英文合成朗读，支持自动翻页、调速和单页循环，不保存进度。下方动图和截图来自 v1.4.1 本地版的简体中文界面。
 
@@ -21,7 +21,16 @@
 
 *动图来自真实操作，已压缩等待时间，不含声音。火车在第 3 页到家。第 4 页的「Good night!」没有朗读，可以手动翻看。*
 
-## Windows 一键升级
+## 快速开始：Windows 免安装版（最简单）
+
+1. 前往 [Releases](https://github.com/AndsGo/OpenStoryReader/releases/latest) 下载 `OpenStoryReader-*-win-x64.zip`（建议核对同页 `SHA256SUMS`），完整解压到任意目录。
+2. 双击 **StartReader.cmd**（或 `OpenStoryReader.exe`），浏览器会自动打开 `http://127.0.0.1:8766/`。
+   - 若 Windows Defender SmartScreen 提示“未识别的应用”（开源版未购买商业代码签名），点击 **更多信息 → 仍要运行**。
+   - 若提示缺少 `vcruntime140.dll`，按窗口链接安装微软官方 x64 VC++ 运行库即可。
+3. 直接阅读自带的 3 本样书，或点击 **＋ 导入绘本**，拖入单本 PDF/MP3 或**整个文件夹**（自动按同名配对 PDF 与 MP3，**无需安装 Python 或 FFmpeg 即可导入播放**）。
+4. 想用手机或 iPad 听读？点顶部 **手机/平板阅读 → 开启局域网共享**，同一 Wi-Fi 下**扫码**即可打开，进度实时同步。页脚提供 **检查更新**（仅点击时联网查询）；Windows 免安装版启动后会自动驻留系统托盘（右键可打开或退出）。
+
+## Windows 一键升级（源码托管版）
 
 1. 安装 Python 3.12 或 3.13 并将 python 加入 PATH。将官方 [source.zip](https://github.com/AndsGo/OpenStoryReader/releases/latest/download/source.zip) 解压到可信的短路径，保留此目录作为启动入口。
 2. 联网双击 **Install.cmd** 安装一次，之后双击 **Reader.cmd** 打开 http://127.0.0.1:8770/ 并选择书库。可为脚本创建桌面快捷方式。
@@ -65,7 +74,7 @@ python -m openstoryreader --root src/openstoryreader/examples
 | PDF 和 MP3 导入、时间点编辑 | 本机管理页 | 书库只读 |
 | OCR、Whisper 对齐 | 需另配工具 | 容器不含处理工具 |
 
-**制作绘本**　去掉启动命令末尾的 `--root src/openstoryreader/examples` 再运行，设置家长 PIN 并选择空目录。导入 MP3 需要 ffprobe。没有时间表时可以手动翻页。
+**制作绘本**　去掉启动命令末尾的 `--root src/openstoryreader/examples` 再运行，首次会自动创建默认书库。导入 MP3 已内置时长解析，无需安装 FFmpeg 即可上架听读；仅在使用 **Whisper 自动对齐** 时需要支持 Whisper 滤镜的 FFmpeg 与本地模型。扫描页可在「处理环境」中一键下载英文 OCR 数据（Windows 托管版/免安装版已内置 Windows OCR）。
 
 **家庭阅读**　先在电脑制作，再按[家庭部署指南](docs/guide.zh-CN.md#docker-compose-只读书库与学习数据卷)把书库挂载到 Docker。阅读端默认 8767，管理端默认 8768。
 
@@ -121,8 +130,8 @@ python -m openstoryreader --root src/openstoryreader/examples
 
 ### 家长如何制作有声绘本
 
-1. 在本机 Python 版进入家长模式，选择自己的可写书库。点 **＋ 导入绘本**，一起或分开添加 PDF 和对应的 MP3，核对书名、系列、拆页和朗读来源。仅有 PDF 可直接上架。
-2. 查看自动检测结果。导入 MP3 需要 ffprobe。**环境与模型 → Base.en → 下载并安装 → 保存设置** 可启用英文模型。自动处理还需要支持 Whisper 的 FFmpeg，扫描页另需英文 OCR。也可离线指定已有模型。
+1. 在本机 Python 版点 **＋ 导入绘本**，拖入单本 PDF/MP3，或直接拖入多个文件 / **整个文件夹**（按同名自动配对 PDF 和 MP3 并批量导入）。仅有 PDF 也可直接上架，导入 MP3 无需 FFmpeg。
+2. 如需 **自动对齐** 翻页时间：打开 **环境与模型**，下载英文模型（如 `Base.en`），在 Windows x64 下可直接点击 **一键下载 Whisper 引擎**（或安装支持 Whisper 滤镜的 FFmpeg）。扫描页如需跨平台 OCR，可在同一窗口点击 **一键下载英文 OCR 数据**。
 3. 选 **上架并制作**，再选「生成候选时间」或「手动标记」。若只想先读，点「仅上架」，以后从书内的「智能对齐」继续。
 4. 点「试听前后句」核准首句起点，可用 ±0.1 秒微调。勾选「切页后自动试听」可连贯复核。第 2 页的重复问句从约 2.44 秒开始。
 5. 用「下一待确认页」查漏，标记未朗读或存疑的页面，最后点「发布翻页」。只有已确认的时间生效。中途退出前请保存草稿。

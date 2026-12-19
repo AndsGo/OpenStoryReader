@@ -15,7 +15,7 @@ from openstoryreader.http import DEMO, create_server
 def verify_learning(base, password=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
-        context = browser.new_context(viewport=dict(width=390, height=844), has_touch=True,
+        context = browser.new_context(locale='en-US', viewport=dict(width=390, height=844), has_touch=True,
                                 http_credentials=dict(username='family', password=password) if password else None)
         page = context.new_page()
         page.set_default_timeout(6000)
@@ -123,7 +123,7 @@ class Learning(unittest.TestCase):
     def test_repeat(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
-            p = browser.new_page(http_credentials=dict(username='family',password=self.password))
+            p = browser.new_page(locale='en-US', http_credentials=dict(username='family',password=self.password))
             p.set_default_timeout(6000)
             p.goto(self.base)
             p.select_option('#level', index=2)

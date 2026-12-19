@@ -22,7 +22,7 @@ class Pages(unittest.TestCase):
         pw = self.enterContext(sync_playwright())
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         self.addCleanup(browser.close)
-        page = browser.new_page()
+        page = browser.new_page(locale='en-US')
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url)

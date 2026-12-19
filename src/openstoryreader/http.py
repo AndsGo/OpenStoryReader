@@ -4,8 +4,11 @@ import base64
 import getpass
 import hmac
 import hashlib
+from importlib.metadata import PackageNotFoundError, version as pkg_version
 import ipaddress
 import os
+import secrets
+import shutil
 import sqlite3
 import ssl
 import socket
@@ -15,6 +18,7 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
+from urllib.request import Request as UrlRequest, urlopen
 
 from threading import Lock, Thread
 from uuid import uuid4
@@ -30,7 +34,9 @@ from .environment import initialize
 from .reading_pages import render_book_page
 from .vocabulary import meaning, dictation_words, scenes
 from .voice import pronounce
-from .book_packages import PACKAGE_ID, discover_packages
+from .book_packages import PACKAGE_ID, discover_packages, set_cache
+from .qr import to_svg as qr_svg
+from .tray import start_tray
 
 STATIC = Path(__file__).resolve().parent / "static"
 DEMO = STATIC.parent / "examples"
@@ -62,6 +68,9 @@ def library_scope(server):
 
 class ReaderServer(ThreadingHTTPServer):
     tls = None
+    share_server = None
+    share_password = None
+    share_tls = False
 
     def get_request(self):
         connection, address = super().get_request()
@@ -69,6 +78,147 @@ class ReaderServer(ThreadingHTTPServer):
             # Defer negotiation to the worker so slow clients cannot block accept().
             connection = self.tls.wrap_socket(connection, server_side=True, do_handshake_on_connect=False)
         return connection, address
+
+    def server_close(self):
+        stop_share(self)
+        super().server_close()
+
+
+def lan_addresses():
+    found = []
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(('10.255.255.255', 1))
+            primary = probe.getsockname()[0]
+            addr = ipaddress.ip_address(primary)
+            if addr.is_private and not addr.is_loopback:
+                found.append(primary)
+    except OSError:
+        pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            addr = ipaddress.ip_address(ip)
+            if addr.is_private and not addr.is_loopback and ip not in found:
+                found.append(ip)
+    except OSError:
+        pass
+    return found
+
+
+def share_status(server):
+    sub = server.share_server
+    if not sub:
+        tls_dir = server.config.parent / 'tls'
+        has_tls = (tls_dir / 'reader.pem').is_file() and (tls_dir / 'reader.key').is_file()
+        return dict(active=False, hasTls=has_tls)
+    scheme = 'https' if server.share_tls else 'http'
+    port = sub.server_port
+    ips = lan_addresses()
+    urls = [f'{scheme}://{ip}:{port}/' for ip in ips] or [f'{scheme}://127.0.0.1:{port}/']
+    return dict(
+        active=True,
+        port=port,
+        tls=server.share_tls,
+        username='family',
+        password=server.share_password,
+        urls=urls,
+        qrs={u: qr_svg(u) for u in urls},
+    )
+
+
+def start_share(server, form):
+    if server.share_server:
+        return share_status(server)
+    raw = (form.get('password') or '').strip()
+    if raw:
+        if len(raw) < 12 or '\n' in raw or '\r' in raw:
+            raise ValueError('家庭密码至少需要 12 个字符。')
+        password = raw
+    else:
+        password = secrets.token_urlsafe(9)
+    tls_dir = server.config.parent / 'tls'
+    cert = tls_dir / 'reader.pem' if (tls_dir / 'reader.pem').is_file() else None
+    key = tls_dir / 'reader.key' if (tls_dir / 'reader.key').is_file() else None
+    if not (cert and key):
+        cert = key = None
+    requested = form.get('port', '').strip()
+    ports = [int(requested)] if requested.isdigit() and 0 <= int(requested) <= 65535 else [*range(8767, 8780), 0]
+    sub = None
+    last_err = None
+    for port in ports:
+        if port == server.server_port:
+            continue
+        try:
+            sub = create_server(
+                server.root, port=port, config=server.config,
+                password=password, bind='0.0.0.0', cert=cert, key=key,
+                books=server.books,
+            )
+            break
+        except OSError as exc:
+            last_err = exc
+    if sub is None:
+        raise ValueError(f'无法启动局域网共享：{last_err}')
+    sub.database = server.database
+    Thread(target=sub.serve_forever, daemon=True).start()
+    server.share_server = sub
+    server.share_password = password
+    server.share_tls = bool(cert and key)
+    return share_status(server)
+
+
+def current_version():
+    try:
+        return pkg_version('openstoryreader')
+    except PackageNotFoundError:
+        return '1.7.0'
+
+
+def _parse_ver(text):
+    m = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', (text or '').strip())
+    return tuple(map(int, m.groups())) if m else None
+
+
+def check_update():
+    cur = current_version()
+    req = UrlRequest(
+        'https://api.github.com/repos/AndsGo/OpenStoryReader/releases/latest',
+        headers={'User-Agent': f'OpenStoryReader/{cur}'},
+    )
+    try:
+        with urlopen(req, timeout=10) as resp:
+            if not resp.url.startswith('https://'):
+                raise ValueError('下载地址无效。')
+            data = json.loads(resp.read(2_000_000))
+    except OSError:
+        raise ValueError('无法连接 GitHub 检查更新，请稍后再试。')
+    tag = str(data.get('tag_name', '')).strip()
+    latest = tag.lstrip('v')
+    if data.get('draft') or data.get('prerelease') or not _parse_ver(latest):
+        return dict(current=cur, latest=cur, hasUpdate=False, url='https://github.com/AndsGo/OpenStoryReader/releases')
+    cur_t = _parse_ver(cur) or (0, 0, 0)
+    has_update = _parse_ver(latest) > cur_t
+    url = str(data.get('html_url', ''))
+    if not url.startswith('https://github.com/AndsGo/OpenStoryReader/'):
+        url = 'https://github.com/AndsGo/OpenStoryReader/releases/latest'
+    return dict(current=cur, latest=latest, hasUpdate=has_update, url=url)
+
+
+def stop_share(server):
+    sub = getattr(server, 'share_server', None)
+    server.share_server = None
+    server.share_password = None
+    server.share_tls = False
+    if sub is not None:
+        try:
+            sub.shutdown()
+        except OSError:
+            pass
+        try:
+            sub.server_close()
+        except OSError:
+            pass
+    return dict(active=False)
 
 
 class Reader(BaseHTTPRequestHandler):
@@ -79,6 +229,7 @@ class Reader(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(60)
+        self.cache_control = 'no-store'
 
     def handle(self):
         if self.server.tls:
@@ -97,7 +248,7 @@ class Reader(BaseHTTPRequestHandler):
         self.send_header('Referrer-Policy', 'no-referrer')
         microphone = '()' if self.server.portal else '(self)'
         self.send_header('Permissions-Policy', f'camera=(), microphone={microphone}, geolocation=()')
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', getattr(self, 'cache_control', 'no-store'))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
@@ -129,7 +280,8 @@ class Reader(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
-    def send_bytes(self, data, mime):
+    def send_bytes(self, data, mime, cache=None):
+        self.cache_control = cache or 'no-store'
         self.send_response(200)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(data)))
@@ -141,7 +293,7 @@ class Reader(BaseHTTPRequestHandler):
 
     def rights(self, data=None):
         return access(self.server.database, library_scope(self.server), self.server.shared,
-                      self.headers, data)
+                      self.headers, data, portal=self.server.portal)
 
     def permissions(self):
         if not self.authorized():
@@ -219,10 +371,19 @@ class Reader(BaseHTTPRequestHandler):
             return
         action = self.path.lstrip('/')
         learning_action = action in ('goal', 'backup', 'preview', 'restore')
+        share_action = action in ('share-status', 'share-start', 'share-stop')
         if self.server.portal and not learning_action:
             return self.send_error(403)
         if not self.same_origin() or self.headers.get('X-Reader') != 'manage':
             return self.send_error(403)
+        if action == 'check-update':
+            try:
+                if self.rights()['role'] != 'parent':
+                    return self.send_error(403)
+                response = check_update()
+            except (ValueError, OSError, sqlite3.Error) as exc:
+                response = dict(error=str(exc) or '检查更新失败。')
+            return self.reply(response)
         try:
             if self.rights()['role'] != 'parent':
                 return self.send_error(403)
@@ -235,7 +396,16 @@ class Reader(BaseHTTPRequestHandler):
                 with self.server.lock:
                     if self.rights()['role'] != 'parent':
                         return self.send_error(403)
-                    if learning_action:
+                    if share_action:
+                        if form.get('generation') != self.server.generation:
+                            raise ValueError('书库已切换，请刷新网页。')
+                        if action == 'share-status':
+                            response = share_status(self.server)
+                        elif action == 'share-start':
+                            response = start_share(self.server, form)
+                        else:
+                            response = stop_share(self.server)
+                    elif learning_action:
                         if form.get('generation') != self.server.generation:
                             raise ValueError('书库已切换，请刷新网页。')
                         response = parent(self.server.database, library_scope(self.server), action, form, files)
@@ -279,9 +449,9 @@ class Reader(BaseHTTPRequestHandler):
             mime = 'application/zip' if name == 'source.zip' else 'text/plain; charset=utf-8'
             return self.send_bytes(file.read_bytes(), mime)
         if path == '/icon.svg':
-            return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml')
+            return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml', cache='private, max-age=3600')
         if path in ('/scene.js', '/dictation.js', '/language.js', '/story.js', '/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
-            return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
+            return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8', cache='private, max-age=3600')
         if self.server.portal:
             return self.send_error(403)
         lookup = re.fullmatch(r"/meaning/([a-z']{1,48})", path)
@@ -326,7 +496,7 @@ class Reader(BaseHTTPRequestHandler):
                     return self.reply(dictation_words(boxes))
                 if match[2].startswith(('words/', 'scan/')):
                     return self.reply(render_book_page(book, media(book, 'pdf'), page, part, lookup=match[2].split("/")[0]))
-                return self.send_bytes(render_book_page(book, media(book, 'pdf'), page, part), 'image/jpeg')
+                return self.send_bytes(render_book_page(book, media(book, 'pdf'), page, part), 'image/jpeg', cache='private, max-age=3600')
             return self.serve_audio(media(book, 'audio'))
         except FileNotFoundError:
             return self.send_error(404)
@@ -369,7 +539,7 @@ class Reader(BaseHTTPRequestHandler):
                 remaining -= len(block)
 
 
-def create_server(root=None, port=0, config=None, password=None, bind=None, cert=None, key=None):
+def create_server(root=None, port=0, config=None, password=None, bind=None, cert=None, key=None, books=None):
     tls = None
     if cert or key:
         if not (password and cert and key):
@@ -387,9 +557,25 @@ def create_server(root=None, port=0, config=None, password=None, bind=None, cert
                 root = saved
         except (ValueError, TypeError, OSError):
             pass
-    setup = root is None
+    setup = False
+    if root is None and password is None:
+        default = config.with_name('library')
+        try:
+            if not (default / 'books').is_dir() and (not default.exists() or not any(default.iterdir())):
+                default.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(DEMO / 'books', default / 'books')
+            if (default / 'books').is_dir():
+                root = default
+                config.parent.mkdir(parents=True, exist_ok=True)
+                config.write_text(json.dumps(str(default.resolve()), ensure_ascii=False) + '\n', encoding='utf-8')
+        except OSError:
+            pass
+    if root is None:
+        setup = True
     root = (root or DEMO).resolve()
-    books = {book['id']: book for book in discover_packages(root.resolve())}
+    set_cache(config.with_name('cache.sqlite3'))
+    if books is None:
+        books = {book['id']: book for book in discover_packages(root.resolve())}
     address = (bind or '0.0.0.0') if password else '127.0.0.1'
     server = ReaderServer((address, port), Reader)
     server.tls = tls
@@ -436,6 +622,7 @@ def main():
     parser.add_argument('--tls-key', type=Path, help='Family HTTPS private key (PEM)')
     parser.add_argument('--password-file', type=Path, help='UTF-8 file for --share')
     parser.add_argument('--no-browser', action='store_true', help='Do not open the bundled browser shortcut')
+    parser.add_argument('--tray', action='store_true', help='Show Windows system tray icon')
     args = parser.parse_args()
     password = None
     if (args.tls_cert or args.tls_key) and not (args.share and args.tls_cert and args.tls_key):
@@ -473,6 +660,7 @@ def main():
             print(f'HTTPS only · port {server.server_port} · use the address on your certificate', flush=True)
         else:
             print(f'{url} ({len(server.books)} books)', flush=True)
+        stop_tray = lambda: None
         if args.share:
             if not server.tls:
                 print('HTTP is unencrypted. For LAN recording use --tls-cert and --tls-key.', flush=True)
@@ -484,14 +672,20 @@ def main():
                         print(f'LAN: {scheme}://{ip}:{server.server_port}', flush=True)
             except OSError:
                 pass
-        elif getattr(sys, 'frozen', False) and not args.no_browser:
-            webbrowser.open(url)
-        if args.parent_port:
-            with create_portal(server, args.parent_port) as portal:
-                Thread(target=portal.serve_forever, daemon=True).start()
-                try:
-                    server.serve_forever()
-                finally:
-                    portal.shutdown()
         else:
-            server.serve_forever()
+            if getattr(sys, 'frozen', False) and not args.no_browser:
+                webbrowser.open(url)
+            if sys.platform == 'win32' and (args.tray or getattr(sys, 'frozen', False)) and not args.no_browser:
+                stop_tray = start_tray(url, server.shutdown)
+        try:
+            if args.parent_port:
+                with create_portal(server, args.parent_port) as portal:
+                    Thread(target=portal.serve_forever, daemon=True).start()
+                    try:
+                        server.serve_forever()
+                    finally:
+                        portal.shutdown()
+            else:
+                server.serve_forever()
+        finally:
+            stop_tray()

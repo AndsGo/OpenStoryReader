@@ -97,7 +97,7 @@ with create_server(DEMO,config=Path('/tmp/library.json')) as server:
             Thread(target=server.serve_forever, daemon=True).start()
             cleanup.callback(server.shutdown)
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
-            page = browser.new_page()
+            page = browser.new_page(locale='en-US')
             base = f'http://127.0.0.1:{server.server_port}'
             page.goto(base)
             icon = page.request.get(base + '/icon.svg')

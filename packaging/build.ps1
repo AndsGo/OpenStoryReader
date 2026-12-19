@@ -9,7 +9,10 @@ $env:PATH = "$(Split-Path $python);$prefix;$prefix\DLLs;$env:SystemRoot\System32
 New-Item -Force -ItemType Directory build | Out-Null
 python packaging/prepare.py
 if ($LASTEXITCODE) { throw 'Source review failed' }
-python -m PyInstaller --noconfirm --clean --onedir --icon "$PWD/src/openstoryreader/static/icon.ico" --name OpenStoryReader --specpath build --paths "$PWD/src" --add-data "$PWD/src/openstoryreader/static:openstoryreader/static" --add-data "$PWD/src/openstoryreader/examples:openstoryreader/examples" --add-data "$PWD/src/openstoryreader/release/LICENSE:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/PRIVACY.md:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/source.zip:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/SECURITY.md:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/NOTICE.md:openstoryreader/release" --collect-all pymupdf packaging/windows.py
+$collect = @('--collect-all', 'pymupdf', '--collect-all', 'espeakng_loader', '--exclude-module', 'cryptography', '--exclude-module', 'cffi', '--exclude-module', 'playwright')
+python -c "import winrt" 2>$null
+if ($LASTEXITCODE -eq 0) { $collect += @('--collect-all', 'winrt') }
+python -m PyInstaller --noconfirm --clean --onedir --icon "$PWD/src/openstoryreader/static/icon.ico" --name OpenStoryReader --specpath build --paths "$PWD/src" --add-data "$PWD/src/openstoryreader/english.tsv:openstoryreader" --add-data "$PWD/src/openstoryreader/static:openstoryreader/static" --add-data "$PWD/src/openstoryreader/examples:openstoryreader/examples" --add-data "$PWD/src/openstoryreader/release/LICENSE:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/PRIVACY.md:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/source.zip:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/SECURITY.md:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/NOTICE.md:openstoryreader/release" @collect packaging/windows.py
 if ($LASTEXITCODE) { throw 'Build failed' }
 python packaging/offline.py
 if ($LASTEXITCODE) { throw 'Sample rendering failed' }
@@ -29,7 +32,9 @@ foreach ($line in Get-Content packaging/windows.txt) {
     Get-ChildItem -LiteralPath $folder.FullName -Recurse -File |
         Where-Object Name -Match '^(LICENSE|COPYING|NOTICE)' | Copy-Item -Destination $target.FullName
 }
-if ((python -c "import platform;print(platform.python_version())") -ne '3.13.7') { throw 'Review CPython source pin' }
+$pyver = python -c "import platform;print(platform.python_version())"
+if ($pyver -notlike '3.13.*') { throw "Expected Python 3.13.x, got $pyver" }
+if ($pyver -ne '3.13.7') { Write-Warning "Built with CPython $pyver (reference pin is 3.13.7)" }
 Copy-Item packaging/windows.txt,packaging/upstream.json $licenses
 Copy-Item docs/rights.md,docs/release.md dist/OpenStoryReader/
 Copy-Item packaging/licenses "$licenses/native" -Recurse

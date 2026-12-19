@@ -22,7 +22,7 @@ class Story(unittest.TestCase):
         pw = stack.enter_context(sync_playwright())
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         stack.callback(browser.close)
-        self.page = page = browser.new_page(viewport=dict(width=390,height=844),has_touch=True)
+        self.page = page = browser.new_page(locale='en-US', viewport=dict(width=390,height=844),has_touch=True)
         page.set_default_timeout(6000)
         self.errors = []
         page.on('pageerror',lambda error:self.errors.append(str(error)))
@@ -47,6 +47,12 @@ class Story(unittest.TestCase):
         expect(p.locator('#openStory')).to_have_text('Story activities')
         expect(p.locator('#search')).to_have_attribute('placeholder','Search all levels by ID or title')
         self.assertEqual(p.evaluate('serverText("PIN 不正确。")'),'Incorrect PIN.')
+        zh = self.page.context.browser.new_page(locale='zh-CN')
+        try:
+            zh.goto(self.page.url)
+            expect(zh.locator('html')).to_have_attribute('lang','zh-CN')
+        finally:
+            zh.close()
         with p.expect_navigation():
             p.select_option('header .language','zh-CN')
         p.reload()
