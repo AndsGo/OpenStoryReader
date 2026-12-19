@@ -23,12 +23,8 @@ def verify_portal(admin, shared, password):
         phone.set_default_timeout(8000)
         response = pc.goto(admin)
         assert '<section id="library" hidden>' in response.text()
-        expect(pc.locator('#unlock')).to_be_visible()
-        expect(pc.locator('#library')).to_be_hidden()
-        assert pc.evaluate("""()=>fetch('/learning',{method:'POST',headers:{'X-Reader':'learning',
-            'Content-Type':'application/json'},body:JSON.stringify({scope:state.scope,action:'load'})})
-            .then(r=>r.status)""") == 403
         setup_parent(pc)
+        expect(pc.locator('#library')).to_be_visible()
         expect(pc.locator('#mediaShelf')).to_be_hidden()
         for action in ('select','publish','preferences','import'):
             assert pc.evaluate("""a=>fetch('/'+a,{method:'POST',headers:{...permissions.headers(),
@@ -77,11 +73,6 @@ def verify_portal(admin, shared, password):
         expect(phone.locator('#backupSettings')).to_be_hidden()
         assert phone.evaluate("""()=>fetch('/backup',{method:'POST',headers:{'X-Reader':'manage'}})
             .then(r=>r.status)""") == 403
-        with pc.expect_navigation():
-            pc.click('#lock')
-        expect(pc.locator('#unlock')).to_be_visible()
-        expect(pc.locator('#unlock')).to_have_text('Unlock parent mode')
-        expect(pc.locator('#library')).to_be_hidden()
         browser.close()
 
 

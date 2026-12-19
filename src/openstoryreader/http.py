@@ -171,7 +171,7 @@ def current_version():
     try:
         return pkg_version('openstoryreader')
     except PackageNotFoundError:
-        return '1.7.0'
+        return '1.7.1'
 
 
 def _parse_ver(text):

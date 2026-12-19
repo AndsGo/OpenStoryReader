@@ -1,15 +1,18 @@
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 let catalog = [], book = null, page = 1, readingPages = [];
-let opening = 0;
+let opening = 0, visibleBooks = [], groupQueue = [], groupIndex = -1, autoNextTimer = null, autoPlayed = 0;
 const url = (id, part) => '/book/' + id + '/' + part;
 const shelfKey = item => item.series ? item.series + (item.level === item.series ? '' : ' · ' + item.level) : item.level;
 const hasCues = item => Boolean(item.hasReadingCues || item.cues);
 function shelf() {
   const query = $('search').value.trim().toLowerCase();
   const books = learning.filter(catalog,query);
+  visibleBooks = books;
   $('count').textContent = countBooks(books.length);
-  $('shelf').replaceChildren(...books.map(item => {
+  const multi = books.length > 1;
+  $('startGroup').hidden = $('startGroupPractice').hidden = !multi;
+  $('shelf').replaceChildren(...books.map((item, idx) => {
     const button = document.createElement('button');
     button.className = 'book';
     const cover = new Image();
@@ -22,7 +25,12 @@ function shelf() {
     title.textContent = item.title;
     button.append(cover, label, title);
     learning.decorate(button,item);
-    button.onclick = () => openBook(item);
+    button.onclick = () => {
+      groupQueue = visibleBooks.slice();
+      groupIndex = idx;
+      autoPlayed = 0;
+      openBook(item);
+    };
     return button;
   }));
 }
@@ -37,6 +45,9 @@ function showPage(n) {
   story.refresh();
   learning.visit();
   practice.refresh();
+  if (book && !book.hasAudio && n === readingPages.length && groupNav.hasNext()) {
+    showNextBanner(false);
+  }
 }
 function sync() {
   if ($('dictation').open || $('storyDialog').open || $('practiceDialog').open || learning.looping() || !book || !hasCues(book) || !$('auto').checked || audio.seeking) return;
@@ -96,9 +107,116 @@ async function openBook(item, reset=false) {
   }
   $('library').hidden = true;
   $('reader').hidden = false;
+  cancelAutoNext();
+  $('nextBookBanner').hidden = true;
+  updateGroupBar();
   learning.resume(reset);
   window.scrollTo(0, 0);
 }
+function firstUnfinished(list) {
+  const hist = learning.history?.() || {};
+  const idx = list.findIndex(b => {
+    const h = hist[b.id];
+    return !h || h.seen.length < h.total;
+  });
+  return idx >= 0 ? idx : 0;
+}
+function cancelAutoNext() {
+  if (autoNextTimer) { clearInterval(autoNextTimer); autoNextTimer = null; }
+  $('cancelAutoNext').hidden = true;
+}
+function updateGroupBar() {
+  const inGroup = groupQueue.length > 1 && groupIndex >= 0 && groupQueue[groupIndex]?.id === book?.id;
+  $('groupBar').hidden = !inGroup;
+  if (!inGroup) return;
+  $('groupPos').textContent = tr('本组第 {} 本', (groupIndex + 1) + ' / ' + groupQueue.length);
+  $('prevBook').disabled = groupIndex <= 0;
+  $('nextBook').disabled = groupIndex >= groupQueue.length - 1;
+}
+function showNextBanner(fromAudioEnd) {
+  if (!groupNav.hasNext()) return;
+  const next = groupQueue[groupIndex + 1];
+  cancelAutoNext();
+  $('nextBookBanner').hidden = false;
+  $('goNextBook').textContent = tr('下一本：') + next.title + ' →';
+  $('goNextBook').onclick = () => { autoPlayed = 0; openGroupIndex(groupIndex + 1, {autoplay: fromAudioEnd && next.hasAudio, reset: true}); };
+  if (fromAudioEnd && $('autoNext').checked) {
+    const limit = Number($('autoLimit').value) || 0;
+    if (limit > 0 && autoPlayed >= limit) {
+      $('nextBookText').textContent = tr('已完成本轮连播（{} 本），可点击继续：', limit);
+      return;
+    }
+    if (!next.hasAudio) {
+      $('nextBookText').textContent = tr('本书读完！下一本没有朗读音频，请手动切换：');
+      return;
+    }
+    let left = 3;
+    $('cancelAutoNext').hidden = false;
+    $('nextBookText').textContent = tr('本书读完！{} 秒后自动播放下一本…', left);
+    autoNextTimer = setInterval(() => {
+      left--;
+      if (left <= 0) {
+        cancelAutoNext();
+        autoPlayed++;
+        openGroupIndex(groupIndex + 1, {autoplay: true, reset: true});
+      } else {
+        $('nextBookText').textContent = tr('本书读完！{} 秒后自动播放下一本…', left);
+      }
+    }, 1000);
+  } else {
+    $('nextBookText').textContent = tr('本书读完！继续阅读下一本：');
+  }
+}
+async function openGroupIndex(idx, opts = {}) {
+  if (idx < 0 || idx >= groupQueue.length) return;
+  cancelAutoNext();
+  if (book) {
+    story.close();
+    practice.close();
+    vocabulary.clear();
+    learning.leave();
+    audio.pause();
+  }
+  groupIndex = idx;
+  await openBook(groupQueue[idx], Boolean(opts.reset));
+  if (opts.autoplay && book?.hasAudio) {
+    try { await audio.play(); } catch {}
+  }
+  if (opts.openPractice && book) {
+    $('openPractice').click();
+  }
+}
+const groupNav = {
+  hasNext: () => groupQueue.length > 1 && groupIndex >= 0 && groupIndex < groupQueue.length - 1 && groupQueue[groupIndex]?.id === book?.id,
+  nextTitle: () => (groupNav.hasNext() ? groupQueue[groupIndex + 1].title : ''),
+  nextPractice: () => {
+    if (groupNav.hasNext()) openGroupIndex(groupIndex + 1, {openPractice: true, reset: true});
+  },
+};
+function shouldReset(item) {
+  const h = learning.history?.()?.[item.id];
+  return Boolean(h && h.page >= h.total);
+}
+$('startGroup').onclick = () => {
+  if (!visibleBooks.length) return;
+  groupQueue = visibleBooks.slice();
+  autoPlayed = 0;
+  const idx = firstUnfinished(groupQueue);
+  openGroupIndex(idx, {autoplay: true, reset: shouldReset(groupQueue[idx])});
+};
+$('startGroupPractice').onclick = () => {
+  if (!visibleBooks.length) return;
+  groupQueue = visibleBooks.slice();
+  autoPlayed = 0;
+  const idx = firstUnfinished(groupQueue);
+  openGroupIndex(idx, {openPractice: true, reset: shouldReset(groupQueue[idx])});
+};
+$('prevBook').onclick = () => { autoPlayed = 0; openGroupIndex(groupIndex - 1); };
+$('nextBook').onclick = () => { autoPlayed = 0; openGroupIndex(groupIndex + 1); };
+$('cancelAutoNext').onclick = () => {
+  cancelAutoNext();
+  $('nextBookText').textContent = tr('已取消自动连播，可手动进入下一本：');
+};
 $('search').oninput = shelf;
 $('level').onchange = () => { $('search').value = ''; shelf(); };
 let touchStart;
@@ -119,7 +237,10 @@ audio.ontimeupdate = sync;
 audio.onseeked = sync;
 audio.onplay = () => $('listen').textContent = tr('暂停');
 audio.onpause = () => $('listen').textContent = tr('继续听读');
-audio.onended = () => $('listen').textContent = tr('再听一遍');
+audio.onended = () => {
+  $('listen').textContent = tr('再听一遍');
+  if (!learning.looping() && groupNav.hasNext()) showNextBanner(true);
+};
 $('listen').onclick = async () => {
   try {
     if (audio.paused) {
@@ -129,6 +250,8 @@ $('listen').onclick = async () => {
   } catch { $('status').textContent = tr('音频播放失败，请重试。'); }
 };
 $('back').onclick = () => {
+  cancelAutoNext();
+  autoPlayed = 0;
   story.close();
   practice.close();
   vocabulary.clear();
@@ -488,7 +611,6 @@ async function init() {
   if (state.portal) {
     $('library').hidden=$('mediaShelf').hidden=true;
     $('portalIntro').hidden=false;
-    $('lock').textContent=tr('锁定管理页');
   }
   if (!await permissions.init()) return;
   await learning.init(state.scope);

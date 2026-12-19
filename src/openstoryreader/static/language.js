@@ -756,6 +756,29 @@ const english = {
   "已是最新版 (v{})": "Up to date (v{})",
   "无法连接 GitHub 检查更新，请稍后再试。": "Could not reach GitHub to check for updates. Try again later.",
   "检查更新失败。": "Update check failed.",
+  "设备与录音": "Devices & recording",
+  "家庭设备与录音权限": "Family devices & recording",
+  "请家长在本机「设备与录音」核对设备码并分配读者。": "Ask a parent to check the device code in Devices & recording and assign a reader.",
+  "录音关闭或无法验证。家长可在「设备与录音」中开启。": "Recording is off or could not be verified. Enable it in Devices & recording.",
+  "▶ 连续听读": "▶ Play group",
+  "连续跟读": "Practice group",
+  "‹ 上一本": "‹ Prev book",
+  "下一本 ›": "Next book ›",
+  "自动连播下一本": "Auto-play next book",
+  "连播上限": "Auto-play limit",
+  "最多连播 5 本": "Up to 5 books",
+  "最多连播 10 本": "Up to 10 books",
+  "不限本数": "No limit",
+  "取消自动连播": "Cancel auto-play",
+  "本组第 {} 本": "Book {} in group",
+  "下一本：": "Next: ",
+  "已完成本轮连播（{} 本），可点击继续：": "Finished {} books in a row. Tap to continue:",
+  "本书读完！下一本没有朗读音频，请手动切换：": "Book finished! The next book has no audio:",
+  "本书读完！{} 秒后自动播放下一本…": "Book finished! Playing next book in {}s…",
+  "本书读完！继续阅读下一本：": "Book finished! Continue to next book:",
+  "已取消自动连播，可手动进入下一本：": "Auto-play canceled. Continue manually:",
+  "完成本页并跟读下一本 →": "Finish & practice next book →",
+  "完成本页并跟读下一本：": "Finish & practice next: ",
 
 };
 
@@ -795,7 +818,7 @@ function countBooks(count) {
     const guide=document.querySelector('footer a[href$="README.zh-CN.md"]');
     if (guide) guide.href=guide.href.replace('README.zh-CN.md','README.md');
   }
-  for (const target of document.querySelectorAll('header,#pinDialog,#picker,#blocked,body>h2')) {
+  for (const target of document.querySelectorAll('header,#picker,#blocked,body>h2')) {
     const menu=document.createElement('select');
     menu.className='language';
     menu.setAttribute('aria-label',tr('语言'));

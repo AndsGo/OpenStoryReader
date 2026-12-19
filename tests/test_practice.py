@@ -52,10 +52,8 @@ class Practice(unittest.TestCase):
             upload('restore', upload('preview')['digest'])
             self.assertEqual(load()[0]['practice'], expected)
         with self.assertRaises(PermissionError):
-            access(self.path, 'demo', False, {}, dict(action='recording', enabled=True), portal=True)
-        access(self.path, 'demo', False, {}, dict(action='setup', pin='123456'))
-        with self.assertRaises(PermissionError):
-            access(self.path, 'demo', False, {}, dict(action='recording', enabled=True))
+            access(self.path, 'demo', True, {'X-Device': 'a' * 64}, dict(action='recording', enabled=True))
+        self.assertTrue(access(self.path, 'demo', False, {}, dict(action='recording', enabled=True))['recording'])
 
     def reader(self):
         stack = self.enterContext(ExitStack())

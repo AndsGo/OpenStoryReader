@@ -40,8 +40,7 @@ class Management(unittest.TestCase):
                 Thread(target=server.serve_forever, daemon=True).start()
                 base = f'http://127.0.0.1:{server.server_port}'
                 page.goto(base)
-                # First run opens directly in a writable default library with optional PIN.
-                expect(page.locator('#pinDialog')).to_be_hidden()
+                # First run opens directly in a writable default library.
                 expect(page.locator('#picker')).to_be_hidden()
                 expect(page.locator('.book')).to_have_count(3)
                 expect(page.locator('#newBook')).to_be_visible()

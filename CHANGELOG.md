@@ -1,3 +1,10 @@
+# 1.7.1 · 2026-12-19
+
+- Removed the parent PIN lock system for a cleaner family-first UI while preserving read-only LAN sharing, per-device reader approval and recording permissions in `access.sqlite3`.
+- Added continuous group listening & read-aloud handoff: launch **Play group** or **Practice group** directly from any level, favorites or search result; switch **Prev book / Next book** inside the reader; optional auto-play next book with a 5/10/unlimited cap; and one-tap **Finish & practice next book** on the last page of read-aloud practice.
+- 移除家长 PIN 锁体系，大幅精简顶栏和日常操作；保留手机/平板只读共享、设备审批分配读者及录音权限开关（数据库结构兼容，无需迁移）。
+- 新增按级别/收藏/搜索结果的**连续听读**与**连续跟读衔接**：书架一键开跑自动定位下一本未读完绘本，阅读页内支持「上一本 / 下一本」、读完过场提示、可选「自动连播下一本」（可设 5/10 本上限），以及逐页跟读末页一键衔接下一本第 1 页继续跟读。
+
 # 1.7.0 · 2026-12-19
 
 - Effortless local onboarding: auto-detect browser language, auto-create a writable default library seeded with the three sample books, and make the parent PIN optional on local loopback (while keeping Docker parent portals and LAN sharing strictly locked).

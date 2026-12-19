@@ -109,7 +109,7 @@ const practice = (() => {
       erase();
       message(tr('无法确认录音许可，已清除本页录音。'));
     }
-    $('recordHint').textContent=ok?(location.protocol==='https:'?tr('HTTPS 已连接。'):'')+tr('点击开始才使用麦克风。'):tr('录音关闭或无法验证。家长可在「设备与 PIN」中开启。');
+    $('recordHint').textContent=ok?(location.protocol==='https:'?tr('HTTPS 已连接。'):'')+tr('点击开始才使用麦克风。'):tr('录音关闭或无法验证。家长可在「设备与录音」中开启。');
     controls();
     return ok;
   }
@@ -130,6 +130,9 @@ const practice = (() => {
     $('practiceCount').textContent=tr('已练 ')+learning.practiceCount()+tr(' 次');
     $('practicePrev').disabled=page===1;
     $('practiceNext').disabled=page===readingPages.length;
+    const canNextBook = page===readingPages.length && typeof groupNav!=='undefined' && groupNav.hasNext();
+    $('practiceNextBook').hidden = !canNextBook;
+    if (canNextBook) $('practiceNextBook').textContent = tr('完成本页并跟读下一本：') + groupNav.nextTitle() + ' →';
     message(start==null?tr('本页没有独立朗读，可看图自主朗读。'):tr('先听本页朗读，再试着读一遍。')+(book.audioSource==='synthetic'||book.syntheticPages?.length?tr('本书含合成朗读。'):''));
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       $('recordHint').textContent=!window.isSecureContext
@@ -222,6 +225,10 @@ const practice = (() => {
     learning.logPractice();
     close();
     $('status').textContent=tr('第 ')+page+tr(' 页练习已记入阅读统计。');
+  };
+  $('practiceNextBook').onclick=()=>{
+    learning.logPractice();
+    groupNav.nextPractice();
   };
   $('exitPractice').onclick=close;
   dialog.oncancel=e=>{ e.preventDefault(); close(); };

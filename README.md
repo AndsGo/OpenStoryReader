@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">Turn PDF picture books and MP3s into read-aloud books.</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ Live demo · Read three books without installing or signing up</a></strong></p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.7.0 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/guide.md">Handbook</a> · <a href="CHANGELOG.md">v1.7.1 notes</a> · <a href="ROADMAP.md">Roadmap</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)
@@ -13,7 +13,7 @@
 
 Mark where each page starts or use local Whisper to suggest timings. Review and publish them so children can listen and follow along on a computer, tablet or phone. Books and family records stay on your devices. No cloud account required.
 
-**Language** · The installed reader and [live demo](https://andsgo.github.io/OpenStoryReader/) follow your browser language automatically (Chinese or English) and can be switched from the header menu at any time. On first launch, the local reader creates a writable default library seeded with the three sample books; a parent PIN is optional and can be set whenever you want to lock settings or manage family devices.
+**Language** · The installed reader and [live demo](https://andsgo.github.io/OpenStoryReader/) follow your browser language automatically (Chinese or English) and can be switched from the header menu at any time. On first launch, the local reader creates a writable default library seeded with the three sample books—no account or PIN setup required.
 
 The live demo narrates all 11 pages with synthetic English speech, automatic turns, speed controls and repeat. It saves no progress. The local examples below keep silent pages for manual practice.
 

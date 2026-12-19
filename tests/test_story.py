@@ -46,7 +46,7 @@ class Story(unittest.TestCase):
         expect(p.locator('html')).to_have_attribute('lang','en')
         expect(p.locator('#openStory')).to_have_text('Story activities')
         expect(p.locator('#search')).to_have_attribute('placeholder','Search all levels by ID or title')
-        self.assertEqual(p.evaluate('serverText("PIN 不正确。")'),'Incorrect PIN.')
+        self.assertEqual(p.evaluate('serverText("家庭密码至少需要 12 个字符。")'),'Family password must contain at least 12 characters.')
         zh = self.page.context.browser.new_page(locale='zh-CN')
         try:
             zh.goto(self.page.url)

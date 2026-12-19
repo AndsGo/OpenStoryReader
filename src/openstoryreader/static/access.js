@@ -1,8 +1,8 @@
 const permissions = (() => {
-  const session='osr.parent', device='osr.device';
-  let key, operation, noPin=false;
+  const device='osr.device';
+  let key;
   function headers() {
-    return state.readOnly ? {'X-Device':key} : {'X-Parent':sessionStorage.getItem(session)||''};
+    return state.readOnly ? {'X-Device':key} : {};
   }
   async function request(action,fields={},signal) {
     const response=await fetch('/access',{method:'POST',signal,headers:{...headers(),'X-Reader':'access',
@@ -12,39 +12,6 @@ const permissions = (() => {
     if (result.error) throw Error(serverText(result.error));
     return result;
   }
-  function pin(action) {
-    operation=action;
-    $('pinForm').reset();
-    $('pinError').textContent='';
-    $('pinTitle').textContent={setup:tr('首次设置家长 PIN'),change:tr('修改家长 PIN'),unlock:tr('家长解锁')}[action];
-    $('againLabel').hidden=$('again').disabled=action==='unlock';
-    $('oldLabel').hidden=$('oldPin').disabled=action!=='change';
-    $('pinDialog').showModal();
-  }
-  $('cancelPin').onclick=()=>$('pinDialog').close();
-  $('pinDialog').onclose=()=>$('pinForm').reset();
-  $('pinForm').onsubmit=async e=>{
-    e.preventDefault();
-    const value=$('pin').value;
-    if (operation!=='unlock' && $('again').value!==value) {
-      $('pinError').textContent=tr('两次输入不一致。');
-      return;
-    }
-    $('submitPin').disabled=true;
-    try {
-      const result=await request(operation,operation==='change'?{pin:$('oldPin').value,newPin:value}:{pin:value});
-      sessionStorage.setItem(session,result.secret);
-      location.reload();
-    } catch(e) { $('pinError').textContent=e.message; }
-    finally { $('submitPin').disabled=false; }
-  };
-  $('lock').onclick=async()=>{
-    try {
-      await request('lock');
-      sessionStorage.removeItem(session);
-      location.reload();
-    } catch(e) { alert(e.message); }
-  };
   async function devices(action='list',fields={}) {
     $('accessError').textContent='';
     try {
@@ -86,7 +53,6 @@ const permissions = (() => {
   $('permissions').onclick=()=>{ $('accessDialog').showModal(); devices(); };
   $('refreshDevices').onclick=()=>devices();
   $('closeAccess').onclick=()=>$('accessDialog').close();
-  $('changePin').onclick=()=>pin(noPin?'setup':'change');
   $('retryAccess').onclick=()=>location.reload();
   $('blocked').oncancel=e=>e.preventDefault();
   function block() {
@@ -108,33 +74,14 @@ const permissions = (() => {
     }
     const status=await request('status');
     state.parent=status.role==='parent';
-    noPin=!state.readOnly && !!status.setup;
-    $('changePin').textContent=noPin?tr('设置家长 PIN'):tr('修改 PIN');
-    $('mode').textContent=state.parent?(noPin?tr('本机模式 · 未设 PIN'):tr('家长模式 · 10 分钟内有效')):tr('儿童模式');
     if (state.readOnly) {
       $('deviceCode').textContent=tr('设备码 ')+status.code;
-      $('mode').textContent+=' · '+status.code;
+      $('mode').hidden=false;
+      $('mode').textContent=tr('设备码 ')+status.code;
       if (status.role==='blocked') { block(); return false; }
-    } else {
-      $('unlock').hidden=state.parent && !noPin;
-      $('unlock').textContent=noPin?tr('设置家长 PIN'):tr('家长解锁');
-      $('unlock').onclick=()=>pin(noPin?'setup':'unlock');
-      if (state.portal && !state.parent) {
-        $('mode').textContent=tr('管理页已锁定');
-        $('portalHelp').textContent=status.setup?tr('请先设置独立的家长 PIN。'):tr('请用家长 PIN 解锁后管理家庭学习数据。');
-        return false;
-      }
     }
     $('profiles').hidden=$('permissions').hidden=!state.parent;
-    $('lock').hidden=!state.parent || noPin;
     if (!state.parent) state.demo=true;
-    else if (status.remaining!=null) {
-      setTimeout(()=>location.reload(),Math.ceil(status.remaining*1000)+100);
-      setInterval(async()=>{
-        try { if ((await request('status')).role!=='parent') location.reload(); }
-        catch { sessionStorage.removeItem(session); location.reload(); }
-      },5000);
-    }
     return true;
   }
   return {headers,init,block,recording:async()=>(await request('status',{},AbortSignal.timeout(5000))).recording};

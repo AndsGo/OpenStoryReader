@@ -4,7 +4,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
-from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -14,28 +13,19 @@ from openstoryreader.http import DEMO, create_server
 
 
 class Access(unittest.TestCase):
-    def test_pin_and_expiry(self):
+    def test_local_and_shared_permissions(self):
         with TemporaryDirectory() as tmp:
-            path = Path(tmp)/'learning.sqlite3'
-            def call(action, secret='', **fields):
-                return access(path, 'demo', False, {'X-Parent':secret}, dict(action=action, **fields))
-            with patch('openstoryreader.access.time.time', return_value=100):
-                # Optional PIN on local loopback; portal stays locked until PIN is set.
-                self.assertEqual(call('status')['role'], 'parent')
-                self.assertTrue(call('status')['setup'])
-                self.assertEqual(access(path, 'demo', False, {}, dict(action='status'), portal=True)['role'], 'all')
-                secret = call('setup', pin='123456')['secret']
-                self.assertIn('error', call('setup', pin='111111'))
-                self.assertEqual(call('status', secret)['role'], 'parent')
-                new = call('change', pin='123456', newPin='234567')['secret']
-                self.assertEqual(call('status', secret)['role'], 'all')
-                for _ in range(5):
-                    self.assertIn('error', call('unlock', pin='123456'))
-                self.assertIn('error', call('unlock', pin='234567'))
-            with patch('openstoryreader.access.time.time', return_value=701):
-                self.assertEqual(call('status', new)['role'], 'all')
-                self.assertIn('secret', call('unlock', pin='234567'))
-            self.assertNotIn(b'234567', path.with_name('access.sqlite3').read_bytes())
+            path = Path(tmp) / 'learning.sqlite3'
+            self.assertEqual(access(path, 'demo', False, {}, dict(action='status'))['role'], 'parent')
+            self.assertTrue(access(path, 'demo', False, {}, dict(action='recording', enabled=True))['recording'])
+            self.assertFalse(access(path, 'demo', False, {}, dict(action='recording', enabled=False))['recording'])
+            with self.assertRaises(PermissionError):
+                access(path, 'demo', True, {}, dict(action='status'))
+            with self.assertRaises(PermissionError):
+                access(path, 'demo', True, {'X-Device': 'a' * 64}, dict(action='recording', enabled=True))
+            device = access(path, 'demo', True, {'X-Device': 'a' * 64}, dict(action='status'))
+            self.assertEqual(device['role'], 'all')
+            self.assertEqual(len(device['code']), 10)
 
     def test_child_and_devices(self):
         with TemporaryDirectory() as tmp, ExitStack() as stack:
@@ -57,7 +47,7 @@ class Access(unittest.TestCase):
             pc.goto(urls[0])
             setup_parent(pc)
             pc.click('#profiles')
-            pc.fill('#nickname','Mia')
+            pc.fill('#nickname', 'Mia')
             pc.click('#addProfile')
             expect(pc.locator('#syncState')).to_have_text('Synced')
             ids = pc.evaluate('learning.readers().map(c=>c.id)')
@@ -68,38 +58,24 @@ class Access(unittest.TestCase):
             expect(phone.locator('#blocked')).to_be_visible()
             pc.click('#refreshDevices')
             with pc.expect_response('**/access'):
-                pc.select_option('#devices select',ids[1])
+                pc.select_option('#devices select', ids[1])
             phone.click('#retryAccess')
             expect(phone.locator('#profile option')).to_have_text(['Mia'])
+
             def attempt(page, action, pid):
                 return page.evaluate("""([action,id])=>fetch('/learning',{method:'POST',
                     headers:{...permissions.headers(),'X-Reader':'learning','Content-Type':'application/json'},
-                    body:JSON.stringify({scope:state.scope,action,id})}).then(r=>r.status)""", [action,pid])
-            self.assertEqual(attempt(phone,'read',ids[0]),403)
-            self.assertEqual(attempt(phone,'word',ids[0]),403)
-            self.assertEqual(attempt(phone,'practice',ids[0]),403)
-            self.assertEqual(attempt(phone,'dictation',ids[0]),403)
-            self.assertEqual(attempt(phone,'remove',ids[1]),403)
+                    body:JSON.stringify({scope:state.scope,action,id})}).then(r=>r.status)""", [action, pid])
+
+            self.assertEqual(attempt(phone, 'read', ids[0]), 403)
+            self.assertEqual(attempt(phone, 'word', ids[0]), 403)
+            self.assertEqual(attempt(phone, 'practice', ids[0]), 403)
+            self.assertEqual(attempt(phone, 'dictation', ids[0]), 403)
+            self.assertEqual(attempt(phone, 'remove', ids[1]), 403)
             phone.click('.book')
             phone.click('#back')
             expect(phone.locator('#syncState')).to_have_text('Synced')
             with pc.expect_response('**/access'):
-                pc.select_option('#devices select','blocked')
-            self.assertEqual(attempt(phone,'load',ids[1]),403)
+                pc.select_option('#devices select', 'blocked')
+            self.assertEqual(attempt(phone, 'load', ids[1]), 403)
             pc.click('#closeAccess')
-            with pc.expect_navigation():
-                pc.click('#lock')
-            expect(pc.locator('#unlock')).to_have_text('Unlock parent mode')
-            expect(pc.locator('#profiles')).to_be_hidden()
-            for action in ('add','remove','rename','migrate'):
-                self.assertEqual(attempt(pc,action,ids[0]),403)
-            for action in ('goal','backup','restore','preview','preferences','select'):
-                self.assertEqual(pc.evaluate("""a=>fetch('/'+a,{method:'POST',
-                    headers:{'X-Reader':'manage'}}).then(r=>r.status)""",action),403)
-            pc.click('#unlock')
-            pc.fill('#pin','555555')
-            pc.click('#submitPin')
-            expect(pc.locator('#pinError')).to_contain_text('Incorrect')
-            pc.fill('#pin','123456')
-            pc.click('#submitPin')
-            expect(pc.locator('#lock')).to_be_visible()
