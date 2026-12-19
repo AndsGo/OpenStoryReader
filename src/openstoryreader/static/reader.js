@@ -102,6 +102,24 @@ function openContinue() {
 $('continueCard').onclick = e => { if (e.target !== $('continueBtn')) openContinue(); };
 $('continueBtn').onclick = openContinue;
 $('loadMore').onclick = () => { shelfLimit += 60; shelf(true); };
+const prefetched = new Set();
+function prefetchPages(n) {
+  if (!book) return;
+  const targets = new Set();
+  if (n < readingPages.length) targets.add(n);
+  if (n + 1 < readingPages.length) targets.add(n + 1);
+  for (let i = n; i < readingPages.length; i++) {
+    if (readingPages[i][1] !== null) { targets.add(i); break; }
+  }
+  targets.forEach(idx => {
+    const src = url(book.id, readingPages[idx][0]);
+    if (prefetched.has(src)) return;
+    prefetched.add(src);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  });
+}
 function showPage(n) {
   page = n;
   $('page').src = url(book.id, readingPages[n - 1][0]);
@@ -109,6 +127,7 @@ function showPage(n) {
   $('counter').textContent = n + ' / ' + readingPages.length;
   $('prev').disabled = n === 1;
   $('next').disabled = n === readingPages.length;
+  prefetchPages(n);
   vocabulary.page();
   story.refresh();
   learning.visit();
@@ -117,11 +136,13 @@ function showPage(n) {
     showNextBanner(false);
   }
 }
+const SYNC_LEAD = 0.15;
 function sync() {
   if ($('dictation').open || $('storyDialog').open || $('practiceDialog').open || learning.looping() || !book || !hasCues(book) || !$('auto').checked || audio.seeking) return;
+  const targetTime = audio.currentTime + (!audio.paused && !audio.ended ? SYNC_LEAD : 0);
   let current = 1;
   readingPages.forEach(([, time], index) => {
-    if (time !== null && time <= audio.currentTime) current = index + 1;
+    if (time !== null && time <= targetTime) current = index + 1;
   });
   if (current !== page) showPage(current);
 }
@@ -150,6 +171,7 @@ async function openBook(item, reset=false) {
   }
   if (request !== opening) return;
   $('error').textContent = '';
+  prefetched.clear();
   readingPages = pages;
   book = item;
   $('title').textContent = item.id + ' · ' + item.title;
@@ -335,15 +357,29 @@ $('scrubber').onchange = () => {
     sync();
   }
 };
+let syncRaf = 0;
+function stopSyncLoop() {
+  if (syncRaf) { cancelAnimationFrame(syncRaf); syncRaf = 0; }
+}
+function tickSync() {
+  if (audio.paused || audio.ended) { syncRaf = 0; return; }
+  sync();
+  updateScrubber();
+  syncRaf = requestAnimationFrame(tickSync);
+}
+function startSyncLoop() {
+  if (!syncRaf && !audio.paused && !audio.ended) syncRaf = requestAnimationFrame(tickSync);
+}
 audio.addEventListener('loadedmetadata', updateScrubber);
 audio.addEventListener('durationchange', updateScrubber);
 audio.addEventListener('timeupdate', updateScrubber);
 audio.addEventListener('seeked', updateScrubber);
 audio.ontimeupdate = sync;
 audio.onseeked = sync;
-audio.onplay = () => $('listen').textContent = tr('暂停');
-audio.onpause = () => $('listen').textContent = tr('继续听读');
+audio.onplay = () => { $('listen').textContent = tr('暂停'); startSyncLoop(); };
+audio.onpause = () => { $('listen').textContent = tr('继续听读'); stopSyncLoop(); };
 audio.onended = () => {
+  stopSyncLoop();
   $('listen').textContent = tr('再听一遍');
   if (!learning.looping() && groupNav.hasNext()) showNextBanner(true);
 };
@@ -359,6 +395,7 @@ $('listen').onclick = async () => {
   } catch { $('status').textContent = tr('音频播放失败，请重试。'); }
 };
 $('back').onclick = () => {
+  stopSyncLoop();
   cancelAutoNext();
   autoPlayed = 0;
   story.close();

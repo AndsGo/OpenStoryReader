@@ -1,3 +1,8 @@
+# 1.9.2 · 2026-12-19
+
+- **Snappier audio-to-page auto-turn**: switched active playback sync from ~250ms `timeupdate` to a 60Hz `requestAnimationFrame` loop (stopped on pause/exit), added background prefetching for the next 1–2 pages plus the next timed page (handling spread books), and added a subtle 0.15s visual lead-in during playback so pages flip right as narration begins.
+- **更精准跟手的听读自动翻页**：音频播放期间改用 60Hz `requestAnimationFrame` 高频驱动翻页与进度条（暂停即停），新增下 1~2 页及下一个有时间点页面的后台静默预加载（兼容对开拆分绘本，到点 0ms 瞬切），并加入 0.15 秒自然视觉提前量，消除约 0.5 秒的翻页滞后感。
+
 # 1.9.1 · 2026-12-19
 
 - Dynamically inject the package version into the web footer from `current_version()` instead of a hardcoded string, fixing automated updater probe verification.
