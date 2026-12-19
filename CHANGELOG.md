@@ -1,3 +1,8 @@
+# 1.9.1 · 2026-12-19
+
+- Dynamically inject the package version into the web footer from `current_version()` instead of a hardcoded string, fixing automated updater probe verification.
+- 修复页脚版本号硬编码导致的在线升级探活校验失败，改为由服务端动态注入当前包版本号。
+
 # 1.9.0 · 2026-12-19
 
 - **Zero-friction family UX**: added password-free QR pairing links (`/pair/<token>` sets an `HttpOnly; SameSite=Lax` cookie so phones/tablets open directly on scan), a shelf **Continue Reading** hero card with one-tap resume, web **Delete book** from the book menu and editor, and a collapsible auto-wrapping level grid (no horizontal scrolling for 30+ level libraries).

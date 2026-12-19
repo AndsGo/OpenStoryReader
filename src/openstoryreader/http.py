@@ -198,7 +198,7 @@ def current_version():
     try:
         return pkg_version('openstoryreader')
     except PackageNotFoundError:
-        return '1.9.0'
+        return '1.9.1'
 
 
 def _parse_ver(text):
@@ -515,7 +515,7 @@ class Reader(BaseHTTPRequestHandler):
         if not self.authorized():
             return
         if path == '/':
-            html = (STATIC / 'index.html').read_text('utf8')
+            html = (STATIC / 'index.html').read_text('utf8').replace('__VERSION__', current_version())
             if self.server.portal:
                 html = html.replace('<section id="library">', '<section id="library" hidden>')
             if not (STATIC.parent / 'release/source.zip').is_file():
