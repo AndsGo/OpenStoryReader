@@ -40,6 +40,7 @@ function shelf(keepLimit = false) {
   const multi = books.length > 1;
   $('startGroup').hidden = $('startGroupPractice').hidden = !multi;
   $('exportGroupBtn').hidden = !state?.parent || state.readOnly || state.portal || !books.length;
+  $('batchAlignBtn').hidden = !state?.parent || state.demo || state.readOnly || state.portal || !books.some(b => b.hasAudio && !hasCues(b));
   const shown = books.slice(0, shelfLimit);
   $('shelf').replaceChildren(...shown.map((item, idx) => {
     const button = document.createElement('button');
@@ -65,7 +66,41 @@ function shelf(keepLimit = false) {
   const remaining = books.length - shown.length;
   $('loadMoreWrap').hidden = remaining <= 0;
   if (remaining > 0) $('loadMore').textContent = tr('加载更多（剩余 {} 本）', remaining);
+  renderLevelChips();
+  renderContinueCard(query);
 }
+let continueTarget = null;
+function renderContinueCard(query) {
+  const card = $('continueCard');
+  if (!card) return;
+  if (query || !catalog.length) { card.hidden = true; continueTarget = null; return; }
+  const hist = learning.history?.() || {};
+  let best = null, bestLast = -1;
+  for (const item of catalog) {
+    const h = hist[item.id];
+    if (h && h.last > bestLast) { bestLast = h.last; best = {item, h}; }
+  }
+  if (!best) { card.hidden = true; continueTarget = null; return; }
+  continueTarget = best.item;
+  $('continueCover').src = url(best.item.id, best.item.coverPage || 'page/1');
+  $('continueMeta').textContent = tr('接着上次读 · 第 ') + best.h.page + ' / ' + best.h.total + tr(' 页');
+  $('continueTitle').textContent = best.item.title;
+  $('continueBtn').textContent = best.item.hasAudio ? tr('▶ 继续听读') : tr('继续阅读');
+  card.hidden = false;
+}
+function openContinue() {
+  if (!continueTarget) return;
+  groupQueue = visibleBooks.slice();
+  const idx = groupQueue.findIndex(b => b.id === continueTarget.id);
+  groupIndex = idx;
+  autoPlayed = 0;
+  const reset = shouldReset(continueTarget);
+  openBook(continueTarget, reset).then(() => {
+    if (book?.hasAudio) audio.play().catch(() => {});
+  });
+}
+$('continueCard').onclick = e => { if (e.target !== $('continueBtn')) openContinue(); };
+$('continueBtn').onclick = openContinue;
 $('loadMore').onclick = () => { shelfLimit += 60; shelf(true); };
 function showPage(n) {
   page = n;
@@ -133,7 +168,9 @@ async function openBook(item, reset=false) {
   $('auto').checked = true;
   $('listen').textContent = tr('开始听读');
   $('listen').disabled = !item.hasAudio;
-  audio.hidden = !item.hasAudio;
+  $('audioBar').hidden = !item.hasAudio;
+  $('scrubber').value = 0;
+  $('audioTime').textContent = '0:00 / 0:00';
   if (item.hasAudio) audio.src = url(item.id, 'audio');
   else {
     audio.removeAttribute('src');
@@ -274,6 +311,34 @@ $('paper').addEventListener('touchend', e => {
 $('prev').onclick = () => turn(-1);
 $('next').onclick = () => turn(1);
 $('auto').onchange = () => { learning.stopLoop(); sync(); learning.save(); };
+function fmtTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const s = Math.floor(sec);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function updateScrubber() {
+  const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (book?.audioDurationSeconds || 0);
+  if (dur > 0) $('scrubber').max = dur;
+  if (!scrubberDragging) $('scrubber').value = Math.min(dur || 100, audio.currentTime || 0);
+  $('audioTime').textContent = fmtTime(audio.currentTime || 0) + ' / ' + fmtTime(dur);
+}
+let scrubberDragging = false;
+$('scrubber').oninput = () => {
+  scrubberDragging = true;
+  const dur = Number($('scrubber').max) || 0;
+  $('audioTime').textContent = fmtTime(Number($('scrubber').value)) + ' / ' + fmtTime(dur);
+};
+$('scrubber').onchange = () => {
+  scrubberDragging = false;
+  if (book?.hasAudio) {
+    audio.currentTime = Number($('scrubber').value);
+    sync();
+  }
+};
+audio.addEventListener('loadedmetadata', updateScrubber);
+audio.addEventListener('durationchange', updateScrubber);
+audio.addEventListener('timeupdate', updateScrubber);
+audio.addEventListener('seeked', updateScrubber);
 audio.ontimeupdate = sync;
 audio.onseeked = sync;
 audio.onplay = () => $('listen').textContent = tr('暂停');
@@ -332,6 +397,7 @@ async function refresh(id) {
   const options = levels.map(l=>new Option(l,l));
   if (levels.length > 1) options.unshift(new Option(tr('全部绘本'),''));
   $('level').replaceChildren(...options);
+  renderLevelChips();
   const item = catalog.find(b=>b.id===id);
   if (item) { $('level').value = shelfKey(item); learning.all(); }
   else if (levels.includes(selected)) $('level').value = selected;
@@ -339,6 +405,35 @@ async function refresh(id) {
   shelf();
   if (item && book) { book = item; $('title').textContent = item.id + ' · ' + item.title; }
 }
+let levelsExpanded = false;
+function renderLevelChips() {
+  const bar = $('levelBar'), box = $('levelChips'), toggle = $('toggleLevels');
+  const opts = [...$('level').options];
+  const show = !$('level').hidden && opts.length > 2;
+  bar.hidden = !show;
+  if (!show) return;
+  const cur = $('level').value;
+  const many = opts.length > 10;
+  box.classList.toggle('collapsed', many && !levelsExpanded);
+  toggle.hidden = !many;
+  toggle.textContent = levelsExpanded ? tr('收起 ▴') : tr('全部 {} 级 ▾', opts.length - 1);
+  box.replaceChildren(...opts.map(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.textContent = opt.value ? opt.textContent.replace(/^.+\s·\s/, '') : opt.textContent;
+    btn.title = opt.textContent;
+    btn.setAttribute('aria-selected', String(opt.value === cur));
+    btn.onclick = () => {
+      $('level').value = opt.value;
+      $('search').value = '';
+      levelsExpanded = false;
+      shelf();
+    };
+    return btn;
+  }));
+}
+$('toggleLevels').onclick = () => { levelsExpanded = !levelsExpanded; renderLevelChips(); };
 $('switch').onclick = () => $('picker').showModal();
 $('dismiss').onclick = () => $('picker').close();
 $('browse').onclick = async () => {
@@ -525,6 +620,28 @@ async function importPacks(zips) {
 }
 $('exportFull').onclick = () => { if (editing) location.href = '/export/' + encodeURIComponent(editing.id); };
 $('exportCues').onclick = () => { if (editing) location.href = '/export/' + encodeURIComponent(editing.id) + '?mode=cues'; };
+async function deleteBookItem(target) {
+  if (!target) return;
+  if (!confirm(tr('确定永久删除「{}」吗？此操作无法撤销。', target.title))) return;
+  $('details').inert = true;
+  try {
+    const data = new FormData();
+    data.set('id', target.id);
+    data.set('revision', target.revision);
+    await post('delete', data);
+    if ($('editor').open) $('editor').close();
+    if (book?.id === target.id) $('back').click();
+    await refresh();
+    showToast(tr('已删除绘本。'));
+  } catch (err) {
+    if ($('editor').open) $('problem').textContent = err.message;
+    else showToast(err.message);
+  } finally {
+    $('details').inert = false;
+  }
+}
+$('deleteBook').onclick = () => deleteBookItem(editing);
+$('deleteBookMenu').onclick = () => deleteBookItem(book);
 async function addEntries(entries, folderName = '') {
   const zips = entries.filter(e => /\.zip$/i.test(e.file.name)).map(e => e.file);
   if (zips.length && zips.length === entries.length) {
@@ -852,6 +969,56 @@ async function init() {
   $('exportGroupFull').onclick = () => runExport('full');
   $('exportGroupCues').onclick = () => runExport('cues');
   $('closeExport').onclick = () => dlg.close();
+})();
+(() => {
+  const dlg = $('batchAlignDialog');
+  if (!dlg) return;
+  let poll = null;
+  function render(job) {
+    const running = !!job.running;
+    $('startBatchAlign').disabled = running || !visibleBooks.some(b => b.hasAudio && !hasCues(b));
+    $('stopBatchAlign').hidden = !running;
+    const prog = $('batchAlignProgress');
+    if (job.total > 0) {
+      prog.hidden = false;
+      prog.max = job.total;
+      prog.value = job.done || 0;
+    } else {
+      prog.hidden = true;
+    }
+    const lines = [serverText(job.message || '')].filter(Boolean);
+    if (job.failed?.length) lines.push(...job.failed.slice(0, 10));
+    $('batchAlignStatus').style.whiteSpace = 'pre-line';
+    $('batchAlignStatus').textContent = lines.join('\n') || tr('后台逐本生成候选时间草稿，完成后可打开绘本快速复核并发布。可关闭本窗口继续阅读。');
+    clearTimeout(poll);
+    if (running && dlg.open) poll = setTimeout(check, 1200);
+  }
+  async function check() {
+    try { render(await post('batch-align-status')); }
+    catch (e) { $('batchAlignStatus').textContent = e.message; }
+  }
+  $('batchAlignBtn').onclick = () => {
+    const pending = visibleBooks.filter(b => b.hasAudio && !hasCues(b));
+    $('batchAlignSummary').textContent = tr('当前筛选中有 {} 本待对齐的有声绘本。', pending.length);
+    dlg.showModal();
+    check();
+  };
+  $('startBatchAlign').onclick = async () => {
+    const ids = visibleBooks.filter(b => b.hasAudio && !hasCues(b)).map(b => b.id);
+    const data = new FormData();
+    data.set('ids', JSON.stringify(ids));
+    $('startBatchAlign').disabled = true;
+    try { render(await post('batch-align', data)); }
+    catch (e) { $('batchAlignStatus').textContent = e.message; $('startBatchAlign').disabled = false; }
+  };
+  $('stopBatchAlign').onclick = async () => {
+    $('stopBatchAlign').disabled = true;
+    try { render(await post('batch-align-stop')); }
+    catch (e) { $('batchAlignStatus').textContent = e.message; }
+    finally { $('stopBatchAlign').disabled = false; }
+  };
+  $('closeBatchAlign').onclick = () => { clearTimeout(poll); dlg.close(); };
+  dlg.onclose = () => clearTimeout(poll);
 })();
 (() => {
   const btn = $('checkUpdate'), out = $('updateStatus');

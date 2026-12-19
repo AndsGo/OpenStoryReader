@@ -152,6 +152,23 @@ class Family(unittest.TestCase):
                 sub_url = f"http://127.0.0.1:{started['port']}/catalog"
                 with urlopen(Request(sub_url, headers=auth(started['password']))) as r:
                     self.assertEqual(len(json.loads(r.read())), 3)
+                # Password-free QR pairing sets HttpOnly cookie and grants access without Basic Auth.
+                from urllib.request import HTTPRedirectHandler, build_opener
+                class NoRedirect(HTTPRedirectHandler):
+                    def redirect_request(self, *args, **kwargs):
+                        return None
+                pair_token = next(iter(started['pairUrls'].values())).rsplit('/pair/', 1)[1]
+                pair_url = f"http://127.0.0.1:{started['port']}/pair/{pair_token}"
+                with self.assertRaises(HTTPError) as redir:
+                    build_opener(NoRedirect()).open(pair_url)
+                self.assertEqual(redir.exception.code, 302)
+                cookie = redir.exception.headers['Set-Cookie'].split(';', 1)[0]
+                self.assertIn('HttpOnly', redir.exception.headers['Set-Cookie'])
+                with urlopen(Request(sub_url, headers={'Cookie': cookie})) as r:
+                    self.assertEqual(len(json.loads(r.read())), 3)
+                with self.assertRaises(HTTPError) as bad_pair:
+                    urlopen(f"http://127.0.0.1:{started['port']}/pair/{'x' * 32}")
+                self.assertEqual(bad_pair.exception.code, 403)
                 self.assertFalse(post('share-stop')['active'])
                 with self.assertRaises(Exception):
                     urlopen(sub_url, timeout=1)

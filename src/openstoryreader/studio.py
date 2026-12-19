@@ -119,3 +119,78 @@ def studio(server, action, form):
             data['timingHash'] = file_hash(timing)
         write_json(draft, data)
     return dict(ready=True, pages=rows, version=file_hash(draft), published=timing.exists())
+
+
+def _run_batch_align(server, books, job):
+    reports = server.root / 'reports'
+    try:
+        for book in books:
+            if job.get('stopRequested'):
+                job['message'] = '已停止后续对齐。'
+                break
+            job['current'] = book['title']
+            job['message'] = f"正在对齐 {job['done'] + 1} / {job['total']} · {book['title']}"
+            draft = reports / (book['id'] + '-studio.json')
+            try:
+                if (book['folder'] / 'page-cues.json').exists() or draft.exists():
+                    job['skipped'].append(book['id'])
+                else:
+                    before = fingerprint(book)
+                    rows = generate(
+                        book, book['folder'] / 'narration.mp3', server.model,
+                        lambda m: job.update(message=f"{job['done'] + 1}/{job['total']} · {book['title']} · {m}"),
+                        ocr=server.ocr, device=server.device,
+                    )
+                    with server.lock:
+                        check_files(book)
+                        if before != fingerprint(book) or draft.exists():
+                            raise ValueError('文件在处理期间发生变化。')
+                        reports.mkdir(parents=True, exist_ok=True)
+                        write_json(draft, dict(bookId=book['id'], pages=rows, **before))
+                    job['ok'].append(book['id'])
+            except Exception as exc:
+                job['failed'].append(f"{book['title']}：{exc}")
+            job['done'] += 1
+        if not job.get('stopRequested'):
+            job['message'] = f"批量对齐完成：成功 {len(job['ok'])} 本，跳过 {len(job['skipped'])} 本，失败 {len(job['failed'])} 本。"
+    finally:
+        job['running'] = False
+        job['current'] = ''
+        if server.job.get('batch'):
+            server.job['running'] = False
+
+
+def batch_align(server, action, form):
+    job = getattr(server, 'batch_job', None)
+    if action == 'batch-align-status':
+        return dict(job) if job else dict(running=False)
+    if action == 'batch-align-stop':
+        if job and job.get('running'):
+            job['stopRequested'] = True
+        return dict(job) if job else dict(running=False)
+    if server.job.get('running') or (job and job.get('running')):
+        raise ValueError('已有对齐任务正在运行，请稍后再试。')
+    ids = json.loads(form.get('ids', '[]'))
+    if not isinstance(ids, list):
+        raise ValueError('绘本列表格式无效。')
+    reports = server.root / 'reports'
+    if reports.exists() and reports.resolve() != reports:
+        raise ValueError('报告目录不能指向其他位置。')
+    targets = []
+    for bid in ids:
+        book = server.books.get(bid)
+        if not book or not book['audio']:
+            continue
+        if (book['folder'] / 'page-cues.json').exists() or (reports / (bid + '-studio.json')).exists():
+            continue
+        targets.append(book)
+    if not targets:
+        return dict(running=False, total=0, done=0, ok=[], skipped=[], failed=[],
+                    message='当前分组没有待对齐的有声绘本（均已发布或已有草稿）。')
+    job = dict(running=True, stopRequested=False, total=len(targets), done=0,
+               current=targets[0]['title'], ok=[], skipped=[], failed=[],
+               message=f'准备对齐 {len(targets)} 本绘本…')
+    server.batch_job = job
+    server.job = dict(running=True, batch=True, path=None, message='批量对齐中')
+    Thread(target=_run_batch_align, args=(server, targets, job), daemon=True).start()
+    return dict(job)

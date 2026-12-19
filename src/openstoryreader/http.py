@@ -19,6 +19,7 @@ import webbrowser
 import json
 from pathlib import Path
 import re
+import time
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request as UrlRequest, urlopen
 
@@ -74,6 +75,8 @@ class ReaderServer(ThreadingHTTPServer):
     share_server = None
     share_password = None
     share_tls = False
+    cookie_secret = None
+    pair_tokens = None
 
     def get_request(self):
         connection, address = super().get_request()
@@ -85,6 +88,25 @@ class ReaderServer(ThreadingHTTPServer):
     def server_close(self):
         stop_share(self)
         super().server_close()
+
+
+def _cookie_value(server):
+    if not (server.auth and server.cookie_secret):
+        return None
+    return hmac.new(server.cookie_secret.encode(), server.auth, 'sha256').hexdigest()
+
+
+def _make_pair_token(server, ttl=600):
+    now = time.monotonic()
+    tokens = server.pair_tokens
+    for k in [k for k, exp in tokens.items() if exp <= now]:
+        tokens.pop(k, None)
+    for k, exp in tokens.items():
+        if exp - now > 120:
+            return k
+    tok = secrets.token_urlsafe(24)
+    tokens[tok] = now + ttl
+    return tok
 
 
 def lan_addresses():
@@ -118,6 +140,7 @@ def share_status(server):
     port = sub.server_port
     ips = lan_addresses()
     urls = [f'{scheme}://{ip}:{port}/' for ip in ips] or [f'{scheme}://127.0.0.1:{port}/']
+    token = _make_pair_token(sub)
     return dict(
         active=True,
         port=port,
@@ -125,7 +148,8 @@ def share_status(server):
         username='family',
         password=server.share_password,
         urls=urls,
-        qrs={u: qr_svg(u) for u in urls},
+        pairUrls={u: f'{u}pair/{token}' for u in urls},
+        qrs={u: qr_svg(f'{u}pair/{token}') for u in urls},
     )
 
 
@@ -174,7 +198,7 @@ def current_version():
     try:
         return pkg_version('openstoryreader')
     except PackageNotFoundError:
-        return '1.8.0'
+        return '1.9.0'
 
 
 def _parse_ver(text):
@@ -277,6 +301,12 @@ class Reader(BaseHTTPRequestHandler):
             return False
         if hmac.compare_digest(self.headers.get('Authorization', '').encode(), self.server.auth):
             return True
+        expected = _cookie_value(self.server)
+        if expected:
+            for part in self.headers.get('Cookie', '').split(';'):
+                k, _, v = part.strip().partition('=')
+                if k == 'osr_family' and hmac.compare_digest(v, expected):
+                    return True
         self.send_response(401)
         self.send_header('WWW-Authenticate', 'Basic realm="OpenStoryReader", charset="UTF-8"')
         self.send_header('Content-Length', '0')
@@ -460,9 +490,30 @@ class Reader(BaseHTTPRequestHandler):
         self.reply(response)
 
     def do_GET(self):
+        path = urlsplit(self.path).path
+        pair = re.fullmatch(r'/pair/([A-Za-z0-9_-]{20,64})', path)
+        if pair and self.server.auth is not None and self.server.pair_tokens:
+            client = ipaddress.ip_address(self.client_address[0])
+            if not (client.is_private or client.is_loopback):
+                return self.send_error(403)
+            now = time.monotonic()
+            matched = any(
+                hmac.compare_digest(pair[1], tok) and exp > now
+                for tok, exp in list(self.server.pair_tokens.items())
+            )
+            if not matched:
+                return self.send_error(403)
+            val = _cookie_value(self.server)
+            flags = 'Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + ('; Secure' if self.server.tls else '')
+            self.cache_control = 'no-store'
+            self.send_response(302)
+            self.send_header('Set-Cookie', f'osr_family={val}; {flags}')
+            self.send_header('Location', '/')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if not self.authorized():
             return
-        path = urlsplit(self.path).path
         if path == '/':
             html = (STATIC / 'index.html').read_text('utf8')
             if self.server.portal:
@@ -644,6 +695,8 @@ def create_server(root=None, port=0, config=None, password=None, bind=None, cert
     server = ReaderServer((address, port), Reader)
     server.tls = tls
     server.auth = b'Basic ' + base64.b64encode(('family:' + password).encode()) if password else None
+    server.cookie_secret = secrets.token_hex(32) if password else None
+    server.pair_tokens = {} if password else None
     server.shared = password is not None
     server.portal = False
     server.job = {}

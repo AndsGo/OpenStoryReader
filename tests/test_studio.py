@@ -149,3 +149,31 @@ class Studio(unittest.TestCase):
             with create_server(root) as again:
                 pages = next(iter(again.books.values()))['readingPages']
                 self.assertEqual([t for _,t in pages], [0,2.44,4.78,None])
+
+    def test_batch_align(self):
+        import json, time
+        from unittest.mock import patch
+        from openstoryreader.studio import batch_align
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / 'books/DEMO-0001'
+            shutil.copytree(DEMO / 'books/DEMO-0001', folder)
+            (folder / 'page-cues.json').unlink()
+            with create_server(root, config=root / 'cfg.json') as server:
+                fake_rows = [dict(route=r, textSource='pdf', opening='hi', candidateSeconds=0.5 * i,
+                                  transcriptContext='hi', status='pending', seconds=None)
+                             for i, (r, _) in enumerate(server.books['DEMO-0001']['readingPages'])]
+                with patch('openstoryreader.studio.generate', return_value=fake_rows):
+                    started = batch_align(server, 'batch-align', dict(ids=json.dumps(['DEMO-0001'])))
+                    self.assertTrue(started['running'])
+                    for _ in range(40):
+                        st = batch_align(server, 'batch-align-status', {})
+                        if not st['running']:
+                            break
+                        time.sleep(0.05)
+                    self.assertFalse(st['running'])
+                    self.assertEqual(st['ok'], ['DEMO-0001'])
+                    self.assertTrue((root / 'reports/DEMO-0001-studio.json').is_file())
+                    again = batch_align(server, 'batch-align', dict(ids=json.dumps(['DEMO-0001'])))
+                    self.assertFalse(again['running'])
+                    self.assertEqual(again['total'], 0)

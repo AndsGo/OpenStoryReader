@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -14,7 +15,7 @@ from .reading_pages import _render_lock, halves_for_layout
 from .tools.narration_text import words
 from .tools.import_book import probe_audio
 from .tools.pack import import_archive
-from .studio import studio
+from .studio import batch_align, studio
 from .environment import environment
 
 
@@ -128,8 +129,28 @@ def manage(server, action, form, files):
     shelf = server.root / 'books'
     if shelf.resolve().parent != server.root:
         raise ValueError('书库路径已改变，请重新选择。')
+    if action in ('batch-align', 'batch-align-status', 'batch-align-stop'):
+        return batch_align(server, action, form)
     if action in ('review', 'manual', 'align', 'save-review', 'publish', 'discard'):
         return studio(server, action, form)
+    if action == 'delete':
+        if server.job.get('running'):
+            raise ValueError('正在对齐绘本，请稍后再删除。')
+        book = server.books.get(form.get('id'))
+        if not book:
+            raise ValueError('未找到绘本。')
+        folder = book['folder']
+        if folder.is_symlink() or folder.resolve().parent != shelf.resolve():
+            raise ValueError('书目路径已改变，请重新选择书库。')
+        manifest = folder / 'book.json'
+        if not manifest.is_file() or form.get('revision') != file_hash(manifest):
+            raise ValueError('书目已更新，请刷新后重试。')
+        shutil.rmtree(folder)
+        server.books.pop(book['id'], None)
+        draft = server.root / 'reports' / (book['id'] + '-studio.json')
+        if draft.is_file() and not draft.is_symlink():
+            draft.unlink(missing_ok=True)
+        return dict(deleted=book['id'])
     if action == 'edit':
         book = server.books.get(form.get('id'))
         if not book:

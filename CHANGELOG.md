@@ -1,3 +1,10 @@
+# 1.9.0 · 2026-12-19
+
+- **Zero-friction family UX**: added password-free QR pairing links (`/pair/<token>` sets an `HttpOnly; SameSite=Lax` cookie so phones/tablets open directly on scan), a shelf **Continue Reading** hero card with one-tap resume, web **Delete book** from the book menu and editor, and a collapsible auto-wrapping level grid (no horizontal scrolling for 30+ level libraries).
+- **Reader & studio polish**: replaced the native `<audio>` strip with a unified Warm Paper custom scrubber (play/pause, seekable track, time display), added inline SVG icons to shelf view & practice buttons, and added a **Batch auto-align** queue (`⚙ Manage → Batch auto-align`) with live progress and cancel support.
+- **更「傻瓜化」的家庭日常体验**：新增**扫码免密配对**（`/pair/<token>` 自动写入 `HttpOnly; SameSite=Lax` Cookie，手机/平板扫码即开）、书架顶部**「接着上次读」**一键续读卡片、网页端**删除绘本**（书卡菜单与编辑页均支持二次确认删除），以及**可折叠自适应换行级别网格**（30+ 级别也能一键展开扫视、点选后自动收起，告别横向滚动条）。
+- **阅读器与批量工具升级**：将原生浏览器音频条替换为统一的暖纸风格自定义进度条；为书架视图与练习按钮配上精致线性 SVG 图标；新增**批量自动对齐队列**（`⚙ 管理 → 批量自动对齐`），支持按级别或全库一键自动排期并实时显示进度与取消。
+
 # 1.8.0 · 2026-12-19
 
 - **Shareable book package spec & toolchain**: added `docs/book-format.md` and `python -m openstoryreader.tools.pack` (`validate`, `export`, `import`) supporting full open-licensed `.osr.zip` packs and media-free `.osr-cues.zip` timing recipes (matched by PDF/MP3 SHA-256), plus `autoRotate` support and web one-click shelf/book export & drag-and-drop pack import.

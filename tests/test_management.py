@@ -106,12 +106,24 @@ class Management(unittest.TestCase):
                 page.locator('.book').filter(has_text='Seeds').click()
                 expect(page.locator('#counter')).to_have_text('1 / 2')
                 expect(page.locator('#listen')).to_be_disabled()
+                page.click('#back')
+                # Continue reading card appears for the most recently opened book
+                expect(page.locator('#continueCard')).to_be_visible()
+                expect(page.locator('#continueTitle')).to_have_text('Seeds')
+                page.click('#continueBtn')
+                expect(page.locator('#title')).to_contain_text('Seeds')
+                # Delete book from Edit details
+                click_book_menu(page, '#edit')
+                page.once('dialog', lambda d: d.accept())
+                page.click('#deleteBook')
+                expect(page.locator('.book')).to_have_count(1)
+                self.assertEqual(len(server.books), 1)
                 browser.close()
                 server.shutdown()
             with create_server(config=config) as restarted:
                 self.assertFalse(restarted.setup)
                 self.assertEqual(restarted.root, root.resolve())
-                self.assertEqual(len(restarted.books), 2)
+                self.assertEqual(len(restarted.books), 1)
                 self.assertEqual(restarted.books[folder.name]['title'], 'Two Friends')
 
     def test_invalid_audio_and_stale_library(self):
