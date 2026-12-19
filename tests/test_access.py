@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from contextlib import ExitStack
 import os
 from pathlib import Path
@@ -46,12 +47,12 @@ class Access(unittest.TestCase):
             phone.set_default_timeout(7000)
             pc.goto(urls[0])
             setup_parent(pc)
-            pc.click('#profiles')
+            click_manage(pc, '#profiles')
             pc.fill('#nickname', 'Mia')
             pc.click('#addProfile')
             expect(pc.locator('#syncState')).to_have_text('Synced')
             ids = pc.evaluate('learning.readers().map(c=>c.id)')
-            pc.click('#permissions')
+            click_manage(pc, '#permissions')
             with pc.expect_response('**/access'):
                 pc.check('#approval')
             phone.goto(urls[1])

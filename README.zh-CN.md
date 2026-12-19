@@ -2,7 +2,7 @@
 <h1 align="center">OpenStoryReader</h1>
 <p align="center">让 PDF 绘本跟着 MP3 朗读自动翻页。</p>
 <p align="center"><strong><a href="https://andsgo.github.io/OpenStoryReader/">▶ 在线体验三本有声绘本 · 无需安装或注册</a></strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="CHANGELOG.md">v1.7.1 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/guide.zh-CN.md">使用指南</a> · <a href="docs/book-format.md">绘本包规范</a> · <a href="CHANGELOG.md">v1.8.0 发布说明</a> · <a href="ROADMAP.md">路线图</a></p>
 
 [![Release](https://img.shields.io/github/v/release/AndsGo/OpenStoryReader)](https://github.com/AndsGo/OpenStoryReader/releases/latest)
 [![Reader tests](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AndsGo/OpenStoryReader/actions/workflows/test.yml)

@@ -5,6 +5,7 @@ import getpass
 import hmac
 import hashlib
 from importlib.metadata import PackageNotFoundError, version as pkg_version
+from io import BytesIO
 import ipaddress
 import os
 import secrets
@@ -13,11 +14,12 @@ import sqlite3
 import ssl
 import socket
 import sys
+from tempfile import SpooledTemporaryFile
 import webbrowser
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request as UrlRequest, urlopen
 
 from threading import Lock, Thread
@@ -36,6 +38,7 @@ from .vocabulary import meaning, dictation_words, scenes
 from .voice import pronounce
 from .book_packages import PACKAGE_ID, discover_packages, set_cache
 from .qr import to_svg as qr_svg
+from .tools.pack import export_books
 from .tray import start_tray
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -171,7 +174,7 @@ def current_version():
     try:
         return pkg_version('openstoryreader')
     except PackageNotFoundError:
-        return '1.7.1'
+        return '1.8.0'
 
 
 def _parse_ver(text):
@@ -376,6 +379,42 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_error(403)
         if not self.same_origin() or self.headers.get('X-Reader') != 'manage':
             return self.send_error(403)
+        if action == 'export-pack':
+            try:
+                if self.rights()['role'] != 'parent':
+                    return self.send_error(403)
+                env = {'wsgi.input': self.rfile, 'REQUEST_METHOD': 'POST',
+                       'CONTENT_LENGTH': self.headers.get('Content-Length', '0'),
+                       'CONTENT_TYPE': self.headers.get('Content-Type', '')}
+                _, form, _ = parse_form_data(env, max_content_length=4 * 1024**2,
+                                             max_form_memory_size=4 * 1024**2, max_form_parts=10)
+                with self.server.lock:
+                    if form.get('generation') != self.server.generation:
+                        raise ValueError('书库已切换，请刷新网页。')
+                    ids = json.loads(form.get('ids', '[]'))
+                    if not isinstance(ids, list) or not ids:
+                        raise ValueError('没有可导出的绘本。')
+                    folders = [self.server.books[i]['folder'] for i in ids if isinstance(i, str) and i in self.server.books]
+                if not folders:
+                    raise ValueError('没有可导出的绘本。')
+                cues_only = form.get('mode') == 'cues'
+                stem = re.sub(r'[^A-Za-z0-9._-]+', '-', (form.get('name') or 'books').strip()).strip('.-') or 'books'
+                suffix = '.osr-cues.zip' if cues_only else '.osr.zip'
+                with SpooledTemporaryFile(max_size=16 * 1024 * 1024) as buf:
+                    export_books(folders, buf, cues_only=cues_only)
+                    size = buf.tell()
+                    buf.seek(0)
+                    self.cache_control = 'no-store'
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/zip')
+                    self.send_header('Content-Disposition', f'attachment; filename="{stem}{suffix}"')
+                    self.send_header('Content-Length', str(size))
+                    self.end_headers()
+                    while chunk := buf.read(65536):
+                        self.wfile.write(chunk)
+                return
+            except (ValueError, OSError, sqlite3.Error, HTTPException) as exc:
+                return self.reply(dict(error=str(exc) or '导出失败。'))
         if action == 'check-update':
             try:
                 if self.rights()['role'] != 'parent':
@@ -450,8 +489,10 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_bytes(file.read_bytes(), mime)
         if path == '/icon.svg':
             return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml', cache='private, max-age=3600')
+        if path == '/app.css':
+            return self.send_bytes((STATIC / 'app.css').read_bytes(), 'text/css; charset=utf-8')
         if path in ('/scene.js', '/dictation.js', '/language.js', '/story.js', '/practice.js', '/words.js', '/reader.js', '/start.js', '/studio.js', '/learning.js', '/plan.js', '/access.js'):
-            return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8', cache='private, max-age=3600')
+            return self.send_bytes((STATIC / path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
         if self.server.portal:
             return self.send_error(403)
         lookup = re.fullmatch(r"/meaning/([a-z']{1,48})", path)
@@ -467,6 +508,29 @@ class Reader(BaseHTTPRequestHandler):
             with self.server.lock:
                 public = list(catalog(self.server.books))
             return self.send_bytes(json.dumps(public, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8')
+        exp = re.fullmatch(rf'/export/({PACKAGE_ID})', path)
+        if exp:
+            if self.server.shared or self.server.portal:
+                return self.send_error(403)
+            with self.server.lock:
+                target = self.server.books.get(exp[1])
+            if not target:
+                return self.send_error(404)
+            cues_only = parse_qs(urlsplit(self.path).query).get('mode') == ['cues']
+            buf = BytesIO()
+            try:
+                export_books([target['folder']], buf, cues_only=cues_only)
+            except (OSError, ValueError) as exc:
+                return self.send_error(400, str(exc))
+            data = buf.getvalue()
+            suffix = '.osr-cues.zip' if cues_only else '.osr.zip'
+            self.cache_control = 'no-store'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/zip')
+            self.send_header('Content-Disposition', f'attachment; filename="{target["id"]}{suffix}"')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            return self.wfile.write(data)
         match = re.fullmatch(rf'/book/({PACKAGE_ID})/(audio|reading-pages|(?:(?:words|scan|dictation|scene|sentence/[0-9]{{1,3}})/)?page/(\d+)(?:/([01]))?)', path)
         book = self.server.books.get(match[1]) if match else None
         if not book:

@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 """Exercise the authenticated TLS reader without installing a test CA on the host."""
 import base64
 from contextlib import ExitStack, redirect_stdout
@@ -92,7 +93,7 @@ class HTTPS(unittest.TestCase):
         parent = browser.new_page(locale='en-US', http_credentials=auth)
         parent.goto(f'http://127.0.0.1:{self.portal.server_port}')
         setup_parent(parent)
-        parent.click('#permissions')
+        click_manage(parent, '#permissions')
         with parent.expect_response(lambda r:r.url.endswith('/access') and '"recording"' in (r.request.post_data or '')):
             parent.check('#allowRecording')
         for i, (width,height) in enumerate(((390,844),(768,1024)),1):

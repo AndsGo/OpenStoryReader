@@ -10,6 +10,7 @@
 !CHANGELOG.md
 !CODE_OF_CONDUCT.md
 !CONTRIBUTING.md
+!DESIGN.md
 !Dockerfile
 !Install.cmd
 !LICENSE
@@ -24,6 +25,7 @@
 !compose.https.yaml
 !compose.yaml
 !docs/acceptance.md
+!docs/book-format.md
 !docs/guide.md
 !docs/guide.zh-CN.md
 !docs/media/README.md
@@ -102,6 +104,7 @@
 !src/openstoryreader/qr.py
 !src/openstoryreader/reading_pages.py
 !src/openstoryreader/static/access.js
+!src/openstoryreader/static/app.css
 !src/openstoryreader/static/dictation.js
 !src/openstoryreader/static/icon.ico
 !src/openstoryreader/static/icon.svg
@@ -122,6 +125,7 @@
 !src/openstoryreader/tools/import_book.py
 !src/openstoryreader/tools/narration.py
 !src/openstoryreader/tools/narration_text.py
+!src/openstoryreader/tools/pack.py
 !src/openstoryreader/tools/page_audio.py
 !src/openstoryreader/tray.py
 !src/openstoryreader/vocabulary.py
@@ -136,6 +140,7 @@
 !tests/test_https.py
 !tests/test_learning.py
 !tests/test_management.py
+!tests/test_pack.py
 !tests/test_pages.py
 !tests/test_parent.py
 !tests/test_portal.py

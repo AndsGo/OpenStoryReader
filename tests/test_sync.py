@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from access_helpers import wait_until
 from access_helpers import setup_parent
 from contextlib import ExitStack
@@ -46,12 +47,12 @@ def verify_devices(local, shared, password):
         pc.once('dialog',lambda d:d.accept())
         pc.click('#migrate')
         expect(pc.locator('#profile option:checked')).to_have_text('Mia')
-        pc.click('#profiles')
+        click_manage(pc, '#profiles')
         with pc.expect_download() as saved:
             pc.click('#downloadLegacy')
         assert json.loads(saved.value.path().read_text())==legacy
         pc.click('#closeProfile')
-        pc.click('#profiles')
+        click_manage(pc, '#profiles')
         pc.once('dialog', lambda d:d.accept())
         pc.set_input_files('#legacyFile',saved.value.path())
         expect(pc.locator('#storageWarning')).to_contain_text('No duplicates added')

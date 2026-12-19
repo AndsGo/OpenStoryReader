@@ -1,3 +1,4 @@
+from access_helpers import click_manage, click_book_menu
 from access_helpers import wait_until
 from access_helpers import setup_parent
 from contextlib import ExitStack
@@ -101,7 +102,7 @@ class Studio(unittest.TestCase):
                 page = browser.new_page(locale='en-US')
                 page.goto(f'http://127.0.0.1:{server.server_port}')
                 setup_parent(page)
-                page.click('#newBook')
+                click_manage(page, '#newBook')
                 page.set_input_files('#files', [pdf, SAMPLE/'narration.mp3'])
                 expect(page.locator('#summary')).to_contain_text('side by side 2')
                 page.fill('#seriesInput', 'Birds')
@@ -135,7 +136,7 @@ class Studio(unittest.TestCase):
                 page.click('#saveDraft')
                 expect(page.locator('#reviewNote')).to_contain_text('Draft saved')
                 page.click('#exitReview')
-                page.click('#align')
+                click_book_menu(page, '#align')
                 expect(page.locator('#reviewNote')).to_contain_text('Confirmed 3')
                 page.click('#publish')
                 expect(page.locator('#status')).to_contain_text('Published 3')

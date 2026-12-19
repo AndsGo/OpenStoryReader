@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from access_helpers import wait_until
 from access_helpers import setup_parent
 from tempfile import TemporaryDirectory
@@ -24,7 +25,7 @@ def verify_learning(base, password=None):
         page.goto(base)
         expect(page.locator('#level option')).to_have_count(4)
         setup_parent(page)
-        page.click('#profiles')
+        click_manage(page, '#profiles')
         page.fill('#nickname', 'Lily')
         page.click('#renameProfile')
         page.select_option('#level', index=2)
@@ -61,7 +62,7 @@ def verify_learning(base, password=None):
         page.click('#restart')
         expect(page.locator('#counter')).to_have_text('1 / 4')
         page.click('#back')
-        page.click('#profiles')
+        click_manage(page, '#profiles')
         page.fill('#nickname', 'Max')
         page.click('#addProfile')
         for view in ('recent','favorites'):
@@ -91,7 +92,7 @@ def verify_learning(base, password=None):
         other.goto(base)
         expect(other.locator('#profile option')).to_have_count(2)
         page.select_option('#profile', index=1)
-        page.click('#profiles')
+        click_manage(page, '#profiles')
         page.once('dialog', lambda d: d.accept())
         page.click('#removeProfile')
         expect(page.locator('#profile option')).to_have_count(1)

@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from contextlib import ExitStack
 import os
 from pathlib import Path
@@ -29,11 +30,11 @@ def verify_portal(admin, shared, password):
         for action in ('select','publish','preferences','import'):
             assert pc.evaluate("""a=>fetch('/'+a,{method:'POST',headers:{...permissions.headers(),
                 'X-Reader':'manage'}}).then(r=>r.status)""",action) == 403
-        pc.click('#profiles')
+        click_manage(pc, '#profiles')
         pc.fill('#nickname','June')
         pc.click('#addProfile')
         expect(pc.locator('#syncState')).to_have_text('Synced')
-        pc.click('#permissions')
+        click_manage(pc, '#permissions')
         with pc.expect_response('**/access'):
             pc.check('#approval')
         phone.goto(shared)

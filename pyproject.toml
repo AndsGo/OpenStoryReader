@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openstoryreader"
-version = "1.7.1"
+version = "1.8.0"
 description = "Local PDF bookshelf with synchronized narration"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -31,4 +31,4 @@ openstoryreader = "openstoryreader.http:main"
 include-package-data = false
 
 [tool.setuptools.package-data]
-openstoryreader = ["english.tsv", "static/icon.svg", "static/*.html", "static/*.js", "examples/books/DEMO-0001/book.json", "examples/books/DEMO-0001/book.pdf", "examples/books/DEMO-0001/narration.mp3", "examples/books/DEMO-0001/page-cues.json", "examples/books/DEMO-0002/book.json", "examples/books/DEMO-0002/book.pdf", "examples/books/DEMO-0002/narration.mp3", "examples/books/DEMO-0002/page-cues.json", "examples/books/DEMO-0003/book.json", "examples/books/DEMO-0003/book.pdf", "release/LICENSE", "release/NOTICE.md", "release/SECURITY.md", "release/PRIVACY.md", "release/source.zip"]
+openstoryreader = ["english.tsv", "static/icon.svg", "static/*.css", "static/*.html", "static/*.js", "examples/books/DEMO-0001/book.json", "examples/books/DEMO-0001/book.pdf", "examples/books/DEMO-0001/narration.mp3", "examples/books/DEMO-0001/page-cues.json", "examples/books/DEMO-0002/book.json", "examples/books/DEMO-0002/book.pdf", "examples/books/DEMO-0002/narration.mp3", "examples/books/DEMO-0002/page-cues.json", "examples/books/DEMO-0003/book.json", "examples/books/DEMO-0003/book.pdf", "release/LICENSE", "release/NOTICE.md", "release/SECURITY.md", "release/PRIVACY.md", "release/source.zip"]

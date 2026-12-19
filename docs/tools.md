@@ -1,5 +1,7 @@
 # Offline tools / 离线处理
 
+See [docs/book-format.md](book-format.md) for the shareable book package specification (`.osr.zip` and media-free `.osr-cues.zip`) and `python -m openstoryreader.tools.pack` (`validate` / `export` / `import`).
+
 Use a working copy of the library. Import and publish commands write files. Publishing replaces the selected timing file. Back it up first.
 
 请使用工作副本。入库和发布会写文件，单本发布会替换目标书的时间表，请先备份。

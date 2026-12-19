@@ -779,6 +779,40 @@ const english = {
   "已取消自动连播，可手动进入下一本：": "Auto-play canceled. Continue manually:",
   "完成本页并跟读下一本 →": "Finish & practice next book →",
   "完成本页并跟读下一本：": "Finish & practice next: ",
+  "拖入 PDF / MP3 / 绘本包 (.osr.zip) 或文件夹，或点击选择": "Drop PDF / MP3 / book pack (.osr.zip) or a folder, or click to browse",
+  "支持单本导入、整个文件夹批量配对，或直接拖入 .osr.zip / .osr-cues.zip 绘本包。": "Import one book, drop a folder to auto-pair, or drop a .osr.zip / .osr-cues.zip book pack.",
+  "导出绘本包 (.osr.zip)": "Export book pack (.osr.zip)",
+  "仅导出时间点配方 (.osr-cues.zip)": "Export timing recipe (.osr-cues.zip)",
+  "正在导入绘本包 ": "Importing book pack ",
+  "绘本包导入完成：新增 {} 本": "Pack imported: {} book(s) added",
+  "绘本包处理完成：新增 {} 本": "Pack processed: {} book(s) added",
+  "，更新 {} 份时间点": ", {} timing recipe(s) applied",
+  "，跳过或失败 {} 项。": ", {} skipped or failed.",
+  "请选择 .osr.zip 或 .osr-cues.zip 绘本包。": "Select a .osr.zip or .osr-cues.zip book pack.",
+  "文件不是有效的 ZIP 绘本包。": "File is not a valid ZIP book pack.",
+  "压缩包内未找到有效的 book.json。": "No valid book.json found in the archive.",
+  "没有可导出的绘本。": "No books available to export.",
+  "所选绘本没有已发布的翻页时间表。": "This book has no published page cues to export.",
+  "导出绘本包": "Export pack",
+  "导出完整绘本包（含 PDF 和音频）": "Export full book pack (PDF + audio)",
+  "适合开源、公版或自制绘本，对方拖入即可直接听读。": "Best for open-licensed, public-domain, or self-created books. Ready to read on drop.",
+  "仅导出翻页时间配方（不含 PDF / 音频）": "Export timing recipe only (no PDF / audio)",
+  "体积很小、不含版权文件；对方已有同版 PDF/MP3 时，拖入即可自动对齐翻页。": "Tiny file with no copyrighted media. Auto-applies page turns when dropped onto matching PDF/MP3 files.",
+  "当前范围：": "Selection: ",
+  " · 共 {} 本": " · {} book(s)",
+  "（其中 {} 本含翻页时间）": " ({} with page cues)",
+  "正在打包 {} 本绘本，请稍候…": "Packaging {} book(s)…",
+  "已开始下载：": "Download started: ",
+  "导出失败。": "Export failed.",
+  "切换夜间模式": "Toggle night mode",
+  "已切换为夜间暖暗模式": "Warm night mode enabled",
+  "已切换为日间暖纸模式": "Warm paper mode enabled",
+  "加载更多（剩余 {} 本）": "Load more ({} remaining)",
+  "⚙ 管理": "⚙ Manage",
+  "仅看未读": "Unread only",
+  "已读 ": "Read ",
+  "这一组都读完啦！": "You finished every book in this group!",
+  "更多操作": "More actions",
 
 };
 
@@ -836,6 +870,6 @@ function countBooks(count) {
     };
     if (target.matches('dialog')) target.prepend(menu);
     else if (target.matches('h2')) target.before(menu);
-    else target.append(menu);
+    else (target.querySelector('.headerRight') || target).append(menu);
   }
 })();

@@ -1,3 +1,10 @@
+# 1.8.0 · 2026-12-19
+
+- **Shareable book package spec & toolchain**: added `docs/book-format.md` and `python -m openstoryreader.tools.pack` (`validate`, `export`, `import`) supporting full open-licensed `.osr.zip` packs and media-free `.osr-cues.zip` timing recipes (matched by PDF/MP3 SHA-256), plus `autoRotate` support and web one-click shelf/book export & drag-and-drop pack import.
+- **Refactored Warm Paper Library UI & `DESIGN.md`**: extracted semantic CSS custom properties into `static/app.css`, added Warm Night Mode (`🌙/☀`), unified parent/library administration into the header `⚙ Manage` menu, hid the top header during reading for a ~31% taller desktop illustration canvas with floating side arrows, added 60-card progressive shelf loading for 2,000+ book libraries, "Unread only" filter, level progress indicator, redesigned pine-green checkboxes, toast notifications, and defaulted auto page-turn ON for timed pages.
+- **绘本包开放规范与工具链**：新增 [docs/book-format.md](docs/book-format.md) 与 `python -m openstoryreader.tools.pack`（校验/导出/导入），支持完整开源绘本包（`.osr.zip`）与无版权媒体的纯翻页时间配方包（`.osr-cues.zip`，按 SHA-256 自动匹配）；支持 `autoRotate` 字段，并在书架与编辑页提供一键导出及拖入导入。
+- **暖纸绘本馆界面重构与 `DESIGN.md`**：样式抽离为独立 `static/app.css` 并全面使用 `:root` 语义变量，新增**夜间暖暗模式**（`🌙/☀`）；家长与书库操作统一收进顶栏 `⚙ 管理`；阅读页隐藏顶栏实现真·沉浸大画幅与两侧悬浮翻页；新增大书库 60 本渐进加载、「仅看未读」、本级进度、松绿圆角自定义复选框、Toast 轻提示，并将有时间点页面的「自动翻页」设为默认开启。
+
 # 1.7.1 · 2026-12-19
 
 - Removed the parent PIN lock system for a cleaner family-first UI while preserving read-only LAN sharing, per-device reader approval and recording permissions in `access.sqlite3`.

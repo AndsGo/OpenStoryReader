@@ -1,18 +1,47 @@
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 let catalog = [], book = null, page = 1, readingPages = [];
-let opening = 0, visibleBooks = [], groupQueue = [], groupIndex = -1, autoNextTimer = null, autoPlayed = 0;
+let opening = 0, visibleBooks = [], shelfLimit = 60, groupQueue = [], groupIndex = -1, autoNextTimer = null, autoPlayed = 0, toastTimer = null;
+function showToast(text) {
+  const el = $('toast');
+  if (!el || !text) return;
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+(() => {
+  const key = 'openstoryreader.theme';
+  let dark = false;
+  try { dark = localStorage.getItem(key) === 'dark'; } catch {}
+  function apply() {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    if ($('themeToggle')) $('themeToggle').textContent = dark ? '☀' : '🌙';
+  }
+  apply();
+  if ($('themeToggle')) {
+    $('themeToggle').onclick = () => {
+      dark = !dark;
+      try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch {}
+      apply();
+      showToast(dark ? tr('已切换为夜间暖暗模式') : tr('已切换为日间暖纸模式'));
+    };
+  }
+})();
 const url = (id, part) => '/book/' + id + '/' + part;
 const shelfKey = item => item.series ? item.series + (item.level === item.series ? '' : ' · ' + item.level) : item.level;
 const hasCues = item => Boolean(item.hasReadingCues || item.cues);
-function shelf() {
+function shelf(keepLimit = false) {
   const query = $('search').value.trim().toLowerCase();
   const books = learning.filter(catalog,query);
   visibleBooks = books;
+  if (!keepLimit) shelfLimit = 60;
   $('count').textContent = countBooks(books.length);
   const multi = books.length > 1;
   $('startGroup').hidden = $('startGroupPractice').hidden = !multi;
-  $('shelf').replaceChildren(...books.map((item, idx) => {
+  $('exportGroupBtn').hidden = !state?.parent || state.readOnly || state.portal || !books.length;
+  const shown = books.slice(0, shelfLimit);
+  $('shelf').replaceChildren(...shown.map((item, idx) => {
     const button = document.createElement('button');
     button.className = 'book';
     const cover = new Image();
@@ -33,7 +62,11 @@ function shelf() {
     };
     return button;
   }));
+  const remaining = books.length - shown.length;
+  $('loadMoreWrap').hidden = remaining <= 0;
+  if (remaining > 0) $('loadMore').textContent = tr('加载更多（剩余 {} 本）', remaining);
 }
+$('loadMore').onclick = () => { shelfLimit += 60; shelf(true); };
 function showPage(n) {
   page = n;
   $('page').src = url(book.id, readingPages[n - 1][0]);
@@ -94,6 +127,8 @@ async function openBook(item, reset=false) {
     $('status').textContent += tr(' 本书采用合成朗读。');
   }
   $('align').hidden = state.demo || !item.hasAudio;
+  $('bookMenu').hidden = state.demo;
+  $('bookMenu').open = false;
   $('autoLabel').hidden = !hasCues(item);
   $('auto').checked = true;
   $('listen').textContent = tr('开始听读');
@@ -219,6 +254,12 @@ $('cancelAutoNext').onclick = () => {
 };
 $('search').oninput = shelf;
 $('level').onchange = () => { $('search').value = ''; shelf(); };
+$('unreadOnly').onchange = shelf;
+document.addEventListener('click', e => {
+  for (const m of document.querySelectorAll('details.menu[open]')) {
+    if (!m.contains(e.target) || e.target.closest('.menuPanel button')) m.open = false;
+  }
+});
 let touchStart;
 $('paper').addEventListener('touchstart', e => {
   touchStart = e.touches.length === 1 ? e.touches[0] : null;
@@ -244,7 +285,10 @@ audio.onended = () => {
 $('listen').onclick = async () => {
   try {
     if (audio.paused) {
-      if (audio.ended) audio.currentTime = 0;
+      if (audio.ended) {
+        audio.currentTime = 0;
+        if (hasCues(book)) { $('auto').checked = true; sync(); }
+      }
       await audio.play();
     } else audio.pause();
   } catch { $('status').textContent = tr('音频播放失败，请重试。'); }
@@ -345,7 +389,7 @@ $('removeTrack').onclick = () => {
   mp3=null;
   $('files').value='';
   $('details').elements.audioSource.selectedIndex=0;
-  $('drop').textContent = pdf?.name || tr('拖入 PDF / MP3 文件或整个文件夹，或点击选择');
+  $('drop').textContent = pdf?.name || tr('拖入 PDF / MP3 / 绘本包 (.osr.zip) 或文件夹，或点击选择');
   audioStep();
   describe();
 };
@@ -373,9 +417,11 @@ function edit(item) {
   $('save').textContent = item ? tr('保存修改') : tr('确认上架');
   $('save').disabled = !item;
   $('drop').hidden = $('pickFolder').hidden = $('options').hidden = !!item;
+  $('exportBox').hidden = !item;
+  $('exportCues').hidden = !(item && hasCues(item));
   $('sourceLabel').hidden = true;
-  $('drop').textContent = tr('拖入 PDF / MP3 文件或整个文件夹，或点击选择');
-  $('summary').textContent = item ? tr('保留原编号、页序、音频和翻页时间。') : tr('支持单本导入，或拖入多个文件/整个文件夹自动配对同名 PDF 和 MP3。');
+  $('drop').textContent = tr('拖入 PDF / MP3 / 绘本包 (.osr.zip) 或文件夹，或点击选择');
+  $('summary').textContent = item ? tr('保留原编号、页序、音频和翻页时间。') : tr('支持单本导入、整个文件夹批量配对，或直接拖入 .osr.zip / .osr-cues.zip 绘本包。');
   const current = item || catalog.find(b=>shelfKey(b)===$('level').value);
   $('nameInput').value = item?.title || '';
   $('seriesInput').value = current?.series || '';
@@ -439,7 +485,51 @@ function describe() {
     (mp3 && mode==='auto' ? (ocrPages ? ocrPages+tr(' 页未检出英文，自动对齐需 OCR。') : tr('已检测到英文文本，无需 OCR。')) : '')+(mp3?tr(' 选择「上架并制作」后可自动对齐或手动标记。'):'');
 }
 $('layout').onchange = describe;
+async function importPacks(zips) {
+  $('problem').textContent = '';
+  $('details').inert = true;
+  $('save').disabled = $('cancel').disabled = true;
+  let imported = [], applied = [], skipped = [], errors = [];
+  for (let i = 0; i < zips.length; i++) {
+    $('summary').textContent = tr('正在导入绘本包 ') + (i + 1) + ' / ' + zips.length + ' · ' + zips[i].name;
+    const data = new FormData();
+    data.set('pack', zips[i]);
+    try {
+      const res = await post('import-pack', data);
+      imported.push(...(res.imported || []));
+      applied.push(...(res.cuesApplied || []));
+      skipped.push(...(res.skipped || []));
+      errors.push(...(res.errors || []));
+    } catch (e) {
+      errors.push(zips[i].name + '：' + e.message);
+    }
+  }
+  await refresh(imported[imported.length - 1] || applied[applied.length - 1] || null);
+  $('details').inert = false;
+  $('cancel').disabled = false;
+  const notes = [...skipped, ...errors];
+  if (!notes.length && (imported.length || applied.length)) {
+    $('editor').close();
+    const msg = tr('绘本包导入完成：新增 {} 本', imported.length) +
+      (applied.length ? tr('，更新 {} 份时间点', applied.length) : '') + '。';
+    $('status').textContent = msg;
+    showToast(msg);
+  } else {
+    $('summary').textContent = tr('绘本包处理完成：新增 {} 本', imported.length) +
+      (applied.length ? tr('，更新 {} 份时间点', applied.length) : '') +
+      (notes.length ? tr('，跳过或失败 {} 项。', notes.length) : '。');
+    $('batchList').hidden = !notes.length;
+    $('batchList').style.whiteSpace = 'pre-line';
+    $('batchList').textContent = notes.join('\n');
+  }
+}
+$('exportFull').onclick = () => { if (editing) location.href = '/export/' + encodeURIComponent(editing.id); };
+$('exportCues').onclick = () => { if (editing) location.href = '/export/' + encodeURIComponent(editing.id) + '?mode=cues'; };
 async function addEntries(entries, folderName = '') {
+  const zips = entries.filter(e => /\.zip$/i.test(e.file.name)).map(e => e.file);
+  if (zips.length && zips.length === entries.length) {
+    return importPacks(zips);
+  }
   const docs = entries.filter(e => /\.pdf$/i.test(e.file.name));
   const tracks = entries.filter(e => /\.mp3$/i.test(e.file.name));
   $('problem').textContent = '';
@@ -615,8 +705,10 @@ async function init() {
   if (!await permissions.init()) return;
   await learning.init(state.scope);
   $('openPlan').hidden=false;
+  $('manageMenu').hidden = !state.parent || state.readOnly;
   if (state.portal) {
     $('library').hidden=false;
+    $('manageMenu').open=true;
     $('portalHelp').textContent=tr('选择读者管理档案与每日目标。打开「家长管理」可备份或恢复全部学习记录。');
     return;
   }
@@ -629,7 +721,9 @@ async function init() {
   $('dismiss').textContent = state.setup ? tr('先看示例') : tr('取消');
   $('edit').hidden = state.demo;
   for (const id of ['switch','environment','newBook','shareBtn','checkUpdate']) $(id).hidden = !state.parent;
+  $('manageMenu').hidden = !state.parent || state.readOnly;
   if (state.readOnly || state.portal) { $('shareBtn').hidden = true; $('checkUpdate').hidden = true; }
+  if (state.portal) $('manageMenu').open = true;
   if (state.readOnly) {
     $('family').hidden = false;
     $('family').textContent=location.protocol==='https:'?tr('家庭书库 · HTTPS'):tr('家庭书库 · HTTP 未加密');
@@ -697,6 +791,67 @@ async function init() {
   $('copyShareUrl').onclick = () => copyText($('shareUrlSelect').value, $('copyShareUrl'));
   $('copySharePass').onclick = () => copyText($('sharePass').textContent, $('copySharePass'));
   $('closeShare').onclick = () => dlg.close();
+})();
+(() => {
+  const dlg = $('exportDialog');
+  if (!dlg) return;
+  $('exportGroupBtn').onclick = () => {
+    if (!visibleBooks.length) return;
+    const withCues = visibleBooks.filter(hasCues).length;
+    const label = $('search').value.trim() || $('level').selectedOptions[0]?.textContent || tr('全部绘本');
+    $('exportSummary').textContent = tr('当前范围：') + label + tr(' · 共 {} 本', visibleBooks.length) +
+      tr('（其中 {} 本含翻页时间）', withCues);
+    $('exportGroupCues').disabled = !withCues;
+    $('exportStatus').className = 'muted';
+    $('exportStatus').textContent = '';
+    dlg.showModal();
+  };
+  async function runExport(mode) {
+    const ids = visibleBooks.map(b => b.id);
+    const label = $('search').value.trim() || $('level').value || 'openstoryreader-books';
+    $('exportGroupFull').disabled = $('exportGroupCues').disabled = true;
+    $('exportStatus').className = 'muted';
+    $('exportStatus').textContent = tr('正在打包 {} 本绘本，请稍候…', ids.length);
+    try {
+      const data = new FormData();
+      data.set('generation', state.generation);
+      data.set('ids', JSON.stringify(ids));
+      data.set('mode', mode);
+      data.set('name', label);
+      const res = await fetch('/export-pack', {
+        method: 'POST',
+        headers: {...permissions.headers(), 'X-Reader': 'manage'},
+        body: data,
+      });
+      const ct = res.headers.get('Content-Type') || '';
+      if (!res.ok || ct.includes('application/json')) {
+        const err = await res.json().catch(() => ({}));
+        throw Error(serverText(err.error || '导出失败。'));
+      }
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') || '';
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : (mode === 'cues' ? 'books.osr-cues.zip' : 'books.osr.zip');
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 5000);
+      $('exportStatus').textContent = tr('已开始下载：') + filename;
+    } catch (e) {
+      $('exportStatus').className = 'warn';
+      $('exportStatus').textContent = e.message;
+    } finally {
+      $('exportGroupFull').disabled = false;
+      $('exportGroupCues').disabled = !visibleBooks.some(hasCues);
+    }
+  }
+  $('exportGroupFull').onclick = () => runExport('full');
+  $('exportGroupCues').onclick = () => runExport('cues');
+  $('closeExport').onclick = () => dlg.close();
 })();
 (() => {
   const btn = $('checkUpdate'), out = $('updateStatus');

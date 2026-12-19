@@ -5,227 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <title>OpenStoryReader</title>
-<style>
-h1::before{content:"";display:inline-block;width:1.1em;height:1.1em;background:url(/icon.svg) center/contain;vertical-align:-.19em;margin-right:.25em}
-@media(max-width:550px){h1::before{display:none}}
-:root{font:16px system-ui,sans-serif;color:#25312a;background:#f5f3e9}
-*{box-sizing:border-box}body{margin:0}header{padding:24px clamp(16px,5vw,70px);background:#173d31;color:white;display:flex;justify-content:space-between;align-items:center;gap:12px}h1,h2,p{margin:0}main{max-width:1200px;margin:auto;padding:26px 18px}.toolbar,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}input,button{font:inherit}input[type=search]{padding:10px 14px;border:1px solid #b7c3b5;border-radius:8px}button{cursor:pointer;border:1px solid #b7c3b5;border-radius:8px;background:white;color:#173d31;padding:9px 14px}button:disabled{opacity:.45;cursor:default}button.primary{background:#24624c;color:#fff;border-color:#24624c}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}.book{overflow:hidden;padding:0;text-align:left;font-weight:650;box-shadow:0 2px 5px #173d3110}.book img{width:100%;height:130px;object-fit:contain;background:#faf9f4}.book span{display:block;padding:0 12px 12px}.book small{display:block;padding:10px 12px 4px;color:#527362}.sheet{background:#e6e9df;border-radius:12px;min-height:240px;display:grid;place-items:center;padding:10px}.sheet img{max-width:100%;max-height:66vh;object-fit:contain}.controls audio{width:min(100%,400px)}.controls label{padding:5px}.muted{color:#476356}[hidden]{display:none!important}#status{margin-top:10px}
-header{flex-wrap:wrap;gap:10px;padding-block:16px}h1{font-size:clamp(21px,4vw,30px)}
-select,dialog input{font:inherit;padding:9px;border-radius:8px;border:1px solid #b7c3b5;min-width:0;max-width:100%}
-dialog{width:min(520px,94vw);border:none;border-radius:18px;padding:26px;color:#173d31}
-dialog::backdrop{background:#102d27a8}dialog form,dialog label{display:grid;gap:8px;min-width:0}
-dialog form{gap:15px}dialog p{line-height:1.6;font-size:14px;overflow-wrap:anywhere}
-dialog .controls{margin:0;justify-content:flex-end}.warn{color:#963910}
-#drop{display:block;border:2px dashed #75a28e;background:#eff7f0;padding:22px 12px;text-align:center;overflow-wrap:anywhere}
-#drop.over{background:#d2eed8}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(min-width:1025px){#search{width:300px}}
-#libraryName{font-size:14px}#newBook{margin-left:auto}
-#studio{width:min(960px,96vw);padding:22px}
-#studio .controls{justify-content:flex-start;margin:12px 0}
-#studio h2{font-size:21px}
-#workspace{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-#workspace>*{min-width:0}
-#proof{display:block;width:100%;object-fit:contain;max-height:53vh;background:#f3f2e9}
-#track{width:100%;margin-top:12px}
-#stamp{width:105px}
-#reviewNote{margin:12px 0}
-#startReview{background:#eff6ef;border-radius:10px;padding:14px}
-#studio progress{width:100%;accent-color:#24624c}
-@media(max-width:690px){#workspace{grid-template-columns:1fr}#proof{max-height:27vh}}
-#settings{width:min(650px,95vw)}
-#hardware,#results{white-space:pre-line;overflow-wrap:anywhere;background:#f2f6f1;border-radius:10px;padding:14px}
-#settings small{line-height:1.6;overflow-wrap:anywhere}
-#environment{margin-left:auto}
-button,select,input[type=search]{min-height:44px}
-#title,.book,#switch{overflow-wrap:anywhere;min-width:0}
-#page{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-drag:none}
-.sheet{grid-template-columns:minmax(0,1fr)}
-#family{color:#d4ecd8;font-size:14px}
-@media(max-width:1024px){
-  header{padding:16px 4vw}main{padding:12px 3vw}
-  .toolbar,.controls{gap:8px;margin:10px 0}
-  .shelf{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-  #title{font-size:19px;flex:1 1 180px}
-  #reader>.controls{justify-content:center}
-  .sheet img{max-height:60dvh}
-  #level,#search{max-width:100%;min-width:0;flex:1 1 180px}
-}
-@media(max-width:560px){
-  header{padding:12px;gap:8px}h1{font-size:20px}
-  #library .toolbar{display:grid;grid-template-columns:auto minmax(0,1fr)}
-  #level,#search{width:100%}
-  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .book img{height:112px}.book span,.book small{padding-left:8px;padding-right:8px}
-  #reader>.controls button{flex:1}
-  #autoLabel{display:flex;align-items:center;min-height:44px}
-  .sheet{padding:4px;min-height:160px}.sheet img{max-height:54dvh}
-  #reader audio{width:100%}#status{font-size:14px}
-  dialog{padding:16px}dialog .pair{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-height:530px) and (orientation:landscape){
-  .sheet{min-height:120px}.sheet img{max-height:80dvh}
-}
-#learnerBar,#views,#practice{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#learnerBar{padding:12px 0;border-bottom:1px solid #d9ddd1;margin-bottom:14px}
-#profile{max-width:42vw}#statsButton{margin-left:auto}
-#views button{border:0;background:transparent;font-weight:600}
-#views [aria-pressed=true],#repeat[aria-pressed=true]{background:#24624c;color:white}
-#favorite[aria-pressed=true]{background:#fff3c7;color:#744813;border-color:#d6ad50}
-#practice{justify-content:center}#practice select{min-height:44px}
-#metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
-#metrics span{background:#eff6ef;border-radius:12px;padding:16px;display:grid;gap:6px}
-#metrics strong{font-size:24px}#statsTitle{overflow-wrap:anywhere}
-#empty{padding:35px 12px;text-align:center}#storageWarning{padding:8px}
-@media(max-width:560px){
-  #views button,#learnerBar button{padding:8px;font-size:14px}
-  #views,#learnerBar{gap:4px}#profile{max-width:34vw}
-  #level[hidden]~#search{grid-column:2}#reader .toolbar{gap:6px}
-  #reader .toolbar button{font-size:14px;padding:7px}
-  #reader #title{order:3;flex-basis:100%}
-}
-#planDialog{width:min(580px,95vw)}
-#planDialog h2{overflow-wrap:anywhere;flex:1;min-width:0}
-#planDialog .controls{justify-content:space-between;margin:12px 0;gap:6px}
-#todayPlan,#weekReport{padding:12px;background:#eff6ef;border-radius:12px;line-height:1.8}
-#calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-#calendar span,#calendar button{padding:8px 0;border:0;font-size:14px;background:#f6f5ef}
-#calendar .read{background:#ccead7}#calendar .met{background:#24624c;color:white}
-#calendar [aria-current]{outline:2px solid #b46d19}
-#planDialog details{margin-top:16px;border-top:1px solid #ddd;padding-top:14px}
-#planDialog summary{cursor:pointer;font-weight:bold}
-#planDialog p{margin:8px 0}
-#devices article{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid #d9ddd1;overflow-wrap:anywhere}
-#devices small{color:#476356}#accessDialog h2{margin-bottom:12px}
-#accessDialog .controls,#blocked .controls{margin:14px 0}
-#mode{font-weight:600;color:#e0f2da}#deviceCode{overflow-wrap:anywhere}
-@media(min-width:1025px) and (min-height:711px){
-  .sheet img{max-height:min(66vh,calc(100dvh - 350px))}
-  #reader>.controls{margin:8px 0}
-}
-@media(max-height:710px),(max-width:560px){
-  #reader{display:flex;flex-direction:column}
-  #reader .toolbar{order:-2}
-  #reader .playback{order:-1;margin:0 0 8px}
-}
-#editor,#settings{width:min(640px,95vw);scroll-padding-bottom:86px}
-#details,#preferences{gap:10px}
-#editor #drop{padding:14px 10px}
-#details>.controls,#preferences>.controls{position:sticky;bottom:0;background:white;padding:8px 0;border-top:1px solid #d4e1d6}
-#problem:empty,#envStatus:empty,#downloadStatus:empty{display:none}
-#editor .pair,#preferences select{min-width:0}
-#editor .guide,#settings .guide{padding:10px 12px}
-#settings summary{cursor:pointer}
-#studioTitle{overflow-wrap:anywhere}
-#studio .guide{margin:8px 0}
-.guide{background:#edf6ee;border-radius:12px;padding:12px 16px;line-height:1.55;font-size:15px}
-.guide strong{color:#185844}
-#downloadProgress,#batchProgress{width:100%;accent-color:#24624c}
-#downloadStatus,#preflight,#readyCheck{white-space:pre-line;overflow-wrap:anywhere}
-#settings .controls,#editor .controls{margin:6px 0}
-#studio #reviewNote{margin-bottom:10px}
-#studio #continuous{width:auto}
-#studio .inline{display:flex;align-items:center;gap:5px}
-#paper{position:relative;max-width:100%;touch-action:pan-y pinch-zoom}
-#page{display:block}
-#hotspots{position:absolute;inset:0;pointer-events:none}
-#hotspots button{position:absolute;pointer-events:auto;background:transparent;color:inherit;border:0;border-radius:3px;min-width:0;min-height:0;padding:0;touch-action:pan-y pinch-zoom}
-#hotspots button:is(:hover,:focus-visible){background:#f7bc3d4d;outline:2px solid #d49819}
-#wordHint{text-align:center;font-size:14px;margin-top:10px}
-#words .controls{justify-content:space-between;gap:8px;margin:8px 0;flex-wrap:wrap}
-#words h2{font-size:30px;overflow-wrap:anywhere;max-width:100%}
-#wordList{display:flex;flex-wrap:wrap;gap:8px;max-height:55dvh;overflow:auto;padding:4px}
-#wordList p,#wordList .primary{width:100%}
-#wordList button{overflow-wrap:anywhere;max-width:100%}
-#gloss,#reveal{background:#eef4e8;color:#173d31;padding:18px;border-radius:12px;font-size:18px;margin:16px 0;width:100%}
-#voiceError{color:#963910}
-#practiceDialog{width:min(820px,96vw);padding:16px}
-#practiceDialog .controls{justify-content:space-between;gap:6px;margin:6px 0;flex-wrap:wrap}
-#practiceDialog .practiceActions{justify-content:center}
-#practiceDialog .practiceActions:has([data-live="true"]){position:sticky;top:0;background:white;z-index:1}
-@media(max-height:600px){
-  #practiceDialog{padding:8px}
-  #practiceDialog .controls button{font-size:14px;padding:6px}
-  #practiceDialog #practiceImage{max-height:34dvh}
-}
-#practiceImage{display:block;max-width:100%;max-height:44dvh;margin:auto;border-radius:8px}
-#practiceStatus{padding:8px 12px;border-radius:10px;background:#eef4e8;font-size:16px}
-#practiceStatus[data-live="true"],#record[data-live="true"]{background:#a22925;color:white}
-#finishPractice{width:100%;margin-top:8px}
-#practiceTotal{cursor:pointer;padding:10px 0;font-weight:bold}
-#practiceHistory{max-height:32vh;overflow:auto;padding-left:22px;overflow-wrap:anywhere}
-@media(max-width:520px){
-  #practiceDialog .controls button{font-size:14px;padding:8px}
-  #practiceDialog p.muted{font-size:12px}
-}
-#storyDialog{width:min(910px,96vw);padding:20px}
-#storyTitle{font-size:20px}
-#storyBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
-#storyImage{display:block;width:100%;height:52dvh;object-fit:contain;background:#f3f5ef;border-radius:12px}
-.storyRow,#storyChoices,#storyModes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
-.storyRow{justify-content:space-between}
-#storyModes{padding:4px;background:#eef3eb;border-radius:12px;gap:2px}
-#storyModes button{border:0;flex:auto;background:transparent;font-size:14px;padding:8px 5px}
-#storyModes [aria-pressed=true]{color:white;background:#24624c}
-#storyStep,#storyPrivacy{font-size:13px}
-#storyQuestion{font-size:clamp(20px,3vw,26px);margin:8px 0;line-height:1.3}
-#storyChoices button{font-weight:600;min-height:44px}
-#storyChoices [aria-pressed=true]{background:#e6f3de;border-color:#24624c}
-#storyReply:not(:empty){padding:12px;border-radius:10px;background:#fff3d6;font-size:16px}
-#storyPrivacy{border-top:1px solid #dae4dc;padding-top:10px}
-@media(max-width:740px){
-  #storyDialog{padding:12px}
-  #storyBody{display:block}
-  #storyImage{height:29dvh}
-  #storyDialog button{font-size:14px;padding:8px}
-  #storyModes button{padding:7px 4px}
-}
-header button,.language{font-size:14px;padding:8px}
-.language{color:#173d31;background:#fff;max-width:100%}
-dialog .language{display:block;margin:0 0 10px auto}
-body:has(#reader:not([hidden])) header :is(.language,#shareBtn,#permissions,#environment,#switch){display:none}
-@media(max-width:560px){#profile{font-size:14px}}
-#dictation{width:min(540px,95vw);color:#173d31}
-#dictation section{display:grid;gap:14px;margin:16px 0;grid-template-columns:minmax(0,1fr)}
-#dictation .controls,#dictation .storyRow{margin:0;gap:8px}
-#dictation :is(input,select,progress){width:100%;accent-color:#24624c}
-#dictation input{font-size:22px;text-align:center;letter-spacing:.06em}
-#dictation :is(button,p){overflow-wrap:anywhere;max-width:100%}
-#sceneTasks{display:grid;gap:12px;min-width:0;align-content:center}
-#sceneFrame{position:relative;width:fit-content;max-width:100%;margin:auto}
-#sceneImage{display:block;max-width:100%;max-height:48vh;border-radius:8px}
-#sceneMasks i{pointer-events:none;position:absolute;background:#ffdf85;border-radius:4px;box-shadow:inset 0 -2px #bf7d13}
-#sceneMasks i.reveal{background:#63c99844;box-shadow:inset 0 -2px #238160}
-#sceneInfo{text-align:center;margin:6px 0}
-#sceneLine{font:600 24px/1.45 Georgia,serif;margin:4px 0}
-#sceneLine mark{background:#ffe6a1;border-radius:5px;padding:0 4px}
-#dictation.scenic #dictTyped{letter-spacing:normal;font-size:18px;text-align:left}
-#sceneTasks progress{margin:0}
-#dictation.scenic #dictNote{display:none}
-@media(min-width:820px){
- #dictation.scenic{width:min(960px,96vw)}
- #dictation.scenic #dictRound{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
- #sceneImage{max-height:64vh}
-}
-@media(max-width:819px){
- #sceneImage{max-height:30vh}
- #sceneLine{font-size:19px}
- #dictation.scenic #dictRound,#dictation.scenic #sceneTasks{gap:7px;margin:6px 0}
-}
-#dictChoices{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#dictChoices button{font-size:20px;font-weight:600;min-width:44px}
-#dictChoices.options button{flex:1 1 42%;min-width:0}
-#dictInput{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-#dictInput .controls{justify-content:center}
-#dictation :empty:is(p,div){display:none}
-#dictFeedback,#dictScore{white-space:pre-line;font-size:17px}
-#dictFeedback[data-miss=true]{background:#fff1d6;color:#794005}
-#dictation .muted{font-size:13px}
-@media(max-width:460px){#dictation{padding:14px}#dictation button{padding:8px;font-size:14px}#dictation #dictChoices button{font-size:18px}}
-</style>
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<header><h1>OpenStoryReader</h1><span id="mode" hidden></span>
-<button id="permissions" hidden>设备与录音</button><button id="shareBtn" hidden>手机/平板阅读</button><span id="family" hidden>家庭书库 · 学习同步</span><button id="environment" hidden>处理环境</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button></header>
+<header><h1>OpenStoryReader</h1><span id="mode" hidden></span><span id="family" hidden>家庭书库 · 学习同步</span><div class="headerRight"><button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式">🌙</button><button id="shareBtn" hidden>手机/平板阅读</button><details id="manageMenu" class="menu" hidden><summary id="manageToggle">⚙ 管理</summary><div class="menuPanel"><button id="newBook" hidden>＋ 导入绘本</button><button id="exportGroupBtn" hidden>导出绘本包</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button><button id="profiles" hidden>管理档案</button><button id="permissions" hidden>设备与录音</button><button id="environment" hidden>处理环境</button></div></details></div></header>
 <main>
 <p id="storageWarning" class="warn" role="status" hidden>学习记录同步异常。</p>
 <section id="portalIntro" hidden>
@@ -235,37 +18,31 @@ body:has(#reader:not([hidden])) header :is(.language,#shareBtn,#permissions,#env
 <section id="library">
 <div id="learnerBar">
 <label for="profile">读者</label><select id="profile"></select>
-<button id="profiles" hidden>管理档案</button><button id="notebook" hidden>生词本</button><button id="openDictation" hidden>听写练习</button><button id="statsButton">阅读统计</button><button id="openPlan" hidden>家长管理</button>
+<button id="notebook" hidden>生词本</button><button id="openDictation" hidden>听写练习</button><button id="statsButton">阅读统计</button><button id="openPlan" hidden>家长管理</button>
+<span id="syncPill"><span class="muted" id="syncState" role="status">正在连接…</span><button id="syncNow" title="同步记录">↻</button><button id="exportOld" hidden>导出本机旧记录</button><button id="migrate" hidden>迁移本机旧记录</button></span>
 </div>
-<div class="controls"><span class="muted" id="syncState" role="status">正在连接…</span>
-<button id="exportOld" hidden>导出本机旧记录</button><button id="syncNow">同步记录</button><button id="migrate" hidden>迁移本机旧记录</button></div>
-<div id="mediaShelf"><nav id="views" aria-label="书架视图">
+<div id="mediaShelf"><div id="shelfHeader"><nav id="views" aria-label="书架视图">
 <button data-view="all" aria-pressed="true">分级书架</button>
 <button data-view="recent" aria-pressed="false">最近阅读</button>
 <button data-view="favorites" aria-pressed="false">我的收藏</button>
-</nav>
-<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><span id="count" class="muted"></span><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button><button id="newBook" hidden class="primary">＋ 导入绘本</button></div>
-<div class="shelf" id="shelf"></div><p class="muted" id="empty" hidden></p>
+</nav><span id="levelProgress" class="muted"></span></div>
+<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><label class="inline"><input type="checkbox" id="unreadOnly"> 仅看未读</label><span id="count" class="muted"></span><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button></div>
+<div class="shelf" id="shelf"></div><div id="loadMoreWrap" hidden><button type="button" id="loadMore"></button></div><p class="muted" id="empty" hidden></p>
 </div></section>
 <section id="reader" hidden>
-<div class="toolbar"><button id="back">返回书架</button><h2 id="title"></h2><button id="favorite" aria-pressed="false">☆ 收藏</button><button id="edit">编辑书目</button><button id="align" class="primary">智能对齐</button></div>
-<div class="sheet"><div id="paper"><img id="page" alt=""><div id="hotspots"></div></div></div>
-<div class="controls">
-<button id="prev">上一页</button><span id="counter"></span><button id="next">下一页</button>
-<label id="autoLabel" hidden><input type="checkbox" id="auto" checked> 自动翻页</label>
-</div>
-<div class="controls playback"><button class="primary" id="listen">开始听读</button><audio controls id="audio"></audio></div>
-<div id="practice"><button id="openPractice" class="primary">逐页跟读</button><button id="openStory">故事互动</button><button id="pageWords">点读查词</button><button id="bookDictation" class="primary">听写练习</button><button id="restart">从头读</button>
-<label id="rateLabel">语速 <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select> ×</label>
-<button id="repeat" aria-pressed="false">单页循环</button></div>
+<div class="toolbar"><button id="back">返回书架</button><h2 id="title"></h2><button id="favorite" aria-pressed="false">☆ 收藏</button><details id="bookMenu" class="menu" hidden><summary id="bookMore" aria-label="更多操作">⋯</summary><div class="menuPanel"><button id="edit">编辑书目</button><button id="align">智能对齐</button></div></details></div>
+<div class="sheet"><div class="navFloat"><button id="prev" aria-label="上一页">‹</button><button id="next" aria-label="下一页">›</button></div><div id="paper"><img id="page" alt=""><div id="hotspots"></div></div></div>
+<div class="controls playback"><button class="primary" id="listen">开始听读</button><audio controls id="audio"></audio><span id="counter" class="muted"></span><label id="autoLabel" hidden><input type="checkbox" id="auto" checked> 自动翻页</label><label id="rateLabel">语速 <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select> ×</label><button id="repeat" aria-pressed="false">单页循环</button><button id="restart">从头读</button></div>
+<div id="practice"><button id="openPractice">逐页跟读</button><button id="openStory">故事互动</button><button id="pageWords">点读查词</button><button id="bookDictation">听写练习</button></div>
 <div id="groupBar" class="controls" hidden><button id="prevBook">‹ 上一本</button><span id="groupPos" class="muted"></span><button id="nextBook">下一本 ›</button><label class="inline"><input type="checkbox" id="autoNext"> 自动连播下一本</label><select id="autoLimit" aria-label="连播上限"><option value="5">最多连播 5 本</option><option value="10">最多连播 10 本</option><option value="0">不限本数</option></select></div>
 <div id="nextBookBanner" class="guide" hidden><span id="nextBookText"></span> <button id="goNextBook" class="primary"></button> <button id="cancelAutoNext" hidden>取消自动连播</button></div>
 <p id="wordHint" class="muted" role="status"></p>
 <p id="status" class="muted" role="status"></p>
 </section>
 <p id="error" role="alert"></p>
-<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.7.1 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a> <button type="button" id="checkUpdate" hidden style="min-height:0;padding:2px 8px;font-size:12px;margin-left:6px">检查更新</button> <span id="updateStatus"></span></footer>
+<footer class="muted" style="margin-top:24px;font-size:13px">OpenStoryReader 1.8.0 · <a href="/license">AGPL-3.0</a> · <a href="/source.zip" download>下载项目源码</a> · <a href="/privacy">隐私说明</a> · <a href="/security">私密反馈</a> · <a href="/notices">依赖与源码</a> <button type="button" id="checkUpdate" hidden style="min-height:0;padding:2px 8px;font-size:12px;margin-left:6px">检查更新</button> <span id="updateStatus"></span></footer>
 </main>
+<div id="toast" role="status" hidden></div>
 <dialog id="dictation" aria-labelledby="dictTitle">
 <div class="storyRow"><h2 id="dictTitle">听写练习</h2><button id="dictClose">关闭</button></div>
 <section id="dictSetup">
@@ -391,9 +168,9 @@ body:has(#reader:not([hidden])) header :is(.language,#shareBtn,#permissions,#env
 <dialog id="accessDialog"><h2>家庭设备与录音权限</h2>
 <p>按当前书库管理。核对家庭页顶部的设备码。限制针对学习档案，家庭密码仍允许访问绘本资源。</p>
 <div class="controls"><button id="refreshDevices">刷新设备</button><button id="closeAccess">关闭</button></div>
-<label style="display:block"><input type="checkbox" id="allowRecording"> 允许本书库所有读者在本页临时录音</label>
+<label class="checkRow"><input type="checkbox" id="allowRecording"> 允许本书库所有读者在本页临时录音</label>
 <p>默认关闭。开启后还需要浏览器授权。录音不上传、不随备份保存，关闭权限会停止在线练习中的录音。</p>
-<label style="display:block"><input type="checkbox" id="approval"> 新浏览器须先批准才能访问学习档案</label>
+<label class="checkRow"><input type="checkbox" id="approval"> 新浏览器须先批准才能访问学习档案</label>
 <p class="muted">如需限制指定设备，请先启用审批，避免清除浏览器数据后重新获得全部档案。</p>
 <div id="devices"></div><p id="accessError" class="warn" role="alert"></p></dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
@@ -414,6 +191,18 @@ body:has(#reader:not([hidden])) header :is(.language,#shareBtn,#permissions,#env
 <p id="shareError" class="warn" role="alert"></p>
 <div class="controls"><button type="button" id="closeShare">关闭</button></div>
 </dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+<h2 id="exportTitle">导出绘本包</h2>
+<p id="exportSummary" class="guide"></p>
+<div style="display:grid;gap:10px;margin:14px 0">
+<button type="button" id="exportGroupFull" class="primary">导出完整绘本包（含 PDF 和音频）</button>
+<small class="muted">适合开源、公版或自制绘本，对方拖入即可直接听读。</small>
+<button type="button" id="exportGroupCues">仅导出翻页时间配方（不含 PDF / 音频）</button>
+<small class="muted">体积很小、不含版权文件；对方已有同版 PDF/MP3 时，拖入即可自动对齐翻页。</small>
+</div>
+<p id="exportStatus" class="muted" role="status"></p>
+<div class="controls"><button type="button" id="closeExport">关闭</button></div>
+</dialog>
 <dialog id="blocked"><h2>等待家长授权</h2><p id="deviceCode"></p><p>请家长在本机「设备与录音」核对设备码并分配读者。</p>
 <div class="controls"><button id="retryAccess">重新检查</button></div></dialog>
 <dialog id="picker">
@@ -429,9 +218,9 @@ body:has(#reader:not([hidden])) header :is(.language,#shareBtn,#permissions,#env
 <form id="details">
 <h2 id="heading">导入绘本</h2>
 <div class="guide" id="steps"></div>
-<input type="file" id="files" accept=".pdf,.mp3" multiple hidden>
+<input type="file" id="files" accept=".pdf,.mp3,.zip" multiple hidden>
 <input type="file" id="folderInput" webkitdirectory multiple hidden>
-<button type="button" id="drop">拖入 PDF / MP3 文件或整个文件夹，或点击选择</button>
+<button type="button" id="drop">拖入 PDF / MP3 / 绘本包 (.osr.zip) 或文件夹，或点击选择</button>
 <button type="button" id="pickFolder">选择文件夹批量导入…</button>
 <div id="batchList" class="guide" hidden></div>
 <progress id="batchProgress" hidden></progress>
@@ -449,6 +238,7 @@ body:has(#reader:not([hidden])) header :is(.language,#shareBtn,#permissions,#env
 <strong>制作环境</strong><p id="preflight" role="status"></p>
 <div class="controls"><button id="configureImport" type="button">环境与模型</button><button id="removeTrack" type="button">移除 MP3</button></div>
 </section>
+<div id="exportBox" class="controls" hidden><button type="button" id="exportFull">导出绘本包 (.osr.zip)</button><button type="button" id="exportCues" hidden>仅导出时间点配方 (.osr-cues.zip)</button></div>
 <p id="summary" class="muted"></p><p id="problem" class="warn" role="alert"></p>
 <div class="controls"><button type="button" id="cancel">取消</button><button id="save">确认上架</button><button class="primary" id="makeBook" hidden>上架并制作 →</button></div>
 </form></dialog>

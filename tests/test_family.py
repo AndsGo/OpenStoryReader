@@ -105,7 +105,7 @@ class Family(unittest.TestCase):
             self.assertEqual(response.headers['Referrer-Policy'], 'no-referrer')
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
             self.assertNotIn(b'<script>', response.read())
-        for static_path in ('/icon.svg', '/reader.js', '/book/DEMO-0001/page/1'):
+        for static_path in ('/icon.svg', '/book/DEMO-0001/page/1'):
             with urlopen(Request(self.base + static_path, headers=auth(self.password))) as response:
                 self.assertEqual(response.headers['Cache-Control'], 'private, max-age=3600')
         for route in ('/license', '/privacy', '/security', '/notices'):

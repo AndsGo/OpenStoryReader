@@ -11,7 +11,7 @@ _render_lock = Lock()
 
 def render_book_page(book, pdf, page, part=None, lookup=False):
     with _render_lock:
-        return render_page(pdf, pdf.stat().st_mtime_ns, bool(book.get("migration")), page_layout(book, page), page, part, lookup)
+        return render_page(pdf, pdf.stat().st_mtime_ns, bool(book.get("autoRotate") or book.get("migration")), page_layout(book, page), page, part, lookup)
 
 
 @lru_cache(maxsize=96)

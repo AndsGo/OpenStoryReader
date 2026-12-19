@@ -32,6 +32,8 @@
 
 **v1.7.1** · PIN-free UI & continuous reading flow / 彻底移除 PIN 简化界面；新增按级别/收藏/搜索结果的连续听读（上一本/下一本、自动连播与本数上限）与连续跟读跨书衔接。
 
+**v1.8.0** · Book package spec & Warm Paper UI overhaul / 绘本包开放规范（`.osr.zip` / `.osr-cues.zip`）与打包校验工具链、网页一键导入导出；独立 `app.css` 语义变量与 `DESIGN.md`、夜间暖暗模式、真·沉浸大画幅阅读、大书库 60 本渐进加载与统一 `⚙ 管理` 菜单。
+
 ## Proposed directions · 后续提案
 
 These are discussion topics without delivery dates. 以下是讨论方向，尚未确定交付日期。

@@ -187,16 +187,28 @@ const learning = (() => {
   function filter(items,query) {
     for (const tab of tabs) tab.setAttribute('aria-pressed',tab.dataset.view===view);
     $('level').hidden = document.querySelector('label[for=level]').hidden = view!=='all';
-    const result = items.filter(item => {
+    const unreadOnly = $('unreadOnly')?.checked;
+    const base = items.filter(item => {
       if (!(item.id+' '+item.title).toLowerCase().includes(query)) return false;
       const entry = child.books[item.id];
       if (view==='recent') return !!entry;
       if (view==='favorites') return !!entry?.favorite;
       return !!query || !$('level').value || shelfKey(item)===$('level').value;
     });
+    const done = base.filter(item => {
+      const e = child.books[item.id];
+      return e && e.seen.length >= e.total;
+    }).length;
+    if ($('levelProgress')) {
+      $('levelProgress').textContent = base.length ? tr('已读 ') + done + ' / ' + base.length : '';
+    }
+    const result = unreadOnly ? base.filter(item => {
+      const e = child.books[item.id];
+      return !e || e.seen.length < e.total;
+    }) : base;
     if (view!=='all') result.sort((a,b)=>child.books[b.id].last-child.books[a.id].last);
     $('empty').hidden = !!result.length;
-    $('empty').textContent = query ? tr('没有匹配的绘本') : view==='recent' ? tr('打开一本绘本，就能在这里继续阅读。') :
+    $('empty').textContent = unreadOnly && base.length ? tr('这一组都读完啦！') : query ? tr('没有匹配的绘本') : view==='recent' ? tr('打开一本绘本，就能在这里继续阅读。') :
       view==='favorites' ? tr('在阅读页点「收藏」，将喜欢的书放在这里。') : tr('书架还是空的。');
     return result;
   }
@@ -265,7 +277,7 @@ const learning = (() => {
     record = child.books[book.id] ??= {seen:[]};
     if (record.base===undefined) record.base=record.last ?? null;
     const index = reset ? -1 : readingPages.findIndex(([r])=>r===record.route);
-    $('auto').checked = index<0 || record.auto!==false;
+    $('auto').checked = index<0 || readingPages[index][1]!==null;
     $('speed').value = String(child.speed);
     $('rateLabel').hidden = $('repeat').hidden = !book.hasAudio;
     if (index<0) record.position = 0;

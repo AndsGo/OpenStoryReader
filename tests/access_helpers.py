@@ -3,7 +3,19 @@ from playwright.sync_api import expect
 
 def setup_parent(page):
     # Local and portal pages open directly in parent mode without a PIN.
-    expect(page.locator('#permissions')).to_be_visible()
+    expect(page.locator('#manageMenu')).to_be_visible()
+
+
+def click_manage(page, selector):
+    if not page.locator(selector).is_visible():
+        page.click('#manageToggle')
+    page.click(selector)
+
+
+def click_book_menu(page, selector):
+    if not page.locator(selector).is_visible():
+        page.click('#bookMore')
+    page.click(selector)
 
 
 def wait_until(page, predicate):

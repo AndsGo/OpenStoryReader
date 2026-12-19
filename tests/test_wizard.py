@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from contextlib import ExitStack
 import hashlib
 from io import BytesIO
@@ -84,7 +85,7 @@ class Wizard(unittest.TestCase):
             page = browser.new_page(locale='en-US', viewport=dict(width=390,height=844))
             page.goto(f'http://127.0.0.1:{server.server_port}')
             setup_parent(page)
-            page.click('#newBook')
+            click_manage(page, '#newBook')
             sample = DEMO/'books/DEMO-0002'
             page.set_input_files('#files', sample/'book.pdf')
             expect(page.locator('#summary')).to_contain_text('side by side 2')

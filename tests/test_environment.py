@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from access_helpers import setup_parent
 from contextlib import ExitStack
 import os
@@ -76,7 +77,7 @@ class Environment(unittest.TestCase):
                 page = browser.new_page(locale='en-US')
                 page.goto(f'http://127.0.0.1:{server.server_port}')
                 setup_parent(page)
-                page.click('#environment')
+                click_manage(page, '#environment')
                 expect(page.locator('#hardware')).to_contain_text('PyMuPDF', timeout=30000)
                 if gpu:
                     page.select_option('#engine', 'tesseract')

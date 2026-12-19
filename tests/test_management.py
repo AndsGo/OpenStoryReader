@@ -1,3 +1,4 @@
+from access_helpers import click_manage, click_book_menu
 from access_helpers import wait_until
 from access_helpers import setup_parent
 import json
@@ -43,10 +44,10 @@ class Management(unittest.TestCase):
                 # First run opens directly in a writable default library.
                 expect(page.locator('#picker')).to_be_hidden()
                 expect(page.locator('.book')).to_have_count(3)
-                expect(page.locator('#newBook')).to_be_visible()
+                expect(page.locator('#manageMenu')).to_be_visible()
                 expect(page.locator('#error')).to_be_empty()
                 setup_parent(page)
-                page.click('#switch')
+                click_manage(page, '#switch')
                 expect(page.locator('#picker')).to_be_visible()
                 self.assertEqual(page.request.post(base+'/select').status, 403)
                 with patch('openstoryreader.manage.choose_folder', return_value=str(root)):
@@ -54,7 +55,7 @@ class Management(unittest.TestCase):
                     expect(page.locator('#location')).to_have_value(str(root))
                 page.click('#use')
                 expect(page.locator('#libraryName')).to_have_text(root.name)
-                page.click('#newBook')
+                click_manage(page, '#newBook')
                 sample = SAMPLES / 'DEMO-0002'
                 page.set_input_files('#files', dict(name='bad.pdf', mimeType='application/pdf',
                                                    buffer=b'invalid'))
@@ -78,7 +79,7 @@ class Management(unittest.TestCase):
                 expect(page.locator('#counter')).to_have_text('1 / 4')
                 page.click('#listen')
                 wait_until(page, "() => document.querySelector('#audio').currentTime > 0")
-                page.click('#edit')
+                click_book_menu(page, '#edit')
                 page.fill('#nameInput', 'Two Friends')
                 page.fill('#seriesInput', 'Spring')
                 page.fill('#levelInput', 'B')
@@ -86,7 +87,7 @@ class Management(unittest.TestCase):
                 expect(page.locator('#title')).to_contain_text('Two Friends')
                 page.click('#back')
                 expect(page.locator('#level option')).to_have_text('Spring · B')
-                page.click('#newBook')
+                click_manage(page, '#newBook')
                 page.set_input_files('#files', dict(name='other.pdf', mimeType='application/pdf',
                                                    buffer=(sample/'book.pdf').read_bytes()))
                 expect(page.locator('#problem')).to_contain_text('PDF already exists')
@@ -177,7 +178,7 @@ class Management(unittest.TestCase):
                 page = browser.new_page(locale='en-US')
                 page.set_default_timeout(8000)
                 page.goto(f'http://127.0.0.1:{server.server_port}')
-                page.click('#newBook')
+                click_manage(page, '#newBook')
                 page.set_input_files('#files', [staging / 'Alpha.pdf', staging / 'alpha.mp3', staging / 'Beta.pdf'])
                 expect(page.locator('#batchList')).to_contain_text('♪ Alpha')
                 expect(page.locator('#batchList')).to_contain_text('□ Beta')

@@ -13,6 +13,7 @@ from .book_packages import LAYOUTS, _media_hash, discover_packages, file_hash, r
 from .reading_pages import _render_lock, halves_for_layout
 from .tools.narration_text import words
 from .tools.import_book import probe_audio
+from .tools.pack import import_archive
 from .studio import studio
 from .environment import environment
 
@@ -148,6 +149,13 @@ def manage(server, action, form, files):
         server.books[book['id']] = book | fields | dict(
             level=fields.get('level', fields['series']), _manifest=original, revision=file_hash(path))
         return dict(id=book['id'])
+    if action == 'import-pack':
+        if 'pack' not in files:
+            raise ValueError('请选择 .osr.zip 或 .osr-cues.zip 绘本包。')
+        with TemporaryDirectory(prefix='.packup-', dir=shelf) as tmp:
+            archive = Path(tmp) / 'upload.zip'
+            files['pack'].save(archive)
+            return import_archive(archive, server.root, server_books=server.books)
     if action not in ('inspect', 'import') or 'pdf' not in files:
         raise ValueError('请选择一本 PDF。')
     with TemporaryDirectory(prefix='.upload-', dir=shelf) as tmp:

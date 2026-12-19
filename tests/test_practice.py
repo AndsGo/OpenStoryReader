@@ -1,3 +1,4 @@
+from access_helpers import click_manage
 from contextlib import closing, ExitStack
 from io import BytesIO
 import json
@@ -81,7 +82,7 @@ class Practice(unittest.TestCase):
             };""")
         page.goto(f'http://127.0.0.1:{server.server_port}')
         setup_parent(page)
-        page.click('#permissions')
+        click_manage(page, '#permissions')
         expect(page.locator('#allowRecording')).not_to_be_checked()
         with page.expect_response(lambda r:r.url.endswith('/access') and '"recording"' in (r.request.post_data or '')):
             page.check('#allowRecording')
@@ -172,7 +173,7 @@ class Practice(unittest.TestCase):
         expect(page.locator('#practiceStatus')).to_contain_text('Cannot record')
         page.keyboard.press('Escape')
         page.click('#back')
-        page.click('#permissions')
+        click_manage(page, '#permissions')
         with page.expect_response(lambda r:r.url.endswith('/access') and '"recording"' in (r.request.post_data or '')):
             page.uncheck('#allowRecording')
         page.click('#closeAccess')
