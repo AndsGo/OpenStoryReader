@@ -4,10 +4,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tomllib
 
 from make_samples import BOOKS, synth
 from openstoryreader.book_packages import read_package
-from openstoryreader.http import current_version
 from openstoryreader.reading_pages import render_book_page
 
 HERE = Path(__file__).resolve().parent
@@ -38,10 +38,11 @@ def build(out):
     shutil.copyfile(PACKAGE/'static/icon.svg', out/'icon.svg')
     language = (PACKAGE/'static/language.js').read_text('utf8')
     template = (HERE/'pages.html').read_text(encoding='utf8')
+    ver = tomllib.loads((HERE.parent / 'pyproject.toml').read_text('utf8'))['project']['version']
     (out/'index.html').write_text(
         template.replace('/*LANGUAGE*/', language)
         .replace('/*BOOKS*/', json.dumps(stories))
-        .replace('__VERSION__', current_version()),
+        .replace('__VERSION__', ver),
         encoding='utf8', newline=chr(10))
     (out/'.nojekyll').touch()
 
