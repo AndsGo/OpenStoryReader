@@ -1,9 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <title>OpenStoryReader</title>
-  <rect width="128" height="128" rx="30" fill="#123e39"/>
-  <circle cx="90" cy="32" r="11" fill="#ffbf58"/>
-  <path fill="#fff9e8" d="M59 17 25 62Q42 61 59 70Z"/>
-  <path fill="#ff845e" d="M67 34 94 61Q78 63 67 70Z"/>
-  <path fill="#fff9e8" d="M15 70Q40 69 61 81V108Q41 96 15 96Z"/>
-  <path fill="#73dbbc" d="M67 81Q88 69 113 70V96Q87 96 67 108Z"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#286e55"/>
+      <stop offset="100%" stop-color="#143c2e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd66b"/>
+      <stop offset="100%" stop-color="#f59e36"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+
+  <!-- Headphone arch -->
+  <path d="M26 68 A38 38 0 0 1 102 68" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+  <!-- Bold open book -->
+  <path d="M28 54 C42 50 54 54 64 61 C74 54 86 50 100 54 L100 96 C86 92 74 96 64 103 C54 96 42 92 28 96 Z" fill="#fffaf0"/>
+  <path d="M64 61 L64 103" stroke="#184737" stroke-width="4" stroke-linecap="round"/>
+  <!-- Cozy earcups hugging left & right of the book -->
+  <rect x="16" y="58" width="14" height="28" rx="7" fill="url(#gold)"/>
+  <rect x="98" y="58" width="14" height="28" rx="7" fill="url(#gold)"/>
 </svg>
