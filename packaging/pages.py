@@ -7,6 +7,7 @@ import sys
 
 from make_samples import BOOKS, synth
 from openstoryreader.book_packages import read_package
+from openstoryreader.http import current_version
 from openstoryreader.reading_pages import render_book_page
 
 HERE = Path(__file__).resolve().parent
@@ -37,8 +38,11 @@ def build(out):
     shutil.copyfile(PACKAGE/'static/icon.svg', out/'icon.svg')
     language = (PACKAGE/'static/language.js').read_text('utf8')
     template = (HERE/'pages.html').read_text(encoding='utf8')
-    (out/'index.html').write_text(template.replace('/*LANGUAGE*/', language).replace('/*BOOKS*/', json.dumps(stories)),
-                                  encoding='utf8', newline=chr(10))
+    (out/'index.html').write_text(
+        template.replace('/*LANGUAGE*/', language)
+        .replace('/*BOOKS*/', json.dumps(stories))
+        .replace('__VERSION__', current_version()),
+        encoding='utf8', newline=chr(10))
     (out/'.nojekyll').touch()
 
 

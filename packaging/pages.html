@@ -7,91 +7,170 @@
 <title>OpenStoryReader · Paper Harbour</title>
 <link rel="icon" href="icon.svg">
 <style>
-header{flex-wrap:wrap}
+:root{
+  --bg:#f7f4ec;--surface:#ffffff;--subtle:#efeae0;--stage:#ece7dc;
+  --text:#1b2d26;--muted:#52665e;--line:#d8d2c5;
+  --brand:#24624c;--brand-dark:#184535;--header:#194636;--header-text:#fbf8f1;
+  --gold:#ffd66b;--shadow:0 8px 24px rgba(24,55,43,.07);
+}
+[data-theme="dark"]{
+  --bg:#141e1a;--surface:#1c2a24;--subtle:#24352e;--stage:#18241f;
+  --text:#ebe6da;--muted:#a3b5ad;--line:#2e4239;
+  --brand:#348266;--brand-dark:#276850;--header:#101915;--header-text:#ebe6da;
+  --shadow:0 10px 28px rgba(0,0,0,.32);
+}
 *{box-sizing:border-box}
-body{margin:0;background:#faf7ed;color:#123e39;font:16px/1.5 system-ui,sans-serif}
-header,main,footer{max-width:1080px;margin:auto;padding:20px 4%}
-header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header strong{display:flex;gap:10px;align-items:center}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;transition:background .2s,color .2s}
+header{background:var(--header);color:var(--header-text);padding:12px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.headerInner,main,footer{max-width:1100px;margin:auto}
+header strong{display:flex;gap:10px;align-items:center;font-size:19px;letter-spacing:-.01em}
+header strong img{border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.headerRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 a{color:inherit;text-underline-offset:4px}
-header a,footer,small{font-size:14px}
-h1{font: bold clamp(36px,6vw,64px)/1.06 Georgia,serif;letter-spacing:-.04em;margin:16px 0}
+header a{font-size:14px;font-weight:600;text-decoration:none;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+header a:hover{background:rgba(255,255,255,.2)}
+header button,header select{background:rgba(255,255,255,.12);color:var(--header-text);border:1px solid rgba(255,255,255,.22);min-height:36px;padding:5px 11px;border-radius:10px;font-size:14px}
+header select option{color:#1b2d26;background:#ffffff}
+main,footer{padding:22px 4%}
+footer,small{font-size:14px;color:var(--muted)}
+h1{font:800 clamp(32px,5vw,52px)/1.1 system-ui,-apple-system,Georgia,serif;letter-spacing:-.03em;margin:10px 0}
 p{margin:8px 0}
-#shelf{padding-top:5vh}
-#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px}
-button,select{color:inherit;font:inherit;font-weight:600;cursor:pointer;background:white;border:1px solid #cbd7ce;border-radius:15px;min-height:46px;padding:9px 16px}
-button:disabled{opacity:.45;cursor:default}
-button:enabled:hover{border-color:#146356}
-button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #be5500;outline-offset:3px}
-#cards button{text-align:left;padding:12px;box-shadow:0 5px 0 #e6e5d9}
-#cards img{width:100%;height:clamp(160px,20vw,245px);object-fit:contain;border-radius:10px;background:#eff2eb}
-#cards strong{display:block;font:bold 23px/1.4 Georgia,serif;margin:9px 0}
-#cards small{font-weight:500;color:#43655e}
-#cards span{float:right;background:#ffbe55;border-radius:50%;width:30px;text-align:center;line-height:30px}
-footer{border-top:1px solid #d4d9cb;margin-top:36px}
+#shelf{padding-top:3.5vh}
+.heroTop{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--subtle);color:var(--brand);font-weight:700;font-size:12.5px;letter-spacing:.04em}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+button,select{color:inherit;font:inherit;font-weight:600;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:42px;padding:8px 15px;transition:transform .14s,border-color .14s,background .14s}
+button:disabled{opacity:.42;cursor:default}
+button:enabled:hover{border-color:var(--brand)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #d97724;outline-offset:2px}
+.primary,#play{background:var(--brand);color:#fff;border-color:transparent}
+.primary:enabled:hover,#play:enabled:hover{background:var(--brand-dark)}
+#cards button{text-align:left;padding:14px;border-radius:16px;box-shadow:var(--shadow)}
+#cards button:enabled:hover{transform:translateY(-2px)}
+#cards img{width:100%;height:clamp(160px,20vw,235px);object-fit:contain;border-radius:11px;background:var(--stage)}
+#cards strong{display:block;font:700 21px/1.35 system-ui,Georgia,serif;margin:11px 0 4px}
+#cards small{font-weight:500;color:var(--muted)}
+#cards span{float:right;background:var(--gold);color:#183b2d;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:800;margin-top:10px}
+.promo{margin-top:24px;padding:13px 18px;border-radius:14px;background:var(--subtle);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14.5px}
+.promo a{color:var(--brand);font-weight:700}
+footer{border-top:1px solid var(--line);margin-top:28px;line-height:1.7}
 [hidden]{display:none!important}
 body:has(#reader:not([hidden])) header,body:has(#reader:not([hidden])) footer{display:none}
-#reader{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding-block:12px}
+#reader{height:100vh;height:100dvh;max-width:1160px;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:10px 3%}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stage{position:relative;min-height:0;height:100%;background:var(--stage);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden}
 #picture{width:100%;height:100%;min-height:0;object-fit:contain;touch-action:pan-y pinch-zoom}
-#play{background:#14584d;color:white;flex:1}
-audio{flex:1;width:100%;min-width:0}
-#message{font-size:13px}
-.row{justify-content:center}
-nav strong{text-align:center}
-output{white-space:nowrap}
+.row{justify-content:center;background:var(--subtle);padding:8px 14px;border-radius:14px;flex-wrap:wrap}
+#scrubber{flex:1;min-width:110px;accent-color:var(--brand);cursor:pointer;height:6px}
+#audioTime{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+audio{display:none}
+#message{font-size:13px;color:var(--muted);text-align:center}
+nav strong{text-align:center;font-size:18px}
+output{white-space:nowrap;font-weight:600;color:var(--muted)}
 @media(max-width:700px){
- header,main,footer{padding:14px}
- header strong{font-size:14px;gap:6px}
- #cards{grid-template-columns:1fr;margin-top:18px;gap:14px}
- #cards button{display:grid;grid-template-columns:34% 1fr auto;gap:0 10px;align-items:center}
- #cards img{grid-row:1/3;height:108px}
- #cards span{grid-column:3;grid-row:1/3}
- #cards strong{font-size:19px;align-self:end}
- #cards small{align-self:start}
- #shelf{padding-top:12px}
- .row{flex-wrap:wrap;gap:6px}
- audio{flex-basis:100%;height:42px}
- button,select{padding:7px 10px;font-size:14px}
- #reader{gap:6px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  header{padding:10px 14px}
+  main,footer{padding:14px}
+  header strong{font-size:16px;gap:7px}
+  #cards{grid-template-columns:1fr;margin-top:16px;gap:12px}
+  #cards button{display:grid;grid-template-columns:34% 1fr auto;gap:0 12px;align-items:center;padding:10px}
+  #cards img{grid-row:1/3;height:104px}
+  #cards span{grid-column:3;grid-row:1/3;margin-top:0}
+  #cards strong{font-size:18px;align-self:end;margin:0}
+  #cards small{align-self:start}
+  #shelf{padding-top:8px}
+  .row{gap:6px;padding:7px 10px}
+  button,select{padding:6px 10px;font-size:14px;min-height:38px}
+  #reader{gap:6px;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
 }
 @media(max-height:500px){
- #reader{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto;gap:6px;padding:8px}
- #picture{grid-row:1/4}
- .row{flex-wrap:wrap;gap:5px;align-content:center}
- audio{flex-basis:100%}
- button,select{padding:6px 8px;font-size:14px}
+  #reader{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto;gap:6px;padding:8px}
+  .stage{grid-row:1/4}
+  .row{flex-wrap:wrap;gap:5px;align-content:center;padding:6px 8px}
+  #scrubber{flex-basis:100%}
+  button,select{padding:5px 8px;font-size:13.5px;min-height:34px}
 }
 </style>
-<header><strong><img src="icon.svg" width="36" height="36" alt="">OpenStoryReader</strong><a href="https://github.com/AndsGo/OpenStoryReader">GitHub ↗</a></header>
+<header>
+  <strong><img src="icon.svg" width="34" height="34" alt="">OpenStoryReader</strong>
+  <div class="headerRight">
+    <button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式">🌙</button>
+    <a href="https://github.com/AndsGo/OpenStoryReader/releases/latest">⬇ 下载 Windows 版</a>
+    <a href="https://github.com/AndsGo/OpenStoryReader">GitHub ↗</a>
+  </div>
+</header>
 <main id="shelf">
-<small>OPENSTORYREADER　/　在线试读</small>
-<h1 lang="en">Paper Harbour</h1>
-<p>选一本绘本，点击播放，跟着英文朗读自动翻页。</p>
-
-<div id="cards"></div>
+  <div class="heroTop">
+    <div>
+      <small class="badge">OPENSTORYREADER　/　在线试读</small>
+      <h1 lang="en">Paper Harbour</h1>
+      <p>选一本绘本，点击播放，跟着英文朗读自动翻页。</p>
+    </div>
+    <button id="playGroup" type="button" class="primary">▶ 连播三本</button>
+  </div>
+  <div id="cards"></div>
+  <div class="promo">
+    <span>完整版支持导入任意 PDF + MP3、离线查词、跟读、听写与手机扫码共享 →</span>
+    <a href="https://github.com/AndsGo/OpenStoryReader#readme">搭建自己的书库 ↗</a>
+  </div>
 </main>
 <main id="reader" hidden>
-<nav><button id="back">‹ 书架</button><strong id="title" lang="en"></strong><output id="count" aria-live="polite"></output></nav>
-<img id="picture" lang="en" alt="">
-<div class="row">
-<button id="prev" aria-label="上一页 Previous">◀</button>
-<button id="play">▶ 播放</button>
-<button id="next" aria-label="下一页 Next">▶</button>
-<select id="speed" aria-label="语速 Speed"><option>0.75</option><option selected value="1">1×</option><option>1.25</option><option>1.5</option></select>
-<button id="loop" aria-pressed="false">单页循环</button>
-<audio controls preload="metadata" aria-label="English narration"></audio>
-</div>
-<div id="message" role="status">英文合成朗读 · 自动翻页 · Synthetic narration</div>
+  <nav><button id="back">‹ 书架</button><strong id="title" lang="en"></strong><output id="count" aria-live="polite"></output></nav>
+  <div class="stage"><img id="picture" lang="en" alt=""></div>
+  <div class="row">
+    <button id="prev" aria-label="上一页 Previous">◀</button>
+    <button id="play">▶ 播放</button>
+    <button id="next" aria-label="下一页 Next">▶</button>
+    <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0" aria-label="Audio progress">
+    <span id="audioTime">0:00 / 0:00</span>
+    <select id="speed" aria-label="语速 Speed"><option>0.75</option><option selected value="1">1×</option><option>1.25</option><option>1.5</option></select>
+    <button id="loop" aria-pressed="false">单页循环</button>
+    <audio preload="metadata" aria-label="English narration"></audio>
+  </div>
+  <div id="message" role="status">英文合成朗读 · 自动翻页 · Synthetic narration</div>
 </main>
 <footer>三本原创样书 · 英文合成朗读 · 试读不保存进度<br>
-<a href="https://github.com/AndsGo/OpenStoryReader/tree/v1.4.1">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader/blob/v1.4.1/README.zh-CN.md">搭建自己的书库 ↗</a></footer>
+OpenStoryReader v__VERSION__ · <a href="https://github.com/AndsGo/OpenStoryReader">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader#readme">搭建自己的书库 ↗</a></footer>
 <script>
 /*LANGUAGE*/
 const books = /*BOOKS*/;
 const $ = id => document.getElementById(id);
 const audio = document.querySelector('audio');
 const hint = $('message').textContent;
-let book, index, repeat, startX;
+let book, index, repeat, startX, groupMode = false, scrubbing = false;
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('osr_theme'); } catch {}
+if (savedTheme === 'dark') {
+  document.documentElement.dataset.theme = 'dark';
+  $('themeToggle').textContent = '☀';
+}
+$('themeToggle').onclick = () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  $('themeToggle').textContent = dark ? '☀' : '🌙';
+  try { localStorage.setItem('osr_theme', dark ? 'dark' : 'light'); } catch {}
+};
+function fmt(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const s = Math.floor(sec);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function updateBar() {
+  const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+  if (dur > 0) $('scrubber').max = dur;
+  if (!scrubbing) $('scrubber').value = Math.min(dur || 100, audio.currentTime || 0);
+  $('audioTime').textContent = fmt(audio.currentTime || 0) + ' / ' + fmt(dur);
+}
+$('scrubber').oninput = () => {
+  scrubbing = true;
+  $('audioTime').textContent = fmt(Number($('scrubber').value)) + ' / ' + fmt(Number($('scrubber').max) || 0);
+};
+$('scrubber').onchange = () => {
+  scrubbing = false;
+  if (book) { audio.currentTime = Number($('scrubber').value); sync(); }
+};
+audio.addEventListener('loadedmetadata', updateBar);
+audio.addEventListener('durationchange', updateBar);
 const image = i => book.id + '-' + i + '.jpg';
 function show(i) {
   index = i;
@@ -107,6 +186,7 @@ function turn(step) {
   if (!book || i<0 || i>=book.lines.length) return;
   show(i);
   audio.currentTime=book.cues[i];
+  updateBar();
 }
 function loop(on) {
   repeat=on;
@@ -120,6 +200,7 @@ function play() {
   });
 }
 function sync() {
+  updateBar();
   if (!book || audio.seeking) return;
   if (repeat && !audio.paused && audio.currentTime>=book.cues[index+1]) {
     audio.currentTime=book.cues[index];
@@ -141,8 +222,17 @@ audio.onplay=()=>{ cancelAnimationFrame(frame); follow(); $('message').textConte
 audio.onpause=()=>{ $('play').textContent=tr('▶ 播放'); };
 audio.onended=()=>{
   if (!book) return;
-  if (repeat) { audio.currentTime=book.cues[index]; play(); }
-  else $('play').textContent=tr('↻ 重播');
+  if (repeat) { audio.currentTime=book.cues[index]; play(); return; }
+  if (groupMode) {
+    const pos = books.indexOf(book);
+    if (pos >= 0 && pos + 1 < books.length) {
+      openStory(books[pos + 1], null, true);
+      play();
+      return;
+    }
+    groupMode = false;
+  }
+  $('play').textContent=tr('↻ 重播');
 };
 $('play').onclick=()=>audio.paused?play():audio.pause();
 $('prev').onclick=()=>turn(-1);
@@ -156,35 +246,41 @@ $('picture').ontouchend=e=>{
   if (Math.abs(dx)>50) turn(dx<0?1:-1);
 };
 document.onkeydown=e=>{
-  if (!book || e.target.matches('audio, select')) return;
+  if (!book || e.target.matches('audio, select, input')) return;
   if (e.key==='ArrowRight') turn(1);
   if (e.key==='ArrowLeft') turn(-1);
 };
+function openStory(item, returnFocus, keepGroup=false) {
+  groupMode = keepGroup;
+  book=item;
+  $('shelf').hidden=true;
+  $('reader').hidden=false;
+  $('title').textContent=book.title;
+  $('message').textContent=hint;
+  loop(false);
+  $('play').textContent=tr('▶ 播放');
+  $('scrubber').value = 0;
+  $('audioTime').textContent = '0:00 / 0:00';
+  audio.src=book.id+'.mp3';
+  audio.defaultPlaybackRate=audio.playbackRate=Number($('speed').value);
+  show(0);
+  $('play').focus();
+  $('back').onclick=()=>{
+    groupMode = false;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    book=null;
+    $('reader').hidden=true;
+    $('shelf').hidden=false;
+    if (returnFocus) returnFocus.focus();
+  };
+}
+$('playGroup').onclick = () => { openStory(books[0], $('playGroup'), true); play(); };
 for (const item of books) {
   const card=document.createElement('button');
   card.innerHTML='<img alt="" src="'+item.id+'-0.jpg"><span>→</span><strong lang="en">'+item.title+'</strong><small>'+item.lines.length+tr(' 页 · English')+'</small>';
-  card.onclick=()=>{
-    book=item;
-    $('shelf').hidden=true;
-    $('reader').hidden=false;
-    $('title').textContent=book.title;
-    $('message').textContent=hint;
-    loop(false);
-    $('play').textContent=tr('▶ 播放');
-    audio.src=book.id+'.mp3';
-    audio.defaultPlaybackRate=audio.playbackRate=Number($('speed').value);
-    show(0);
-    $('play').focus();
-    $('back').onclick=()=>{
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      book=null;
-      $('reader').hidden=true;
-      $('shelf').hidden=false;
-      card.focus();
-    };
-  };
+  card.onclick=()=>openStory(item, card, false);
   $('cards').append(card);
 }
 </script>
