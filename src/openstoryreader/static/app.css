@@ -1,5 +1,6 @@
 :root{
   --bg-canvas:#f5f3e9;
+  --bg-header:#fbf9f3;
   --bg-surface:#ffffff;
   --bg-subtle:#eff6ef;
   --bg-tint:#edf3ec;
@@ -37,6 +38,7 @@
 }
 [data-theme="dark"]{
   --bg-canvas:#141c19;
+  --bg-header:#18221e;
   --bg-surface:#1d2924;
   --bg-subtle:#24342e;
   --bg-tint:#202f29;
@@ -64,10 +66,10 @@ body{margin:0;background:var(--bg-canvas);color:var(--ink)}
 :focus-visible{outline:2px solid var(--accent-gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
-header{padding:16px clamp(16px,5vw,70px);background:var(--brand-dark);color:white;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:14px clamp(16px,5vw,70px);background:var(--bg-header);color:var(--ink-strong);border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 h1,h2,p{margin:0}
-h1{font-size:clamp(21px,4vw,30px)}
-h1::before{content:"";display:inline-block;width:1.1em;height:1.1em;background:url(/icon.svg) center/contain;vertical-align:-.19em;margin-right:.25em}
+h1{font-size:clamp(21px,3.2vw,27px);letter-spacing:-.02em}
+h1::before{content:"";display:inline-block;width:1.3em;height:1.3em;background:url(/icon.svg) center/contain no-repeat;vertical-align:-.24em;margin-right:.32em;filter:drop-shadow(0 2px 5px #173d3124)}
 @media(max-width:550px){h1::before{display:none}}
 main{max-width:1200px;margin:auto;padding:22px 18px}
 body:has(#reader:not([hidden])) header{display:none}
@@ -101,8 +103,8 @@ header button,.language{font-size:14px;padding:8px}
 .language{color:var(--ink-strong);background:var(--bg-surface);max-width:100%}
 dialog .language{display:block;margin:0 0 10px auto}
 .headerRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
-#family{color:var(--ink-on-dark);font-size:14px}
-#mode{font-weight:600;color:var(--ink-on-dark)}
+#family{color:var(--ink-muted);background:var(--bg-subtle);padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+#mode{font-weight:600;color:var(--brand);background:var(--bg-subtle);padding:4px 10px;border-radius:999px;font-size:13px}
 #deviceCode{overflow-wrap:anywhere}
 
 .menu{position:relative;display:inline-block}

@@ -27,7 +27,8 @@ All UI surfaces and controls read from `:root` CSS Custom Properties in [app.css
 | `--bg-tint` | `#edf3ec` | `#202f29` | Unified playback capsule |
 | `--bg-frame` | `#e6e9df` | `#0f1613` | `.sheet` backdrop behind PDF illustrations |
 | `--bg-cover` | `#faf9f4` | `#18221e` | Book cover thumbnail letterbox |
-| `--brand-dark` | `#173d31` | `#0e261e` | Top header background, toast pill |
+| `--bg-header` | `#fbf9f3` | `#18221e` | Top header bar (Warm Paper light surface so the pine-green brand icon pops) |
+| `--brand-dark` | `#173d31` | `#0e261e` | Deep brand ink, toast pill |
 | `--brand` | `#24624c` | `#2f7d61` | Primary CTA, active tab, progress bar, goal-met day |
 | `--ink` / `--ink-strong` | `#25312a` / `#173d31` | `#e8ece6` / `#eef5ef` | Body copy, headings, labels |
 | `--ink-muted` | `#476356` | `#a6bab0` | Metadata, counters, captions, sync pill |
