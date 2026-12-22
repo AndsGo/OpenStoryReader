@@ -3,6 +3,7 @@
 <p align="center"><strong>Turn PDF picture books and MP3s into synchronized read-aloud books — local-first, zero cloud, built for families.</strong></p>
 <p align="center">
   <a href="https://andsgo.github.io/OpenStoryReader/"><strong>▶ Live Web Demo (No Install)</strong></a> ·
+  <a href="https://youtu.be/nXIB7cK2xCY"><strong>📺 Watch on YouTube</strong></a> ·
   <a href="https://github.com/AndsGo/OpenStoryReader/releases/latest"><strong>⬇ Download Windows Portable ZIP</strong></a>
 </p>
 <p align="center">
@@ -26,7 +27,7 @@
 
 https://github.com/user-attachments/assets/7c7ecb60-ac55-4cb9-adf9-522b82a73032
 
-> Full interactive walkthrough on **v1.9.2** (Level A library sample): collapsible level grid, 60Hz synchronized auto-turn with live narration, offline dictionary, read-aloud practice, story activities, illustrated dictation, Warm Night Mode, and password-free QR LAN sharing.
+> Full interactive walkthrough on **v1.9.2** (Level A library sample): collapsible level grid, 60Hz synchronized auto-turn with live narration, offline dictionary, read-aloud practice, story activities, illustrated dictation, Warm Night Mode, and password-free QR LAN sharing. Also available on [YouTube (EN with CC)](https://youtu.be/nXIB7cK2xCY) and [Bilibili (中文)](https://www.bilibili.com/video/BV1gZUkz5EVX/).
 
 ---
 

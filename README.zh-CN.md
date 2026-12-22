@@ -3,6 +3,7 @@
 <p align="center"><strong>让 PDF 绘本跟着 MP3 朗读自动翻页 —— 免费开源、本地优先、零云端的家庭有声绘本馆。</strong></p>
 <p align="center">
   <a href="https://andsgo.github.io/OpenStoryReader/"><strong>▶ 在线试读体验（无需安装）</strong></a> ·
+  <a href="https://www.bilibili.com/video/BV1gZUkz5EVX/"><strong>📺 哔哩哔哩完整演示</strong></a> ·
   <a href="https://github.com/AndsGo/OpenStoryReader/releases/latest"><strong>⬇ 下载 Windows 免安装版</strong></a>
 </p>
 <p align="center">
@@ -26,7 +27,7 @@
 
 https://github.com/user-attachments/assets/5bff7a3a-9b63-4ddb-a4ce-fe0c591cfab0
 
-> 基于 **v1.9.2** 真实界面录制（A 级分级书库示例）：2,000+ 书库可折叠级别筛选、60Hz 自动翻页实播原声、点读查词加生词本、逐页跟读、故事互动拼句、原图遮词听写、护眼夜间模式与手机扫码免密共享。
+> 基于 **v1.9.2** 真实界面录制（A 级分级书库示例）：2,000+ 书库可折叠级别筛选、60Hz 自动翻页实播原声、点读查词加生词本、逐页跟读、故事互动拼句、原图遮词听写、护眼夜间模式与手机扫码免密共享。也可前往 [哔哩哔哩观看（中文）](https://www.bilibili.com/video/BV1gZUkz5EVX/) 或 [YouTube 观看（English）](https://youtu.be/nXIB7cK2xCY)。
 
 ---
 
