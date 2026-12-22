@@ -7,94 +7,202 @@
 <title>OpenStoryReader · Paper Harbour</title>
 <link rel="icon" href="icon.svg">
 <style>
-header{flex-wrap:wrap}
+:root{
+  --bg:#f7f4ec;--surface:#ffffff;--subtle:#efeae0;--stage:#ece7dc;
+  --text:#1b2d26;--muted:#52665e;--line:#d8d2c5;
+  --brand:#24624c;--brand-dark:#184535;--header:#194636;--header-text:#fbf8f1;
+  --gold:#ffd66b;--shadow:0 8px 24px rgba(24,55,43,.07);
+}
+[data-theme="dark"]{
+  --bg:#141e1a;--surface:#1c2a24;--subtle:#24352e;--stage:#18241f;
+  --text:#ebe6da;--muted:#a3b5ad;--line:#2e4239;
+  --brand:#348266;--brand-dark:#276850;--header:#101915;--header-text:#ebe6da;
+  --shadow:0 10px 28px rgba(0,0,0,.32);
+}
 *{box-sizing:border-box}
-body{margin:0;background:#faf7ed;color:#123e39;font:16px/1.5 system-ui,sans-serif}
-header,main,footer{max-width:1080px;margin:auto;padding:20px 4%}
-header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header strong{display:flex;gap:10px;align-items:center}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;transition:background .2s,color .2s}
+header{background:var(--header);color:var(--header-text);padding:12px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.headerInner,main,footer{max-width:1100px;margin:auto}
+header strong{display:flex;gap:10px;align-items:center;font-size:19px;letter-spacing:-.01em}
+header strong img{border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.headerRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 a{color:inherit;text-underline-offset:4px}
-header a,footer,small{font-size:14px}
-h1{font: bold clamp(36px,6vw,64px)/1.06 Georgia,serif;letter-spacing:-.04em;margin:16px 0}
+header a{font-size:14px;font-weight:600;text-decoration:none;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+header a:hover{background:rgba(255,255,255,.2)}
+header button,header select{background:rgba(255,255,255,.12);color:var(--header-text);border:1px solid rgba(255,255,255,.22);min-height:36px;padding:5px 11px;border-radius:10px;font-size:14px}
+header select option{color:#1b2d26;background:#ffffff}
+main,footer{padding:22px 4%}
+footer,small{font-size:14px;color:var(--muted)}
+h1{font:800 clamp(32px,5vw,52px)/1.1 system-ui,-apple-system,Georgia,serif;letter-spacing:-.03em;margin:10px 0}
 p{margin:8px 0}
-#shelf{padding-top:5vh}
-#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px}
-button,select{color:inherit;font:inherit;font-weight:600;cursor:pointer;background:white;border:1px solid #cbd7ce;border-radius:15px;min-height:46px;padding:9px 16px}
-button:disabled{opacity:.45;cursor:default}
-button:enabled:hover{border-color:#146356}
-button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #be5500;outline-offset:3px}
-#cards button{text-align:left;padding:12px;box-shadow:0 5px 0 #e6e5d9}
-#cards img{width:100%;height:clamp(160px,20vw,245px);object-fit:contain;border-radius:10px;background:#eff2eb}
-#cards strong{display:block;font:bold 23px/1.4 Georgia,serif;margin:9px 0}
-#cards small{font-weight:500;color:#43655e}
-#cards span{float:right;background:#ffbe55;border-radius:50%;width:30px;text-align:center;line-height:30px}
-footer{border-top:1px solid #d4d9cb;margin-top:36px}
+#shelf{padding-top:3.5vh}
+.heroTop{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--subtle);color:var(--brand);font-weight:700;font-size:12.5px;letter-spacing:.04em}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+button,select{color:inherit;font:inherit;font-weight:600;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:42px;padding:8px 15px;transition:transform .14s,border-color .14s,background .14s}
+button:disabled{opacity:.42;cursor:default}
+button:enabled:hover{border-color:var(--brand)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #d97724;outline-offset:2px}
+.primary,#play{background:var(--brand);color:#fff;border-color:transparent}
+.primary:enabled:hover,#play:enabled:hover{background:var(--brand-dark)}
+#cards button{text-align:left;padding:14px;border-radius:16px;box-shadow:var(--shadow)}
+#cards button:enabled:hover{transform:translateY(-2px)}
+#cards img{width:100%;height:clamp(160px,20vw,235px);object-fit:contain;border-radius:11px;background:var(--stage)}
+#cards strong{display:block;font:700 21px/1.35 system-ui,Georgia,serif;margin:11px 0 4px}
+#cards small{font-weight:500;color:var(--muted)}
+#cards span{float:right;background:var(--gold);color:#183b2d;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:800;margin-top:10px}
+.promo{margin-top:24px;padding:13px 18px;border-radius:14px;background:var(--subtle);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14.5px}
+.promo a{color:var(--brand);font-weight:700}
+footer{border-top:1px solid var(--line);margin-top:28px;line-height:1.7}
 [hidden]{display:none!important}
 body:has(#reader:not([hidden])) header,body:has(#reader:not([hidden])) footer{display:none}
-#reader{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding-block:12px}
+#reader{height:100vh;height:100dvh;max-width:1160px;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:10px 3%}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stage{position:relative;min-height:0;height:100%;background:var(--stage);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden}
 #picture{width:100%;height:100%;min-height:0;object-fit:contain;touch-action:pan-y pinch-zoom}
-#play{background:#14584d;color:white;flex:1}
-audio{flex:1;width:100%;min-width:0}
-#message{font-size:13px}
-.row{justify-content:center}
-nav strong{text-align:center}
-output{white-space:nowrap}
+.row{justify-content:center;background:var(--subtle);padding:8px 14px;border-radius:14px;flex-wrap:wrap}
+#scrubber{flex:1;min-width:110px;accent-color:var(--brand);cursor:pointer;height:6px}
+#audioTime{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+audio{display:none}
+#message{font-size:13px;color:var(--muted);text-align:center}
+nav strong{text-align:center;font-size:18px}
+output{white-space:nowrap;font-weight:600;color:var(--muted)}
 @media(max-width:700px){
- header,main,footer{padding:14px}
- header strong{font-size:14px;gap:6px}
- #cards{grid-template-columns:1fr;margin-top:18px;gap:14px}
- #cards button{display:grid;grid-template-columns:34% 1fr auto;gap:0 10px;align-items:center}
- #cards img{grid-row:1/3;height:108px}
- #cards span{grid-column:3;grid-row:1/3}
- #cards strong{font-size:19px;align-self:end}
- #cards small{align-self:start}
- #shelf{padding-top:12px}
- .row{flex-wrap:wrap;gap:6px}
- audio{flex-basis:100%;height:42px}
- button,select{padding:7px 10px;font-size:14px}
- #reader{gap:6px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  header{padding:10px 14px}
+  main,footer{padding:14px}
+  header strong{font-size:16px;gap:7px}
+  #cards{grid-template-columns:1fr;margin-top:16px;gap:12px}
+  #cards button{display:grid;grid-template-columns:34% 1fr auto;gap:0 12px;align-items:center;padding:10px}
+  #cards img{grid-row:1/3;height:104px}
+  #cards span{grid-column:3;grid-row:1/3;margin-top:0}
+  #cards strong{font-size:18px;align-self:end;margin:0}
+  #cards small{align-self:start}
+  #shelf{padding-top:8px}
+  .row{gap:6px;padding:7px 10px}
+  button,select{padding:6px 10px;font-size:14px;min-height:38px}
+  #reader{gap:6px;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
 }
 @media(max-height:500px){
- #reader{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto;gap:6px;padding:8px}
- #picture{grid-row:1/4}
- .row{flex-wrap:wrap;gap:5px;align-content:center}
- audio{flex-basis:100%}
- button,select{padding:6px 8px;font-size:14px}
+  #reader{grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:auto 1fr auto;gap:6px;padding:8px}
+  .stage{grid-row:1/4}
+  .row{flex-wrap:wrap;gap:5px;align-content:center;padding:6px 8px}
+  #scrubber{flex-basis:100%}
+  button,select{padding:5px 8px;font-size:13.5px;min-height:34px}
 }
 </style>
-<header><strong><img src="icon.svg" width="36" height="36" alt="">OpenStoryReader</strong><a href="https://github.com/AndsGo/OpenStoryReader">GitHub ↗</a></header>
+<header>
+  <strong><img src="icon.svg" width="34" height="34" alt="">OpenStoryReader</strong>
+  <div class="headerRight">
+    <button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式">🌙</button>
+    <a href="https://github.com/AndsGo/OpenStoryReader/releases/latest">⬇ 下载 Windows 版</a>
+    <a href="https://github.com/AndsGo/OpenStoryReader">GitHub ↗</a>
+  </div>
+</header>
 <main id="shelf">
-<small>OPENSTORYREADER　/　在线试读</small>
-<h1 lang="en">Paper Harbour</h1>
-<p>选一本绘本，点击播放，跟着英文朗读自动翻页。</p>
-
-<div id="cards"></div>
+  <div class="heroTop">
+    <div>
+      <small class="badge">OPENSTORYREADER　/　在线试读</small>
+      <h1 lang="en">Paper Harbour</h1>
+      <p>选一本绘本，点击播放，跟着英文朗读自动翻页。</p>
+    </div>
+    <button id="playGroup" type="button" class="primary">▶ 连播三本</button>
+  </div>
+  <div id="cards"></div>
+  <div class="promo">
+    <span>完整版支持导入任意 PDF + MP3、离线查词、跟读、听写与手机扫码共享 →</span>
+    <a href="https://github.com/AndsGo/OpenStoryReader#readme">搭建自己的书库 ↗</a>
+  </div>
 </main>
 <main id="reader" hidden>
-<nav><button id="back">‹ 书架</button><strong id="title" lang="en"></strong><output id="count" aria-live="polite"></output></nav>
-<img id="picture" lang="en" alt="">
-<div class="row">
-<button id="prev" aria-label="上一页 Previous">◀</button>
-<button id="play">▶ 播放</button>
-<button id="next" aria-label="下一页 Next">▶</button>
-<select id="speed" aria-label="语速 Speed"><option>0.75</option><option selected value="1">1×</option><option>1.25</option><option>1.5</option></select>
-<button id="loop" aria-pressed="false">单页循环</button>
-<audio controls preload="metadata" aria-label="English narration"></audio>
-</div>
-<div id="message" role="status">英文合成朗读 · 自动翻页 · Synthetic narration</div>
+  <nav><button id="back">‹ 书架</button><strong id="title" lang="en"></strong><output id="count" aria-live="polite"></output></nav>
+  <div class="stage"><img id="picture" lang="en" alt=""></div>
+  <div class="row">
+    <button id="prev" aria-label="上一页 Previous">◀</button>
+    <button id="play">▶ 播放</button>
+    <button id="next" aria-label="下一页 Next">▶</button>
+    <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0" aria-label="Audio progress">
+    <span id="audioTime">0:00 / 0:00</span>
+    <select id="speed" aria-label="语速 Speed"><option>0.75</option><option selected value="1">1×</option><option>1.25</option><option>1.5</option></select>
+    <button id="loop" aria-pressed="false">单页循环</button>
+    <audio preload="metadata" aria-label="English narration"></audio>
+  </div>
+  <div id="message" role="status">英文合成朗读 · 自动翻页 · Synthetic narration</div>
 </main>
 <footer>三本原创样书 · 英文合成朗读 · 试读不保存进度<br>
-<a href="https://github.com/AndsGo/OpenStoryReader/tree/v1.4.1">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader/blob/v1.4.1/README.zh-CN.md">搭建自己的书库 ↗</a></footer>
+OpenStoryReader v1.6.3 · <a href="https://github.com/AndsGo/OpenStoryReader">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader#readme">搭建自己的书库 ↗</a></footer>
 <script>
 // Only localize fixed UI strings. Never scan book text, names or form values.
 const languageKey = 'openstoryreader.language';
 let language = 'en';
 try {
-  if (localStorage.getItem(languageKey)==='zh-CN') language='zh-CN';
+  const saved = localStorage.getItem(languageKey);
+  if (saved === 'en' || saved === 'zh-CN') language = saved;
+  else if ((navigator.languages || [navigator.language || '']).some(l => /^zh\b/i.test(l))) language = 'zh-CN';
 } catch {}
 document.documentElement.lang=language;
 
 const english = {
+  "原句录音": "Original sentence",
+  "听本页": "Listen to page",
+  "整页原音": "Original page audio",
+  "单词合成音": "Synthetic word",
+  "正在定位原音…": "Finding the recording…",
+  "进阶 · 整句听写": "Advanced · Full sentence",
+  "原书插图": "Story illustration",
+  "输入听到的句子": "Type the sentence",
+  "本页朗读": "Page audio",
+  "图片加载失败，请换一页。": "Image unavailable. Try another page.",
+  "正确原句": "Original sentence",
+  "首词提示": "First word",
+  "再听一次，看看图中的线索。": "Listen again and look for clues in the picture.",
+  "第 {} 页": "Page {}",
+  "第 {} 句": "Sentence {}",
+  "听原句": "Listen",
+  "请检查第 {} 个词的拼写或顺序。": "Check spelling or order at word {}.",
+
+  "听写练习": "Dictation",
+  "错题复习": "Review mistakes",
+  "暂无错题。": "Nothing to review yet.",
+  "没有可用原句，请换页或选择整本绘本。": "No suitable sentence here. Try another page or the whole book.",
+  "未匹配原图，已保留 · ": "Kept without a matching page · ",
+  "匹配页": "Matching page",
+  "正在查找原图 · ": "Finding illustrated pages · ",
+  "本轮可练习 · ": "Available items · ",
+  "生词听写": "Practice saved words",
+  "练习范围": "Source",
+  "整本绘本": "Whole book",
+  "当前书页": "Current page",
+  "练习方式": "Practice mode",
+  "听音选词": "Listen and choose",
+  "字母拼词": "Build the word",
+  "键盘听写": "Type the word",
+  "开始听写": "Start dictation",
+  "听写进度": "Dictation progress",
+  "▶ 重听": "▶ Replay",
+  "慢速播放": "Slow audio",
+  "首字母提示": "First letter",
+  "输入听到的单词": "Type what you hear",
+  "删除字母": "Undo letter",
+  "检查答案": "Check answer",
+  "跳过": "Skip",
+  "下一题": "Next question",
+  "本轮成绩": "Your results",
+  "再练错词": "Retry missed items",
+  "重新选题": "New round",
+  "使用本页朗读或本地合成语音。答错、跳过或使用提示的题目进入复习，独立答对后移出。不保存输入内容。": "Page audio or local synthetic voice. Missed, skipped and hinted items stay in review until you answer without help. Typed answers are not saved.",
+  "请点重听。若仍无声，请检查本地发音组件。": "Tap Replay. If you still hear nothing, check the local voice installation.",
+  "正在提取单词 · ": "Extracting words · ",
+  "提取失败，请重新选择练习范围。": "Could not extract words. Select a source again.",
+  "请先在绘本中收藏单词。": "Save words in a book to practice them here.",
+  "可用单词 · ": "Available words · ",
+  "　每轮最多 10 题": " · Up to 10 per round",
+  "借助提示答对了": "Correct with a hint",
+  "答对了": "Correct",
+  "正确拼写": "Correct spelling",
+  "你的拼写": "Your answer",
+  "查看成绩": "See results",
+  "独立答对": "Correct without help",
+  "需要复习": "To review",
   "家长解锁": "Unlock parent mode",
   "设备与 PIN": "Devices & PIN",
   "进入儿童模式": "Child mode",
@@ -270,6 +378,9 @@ const english = {
   "测试识别与转写": "Test OCR & transcription",
   "保存设置": "Save settings",
   "OPENSTORYREADER　/　在线试读": "OPENSTORYREADER / LIVE DEMO",
+  "⬇ 下载 Windows 版": "⬇ Windows ZIP",
+  "▶ 连播三本": "▶ Play all 3",
+  "完整版支持导入任意 PDF + MP3、离线查词、跟读、听写与手机扫码共享 →": "Full app supports importing any PDF + MP3, offline dictionary, read-aloud, dictation & QR phone share →",
   "选一本绘本，点击播放，跟着英文朗读自动翻页。": "Choose a story and press play. Pages turn with the narration.",
   "‹ 书架": "‹ Shelf",
   "上一页 Previous": "Previous",
@@ -724,6 +835,142 @@ const english = {
   "本页识别出的英文中，哪个词表示「{}」？": "Look for a word in the {} group.",
   "在书页上找找 “{}”。它和这一页的主要内容有什么关系？": "Find “{}”. How does it connect to the main idea?",
   "请允许浏览器存储以切换语言。": "Enable browser storage to switch languages.",
+  "本机模式 · 未设 PIN": "Local mode · No PIN",
+  "我的书库": "My Library",
+  "我的绘本": "My Books",
+  "拖入 PDF / MP3 文件或整个文件夹，或点击选择": "Drop PDF / MP3 files or a folder here, or click to browse",
+  "选择文件夹批量导入…": "Choose a folder to batch import…",
+  "1　选择 PDF，可同时或分开添加 MP3，或直接拖入文件夹　→　2　核对书目　→　3　制作朗读": "1  Choose PDF/MP3 files or a folder  →  2  Check details  →  3  Add narration",
+  "支持单本导入，或拖入多个文件/整个文件夹自动配对同名 PDF 和 MP3。": "Import one book, or drop multiple files or a folder to auto-pair matching PDF and MP3 names.",
+  "未找到 PDF 或 MP3 文件。": "No PDF or MP3 files found.",
+  "请同时包含 PDF 文件。": "Please include PDF files as well.",
+  "已选择 {} 本绘本": "{} books selected",
+  "… 另有 {} 本": "… and {} more",
+  "批量模式 · 共 {} 本": "Batch mode · {} books",
+  "（{} 本含配音）": " ({} with audio)",
+  "另有 {} 个未配对的 MP3 将跳过。": "{} unmatched MP3(s) will be skipped.",
+  "已忽略 {} 个其他文件。": "Ignored {} other file(s).",
+  " 确认系列和版式后点击批量导入。": " Check series and layout, then click Batch import.",
+  "批量导入 {} 本": "Batch import {} books",
+  "正在导入 ": "Importing ",
+  "同系列已存在，已跳过": "already exists in this series, skipped",
+  "批量导入完成：成功 {} 本": "Batch import done: {} imported",
+  "，跳过或失败 {} 本。": ", {} skipped or failed.",
+  " 可先手动标记或直接上架听读。": " You can mark timings manually or add to shelf directly.",
+  "内置 MP3 探测": "Built-in MP3 probe",
+  "一键下载英文 OCR 数据（约 4 MiB）": "Download English OCR data (~4 MiB)",
+  "正在下载英文 OCR 数据…": "Downloading English OCR data…",
+  "英文 OCR 数据已校验并安装。": "English OCR data verified and installed.",
+  "手机/平板阅读": "Phone & tablet",
+  "手机/平板 · 已开启": "Phone & tablet · On",
+  "手机 / 平板局域网阅读": "Phone & tablet LAN reading",
+  "在同一 Wi-Fi 下用手机或平板浏览器扫码打开，绘本只读，学习记录实时同步。仅在可信家庭网络使用。": "Scan with a phone or tablet on the same Wi-Fi. Books are read-only and progress syncs automatically. Trusted home networks only.",
+  "自定义密码（留空则自动生成，至少 12 位）": "Custom password (leave blank to auto-generate, 12+ chars)",
+  "留空自动生成随机密码": "Leave blank for random password",
+  "开启局域网共享": "Start LAN sharing",
+  "访问地址": "Address",
+  "复制地址": "Copy URL",
+  "用户名：": "Username: ",
+  "　密码：": "  Password: ",
+  "复制密码": "Copy password",
+  "停止共享": "Stop sharing",
+  "已启用 HTTPS，安装并信任家庭根证书后可在手机上逐页跟读录音。": "HTTPS enabled. After trusting the home root certificate, phones and tablets can record read-aloud practice.",
+  "当前为 HTTP，适合听读与同步。如需在手机上跟读录音，请配置家庭 HTTPS 证书。": "HTTP is active (great for reading and sync). Configure a home HTTPS certificate if you need mobile recording.",
+  "已复制": "Copied",
+  "请手动选中并复制。": "Please select and copy manually.",
+  "Whisper 引擎": "Whisper engine",
+  "Whisper 引擎（带滤镜的 FFmpeg 或独立引擎）": "Whisper engine (FFmpeg whisper filter or standalone CLI)",
+  "一键下载 Whisper 引擎（约 8 MiB）": "Download Whisper engine (~8 MiB)",
+  "正在下载 Whisper 引擎…": "Downloading Whisper engine…",
+  "Whisper 引擎已校验并安装。": "Whisper engine verified and installed.",
+  "仅 Windows x64 支持一键下载 Whisper 引擎，请手动安装 whisper-cli。": "One-click Whisper engine download is Windows x64 only. Please install whisper-cli manually.",
+  "whisper-cli 转写失败，请检查模型格式和音频。": "whisper-cli transcription failed. Check the model format and audio file.",
+  "检查更新": "Check updates",
+  "正在检查更新…": "Checking for updates…",
+  "发现新版 ": "Update available: ",
+  "前往下载 v{}": "Download v{}",
+  "已是最新版 (v{})": "Up to date (v{})",
+  "无法连接 GitHub 检查更新，请稍后再试。": "Could not reach GitHub to check for updates. Try again later.",
+  "检查更新失败。": "Update check failed.",
+  "设备与录音": "Devices & recording",
+  "家庭设备与录音权限": "Family devices & recording",
+  "请家长在本机「设备与录音」核对设备码并分配读者。": "Ask a parent to check the device code in Devices & recording and assign a reader.",
+  "录音关闭或无法验证。家长可在「设备与录音」中开启。": "Recording is off or could not be verified. Enable it in Devices & recording.",
+  "▶ 连续听读": "▶ Play group",
+  "连续跟读": "Practice group",
+  "‹ 上一本": "‹ Prev book",
+  "下一本 ›": "Next book ›",
+  "自动连播下一本": "Auto-play next book",
+  "连播上限": "Auto-play limit",
+  "最多连播 5 本": "Up to 5 books",
+  "最多连播 10 本": "Up to 10 books",
+  "不限本数": "No limit",
+  "取消自动连播": "Cancel auto-play",
+  "本组第 {} 本": "Book {} in group",
+  "下一本：": "Next: ",
+  "已完成本轮连播（{} 本），可点击继续：": "Finished {} books in a row. Tap to continue:",
+  "本书读完！下一本没有朗读音频，请手动切换：": "Book finished! The next book has no audio:",
+  "本书读完！{} 秒后自动播放下一本…": "Book finished! Playing next book in {}s…",
+  "本书读完！继续阅读下一本：": "Book finished! Continue to next book:",
+  "已取消自动连播，可手动进入下一本：": "Auto-play canceled. Continue manually:",
+  "完成本页并跟读下一本 →": "Finish & practice next book →",
+  "完成本页并跟读下一本：": "Finish & practice next: ",
+  "拖入 PDF / MP3 / 绘本包 (.osr.zip) 或文件夹，或点击选择": "Drop PDF / MP3 / book pack (.osr.zip) or a folder, or click to browse",
+  "支持单本导入、整个文件夹批量配对，或直接拖入 .osr.zip / .osr-cues.zip 绘本包。": "Import one book, drop a folder to auto-pair, or drop a .osr.zip / .osr-cues.zip book pack.",
+  "导出绘本包 (.osr.zip)": "Export book pack (.osr.zip)",
+  "仅导出时间点配方 (.osr-cues.zip)": "Export timing recipe (.osr-cues.zip)",
+  "正在导入绘本包 ": "Importing book pack ",
+  "绘本包导入完成：新增 {} 本": "Pack imported: {} book(s) added",
+  "绘本包处理完成：新增 {} 本": "Pack processed: {} book(s) added",
+  "，更新 {} 份时间点": ", {} timing recipe(s) applied",
+  "，跳过或失败 {} 项。": ", {} skipped or failed.",
+  "请选择 .osr.zip 或 .osr-cues.zip 绘本包。": "Select a .osr.zip or .osr-cues.zip book pack.",
+  "文件不是有效的 ZIP 绘本包。": "File is not a valid ZIP book pack.",
+  "压缩包内未找到有效的 book.json。": "No valid book.json found in the archive.",
+  "没有可导出的绘本。": "No books available to export.",
+  "所选绘本没有已发布的翻页时间表。": "This book has no published page cues to export.",
+  "导出绘本包": "Export pack",
+  "导出完整绘本包（含 PDF 和音频）": "Export full book pack (PDF + audio)",
+  "适合开源、公版或自制绘本，对方拖入即可直接听读。": "Best for open-licensed, public-domain, or self-created books. Ready to read on drop.",
+  "仅导出翻页时间配方（不含 PDF / 音频）": "Export timing recipe only (no PDF / audio)",
+  "体积很小、不含版权文件；对方已有同版 PDF/MP3 时，拖入即可自动对齐翻页。": "Tiny file with no copyrighted media. Auto-applies page turns when dropped onto matching PDF/MP3 files.",
+  "当前范围：": "Selection: ",
+  " · 共 {} 本": " · {} book(s)",
+  "（其中 {} 本含翻页时间）": " ({} with page cues)",
+  "正在打包 {} 本绘本，请稍候…": "Packaging {} book(s)…",
+  "已开始下载：": "Download started: ",
+  "导出失败。": "Export failed.",
+  "切换夜间模式": "Toggle night mode",
+  "已切换为夜间暖暗模式": "Warm night mode enabled",
+  "已切换为日间暖纸模式": "Warm paper mode enabled",
+  "加载更多（剩余 {} 本）": "Load more ({} remaining)",
+  "在同一 Wi-Fi 下用手机或平板扫码即可直接打开（免输密码），绘本只读、学习记录实时同步。手动输入网址时请用下方账号密码。": "Scan with a phone or tablet on the same Wi-Fi to open directly without typing a password. Books are read-only and progress syncs automatically.",
+  "接着上次读 · 第 ": "Continue reading · Page ",
+  "▶ 继续听读": "▶ Continue",
+  "继续阅读": "Continue",
+  "删除此绘本": "Delete book",
+  "确定永久删除「{}」吗？此操作无法撤销。": "Permanently delete “{}”? This cannot be undone.",
+  "已删除绘本。": "Book deleted.",
+  "正在对齐绘本，请稍后再删除。": "Alignment is running. Try deleting again once it finishes.",
+  "✓ 手机 / 平板扫码免输密码直接打开": "✓ Scan with a phone or tablet — no password needed",
+  "手动输入网址与账号密码": "Manual URL & password",
+  "级别快选": "Quick levels",
+  "展开全部 ▾": "All levels ▾",
+  "全部 {} 级 ▾": "All {} levels ▾",
+  "收起 ▴": "Collapse ▴",
+  "朗读进度": "Narration progress",
+  "批量自动对齐": "Batch auto-align",
+  "开始后台对齐": "Start background alignment",
+  "停止": "Stop",
+  "当前筛选中有 {} 本待对齐的有声绘本。": "{} unaligned narrated book(s) in current selection.",
+  "后台逐本生成候选时间草稿，完成后可打开绘本快速复核并发布。可关闭本窗口继续阅读。": "Generates review drafts one by one in the background. You can close this dialog while it runs.",
+  "当前分组没有待对齐的有声绘本（均已发布或已有草稿）。": "No unaligned narrated books in this selection.",
+  "已有对齐任务正在运行，请稍后再试。": "An alignment job is already running. Try again shortly.",
+  "⚙ 管理": "⚙ Manage",
+  "仅看未读": "Unread only",
+  "已读 ": "Read ",
+  "这一组都读完啦！": "You finished every book in this group!",
+  "更多操作": "More actions",
 
 };
 
@@ -763,7 +1010,7 @@ function countBooks(count) {
     const guide=document.querySelector('footer a[href$="README.zh-CN.md"]');
     if (guide) guide.href=guide.href.replace('README.zh-CN.md','README.md');
   }
-  for (const target of document.querySelectorAll('header,#pinDialog,#picker,#blocked,body>h2')) {
+  for (const target of document.querySelectorAll('header,#picker,#blocked,body>h2')) {
     const menu=document.createElement('select');
     menu.className='language';
     menu.setAttribute('aria-label',tr('语言'));
@@ -781,7 +1028,7 @@ function countBooks(count) {
     };
     if (target.matches('dialog')) target.prepend(menu);
     else if (target.matches('h2')) target.before(menu);
-    else target.append(menu);
+    else (target.querySelector('.headerRight') || target).append(menu);
   }
 })();
 
@@ -789,7 +1036,41 @@ const books = [{"id": 1, "title": "Pip Sets Sail", "lines": ["Pip sets sail.", "
 const $ = id => document.getElementById(id);
 const audio = document.querySelector('audio');
 const hint = $('message').textContent;
-let book, index, repeat, startX;
+let book, index, repeat, startX, groupMode = false, scrubbing = false;
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('osr_theme'); } catch {}
+if (savedTheme === 'dark') {
+  document.documentElement.dataset.theme = 'dark';
+  $('themeToggle').textContent = '☀';
+}
+$('themeToggle').onclick = () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  $('themeToggle').textContent = dark ? '☀' : '🌙';
+  try { localStorage.setItem('osr_theme', dark ? 'dark' : 'light'); } catch {}
+};
+function fmt(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const s = Math.floor(sec);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function updateBar() {
+  const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+  if (dur > 0) $('scrubber').max = dur;
+  if (!scrubbing) $('scrubber').value = Math.min(dur || 100, audio.currentTime || 0);
+  $('audioTime').textContent = fmt(audio.currentTime || 0) + ' / ' + fmt(dur);
+}
+$('scrubber').oninput = () => {
+  scrubbing = true;
+  $('audioTime').textContent = fmt(Number($('scrubber').value)) + ' / ' + fmt(Number($('scrubber').max) || 0);
+};
+$('scrubber').onchange = () => {
+  scrubbing = false;
+  if (book) { audio.currentTime = Number($('scrubber').value); sync(); }
+};
+audio.addEventListener('loadedmetadata', updateBar);
+audio.addEventListener('durationchange', updateBar);
 const image = i => book.id + '-' + i + '.jpg';
 function show(i) {
   index = i;
@@ -805,6 +1086,7 @@ function turn(step) {
   if (!book || i<0 || i>=book.lines.length) return;
   show(i);
   audio.currentTime=book.cues[i];
+  updateBar();
 }
 function loop(on) {
   repeat=on;
@@ -818,6 +1100,7 @@ function play() {
   });
 }
 function sync() {
+  updateBar();
   if (!book || audio.seeking) return;
   if (repeat && !audio.paused && audio.currentTime>=book.cues[index+1]) {
     audio.currentTime=book.cues[index];
@@ -839,8 +1122,17 @@ audio.onplay=()=>{ cancelAnimationFrame(frame); follow(); $('message').textConte
 audio.onpause=()=>{ $('play').textContent=tr('▶ 播放'); };
 audio.onended=()=>{
   if (!book) return;
-  if (repeat) { audio.currentTime=book.cues[index]; play(); }
-  else $('play').textContent=tr('↻ 重播');
+  if (repeat) { audio.currentTime=book.cues[index]; play(); return; }
+  if (groupMode) {
+    const pos = books.indexOf(book);
+    if (pos >= 0 && pos + 1 < books.length) {
+      openStory(books[pos + 1], null, true);
+      play();
+      return;
+    }
+    groupMode = false;
+  }
+  $('play').textContent=tr('↻ 重播');
 };
 $('play').onclick=()=>audio.paused?play():audio.pause();
 $('prev').onclick=()=>turn(-1);
@@ -854,35 +1146,41 @@ $('picture').ontouchend=e=>{
   if (Math.abs(dx)>50) turn(dx<0?1:-1);
 };
 document.onkeydown=e=>{
-  if (!book || e.target.matches('audio, select')) return;
+  if (!book || e.target.matches('audio, select, input')) return;
   if (e.key==='ArrowRight') turn(1);
   if (e.key==='ArrowLeft') turn(-1);
 };
+function openStory(item, returnFocus, keepGroup=false) {
+  groupMode = keepGroup;
+  book=item;
+  $('shelf').hidden=true;
+  $('reader').hidden=false;
+  $('title').textContent=book.title;
+  $('message').textContent=hint;
+  loop(false);
+  $('play').textContent=tr('▶ 播放');
+  $('scrubber').value = 0;
+  $('audioTime').textContent = '0:00 / 0:00';
+  audio.src=book.id+'.mp3';
+  audio.defaultPlaybackRate=audio.playbackRate=Number($('speed').value);
+  show(0);
+  $('play').focus();
+  $('back').onclick=()=>{
+    groupMode = false;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    book=null;
+    $('reader').hidden=true;
+    $('shelf').hidden=false;
+    if (returnFocus) returnFocus.focus();
+  };
+}
+$('playGroup').onclick = () => { openStory(books[0], $('playGroup'), true); play(); };
 for (const item of books) {
   const card=document.createElement('button');
   card.innerHTML='<img alt="" src="'+item.id+'-0.jpg"><span>→</span><strong lang="en">'+item.title+'</strong><small>'+item.lines.length+tr(' 页 · English')+'</small>';
-  card.onclick=()=>{
-    book=item;
-    $('shelf').hidden=true;
-    $('reader').hidden=false;
-    $('title').textContent=book.title;
-    $('message').textContent=hint;
-    loop(false);
-    $('play').textContent=tr('▶ 播放');
-    audio.src=book.id+'.mp3';
-    audio.defaultPlaybackRate=audio.playbackRate=Number($('speed').value);
-    show(0);
-    $('play').focus();
-    $('back').onclick=()=>{
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      book=null;
-      $('reader').hidden=true;
-      $('shelf').hidden=false;
-      card.focus();
-    };
-  };
+  card.onclick=()=>openStory(item, card, false);
   $('cards').append(card);
 }
 </script>
