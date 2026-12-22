@@ -17,9 +17,9 @@
 
 在线试读含 11 页英文合成朗读，支持自动翻页、调速和单页循环，不保存进度。下方动图演示基本听读流程，书架与阅读页截图来自 **v1.9.2** 本地版（加载 A 级分级书库示例）。
 
-![从最近阅读选择夜班火车，自动翻两页后手动查看结尾](docs/media/demo.gif)
+![从 A 级书架打开 A-02 My Dog，跟随音频自动翻页演示](docs/media/demo.gif)
 
-*动图来自真实操作，已压缩等待时间，不含声音。火车在第 3 页到家。第 4 页的「Good night!」没有朗读，可以手动翻看。*
+*动图来自 v1.9.2 本地版真实界面（A 级书库示例，已压缩等待时间，不含声音）：从 A 级书架打开 `A-02 · My Dog` 并跟随音频逐页自动翻页。*
 
 ## 快速开始：Windows 免安装版（最简单）
 
@@ -138,7 +138,7 @@ python -m openstoryreader --root src/openstoryreader/examples
 
 [环境配置与故障排查](docs/guide.zh-CN.md#处理环境) · 下载只在本机家长主动操作时连接 Hugging Face，不发送书页、录音或学习记录。
 
-![夜班火车第 2 页的手动时间点复核界面](docs/media/review.png)
+![A-02 My Dog 的智能对齐与时间点复核界面](docs/media/review.png)
 
 设备审批、阅读计划、备份和升级步骤见[使用指南](docs/guide.zh-CN.md)。升级前请停服并备份两个数据库。
 

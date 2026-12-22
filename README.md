@@ -17,9 +17,9 @@ Mark where each page starts or use local Whisper to suggest timings. Review and 
 
 The live demo narrates all 11 pages with synthetic English speech, automatic turns, speed controls and repeat. It saves no progress. The local examples below keep silent pages for manual practice.
 
-![From recent books to The Night Train, two automatic page turns and a manual ending](docs/media/demo-en.gif)
+![From the Level A bookshelf to A-02 My Dog with synchronized automatic page turns](docs/media/demo-en.gif)
 
-*Silent screen capture with condensed timing. The train reaches home on page 3. Page 4, “Good night!”, has no narration and stays available by hand.*
+*Silent screen capture with condensed timing on v1.9.2 (Level A sample library): opening `A-02 · My Dog` from the shelf and following synchronized auto-turns through the story.*
 
 ## Quick start: Windows portable ZIP (easiest)
 
@@ -138,7 +138,7 @@ The [offline dictionary](NOTICE.md#offline-english-dictionary--离线英汉词�
 
 [Processing settings](docs/guide.md#processing-settings) · Only an explicit model download contacts Hugging Face. Books, recordings and profiles stay local. Existing offline models still work.
 
-![Manual timing review for The Night Train, page 2](docs/media/review-en.png)
+![Manual timing review and alignment studio for A-02 My Dog](docs/media/review-en.png)
 
 The [handbook](docs/guide.md) covers device approvals, reading goals, backups and upgrades. Keep a stopped copy of both databases before upgrading.
 
