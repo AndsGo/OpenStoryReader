@@ -28,7 +28,7 @@ The live demo narrates all 11 pages with synthetic English speech, automatic tur
    - The ZIP is unsigned; if Windows SmartScreen warns you, choose **More info → Run anyway**.
    - If Windows reports a missing `vcruntime140.dll`, install the Microsoft Visual C++ x64 Redistributable shown in the prompt.
 3. Read the three included books or click **+ Import book** to drop PDF/MP3 files or an entire folder (matching PDF and MP3 filenames are paired automatically). **No Python or FFmpeg is required to import and play MP3s.**
-4. Want to read on a phone or tablet? Click **Phone & tablet → Start LAN sharing** and scan the QR code on the same Wi-Fi. Use **Check updates** in the footer anytime (only connects when clicked); the Windows portable app also adds a system tray icon (right-click to open or quit).
+4. Want to read on a phone or tablet? Click **Phone & tablet → Start LAN sharing** and scan the QR code on the same Wi-Fi to open directly—no password typing required. Use **Check updates** in the footer anytime (only connects when clicked); the Windows portable app also adds a system tray icon (right-click to open or quit).
 
 ## Windows one-click updates (managed source install)
 
@@ -74,16 +74,16 @@ Open [the reader](http://127.0.0.1:8766). Choose **All books → The Night Train
 | Import PDFs and MP3s, edit timings | Local management page | Read-only library |
 | OCR and Whisper alignment | Optional tools required | Outside the container |
 
-**Create books** by restarting without `--root src/openstoryreader/examples`. Set a parent PIN and choose an empty folder. MP3 imports need ffprobe. Pages without cues can be turned manually.
+**Create books** by restarting without `--root src/openstoryreader/examples`—first launch creates a default writable library automatically (no PIN or `ffprobe` required to import and play MP3s). Pages without cues can be turned manually.
 
 **Share at home** by mounting your prepared library with [Docker Compose](docs/guide.md#docker-compose-with-read-only-books). The reader defaults to port 8767 and parent management to 8768.
 
 ## Inside the reader
 
-| Return to a story | Follow the narrator |
+| Leveled shelf & Continue reading (Level A sample) | Immersive reader & auto-turn |
 | --- | --- |
-| ![Recent books with saved positions](docs/media/shelf-en.png) | ![The green light page and audio controls](docs/media/reading-en.png) |
-| Keep favorites and progress separate for each child. | Split stacked or side-by-side spreads, repeat one page and change playback speed. |
+| ![Level A bookshelf with collapsible level grid, Continue reading card and continuous group play](docs/media/shelf-en.png) | ![Immersive reading view with floating arrows, custom audio scrubber and auto-turn](docs/media/reading-en.png) |
+| Filter 2,000+ books with a collapsible level grid, resume in one tap, or launch continuous group listening & practice. Supports Warm Night Mode (`🌙/☀`). | Distraction-free canvas with floating side arrows, 60Hz synchronized auto-turn with page prefetching, custom audio scrubber, single-page repeat and speed control. |
 
 ### Dictation
 
@@ -96,7 +96,7 @@ Open **The Night Train → Dictation → Current page → Start dictation** in t
 
 Scans need English OCR. Text order, recognition and timing can affect masks and audio. If no suitable sentence is available, try another page or the whole book.
 
-[Privacy](PRIVACY.md) · Typed answers are checked in the browser. No microphone or external speech service is needed. The GitHub Pages demo is for reading only. The screenshots show v1.4.1.
+[Privacy](PRIVACY.md) · Typed answers are checked in the browser. No microphone or external speech service is needed. The GitHub Pages demo is for reading only. The shelf and reader screenshots above show v1.9.2.
 
 ### Talk about the story
 
@@ -116,7 +116,7 @@ Use the [family HTTPS setup](docs/guide.md#family-https-recording) for Python or
 
 Open **The Night Train → Read aloud** in the installed reader. Tap **Listen to original** to hear this page at the selected speed. Read aloud, then choose **Finish practice** to log one attempt. See **Reading stats → Read-aloud sessions** for dates, books, pages and counts. You can practice without recording or without a soundtrack.
 
-Recording is off by default. A parent can enable temporary recording for everyone in this library in **Devices & PIN**. On the host computer, use [localhost](http://localhost:8766/) or [127.0.0.1](http://127.0.0.1:8766/), click **Record** and approve microphone access. Stop and select **Listen to me** or **Original → My recording**. Ordinary LAN HTTP pages cannot record. The public Pages preview does not use the microphone.
+Recording is off by default. A parent can enable temporary recording for everyone in this library in **⚙ Manage → Devices & recording**. On the host computer, use [localhost](http://localhost:8766/) or [127.0.0.1](http://127.0.0.1:8766/), click **Record** and approve microphone access. Stop and select **Listen to me** or **Original → My recording**. Ordinary LAN HTTP pages cannot record. The public Pages preview does not use the microphone.
 
 Only the current take is available for playback, up to two minutes. Delete it anytime. Changing page, finishing, leaving or hiding the tab discards it. Only practice counts and their associated metadata sync and enter backups. See [privacy](PRIVACY.md).
 
@@ -130,8 +130,8 @@ The [offline dictionary](NOTICE.md#offline-english-dictionary--离线英汉词�
 
 ### Make a narrated book
 
-1. In the local Python app unlock parent mode, select a writable library and click **＋ Import book**. Add one PDF and its MP3 together or separately. Check the layout, title, series and audio source. PDF-only books can go straight onto the shelf.
-2. Check the detected tools. MP3 import requires ffprobe. In **Settings & models**, select Base.en, click **Download & install** (download and install), then **Save settings** (save). Automatic timing also needs FFmpeg with the Whisper filter. Scans need English OCR.
+1. In the local Python app, open **⚙ Manage → ＋ Import book**. Drop one PDF/MP3, an entire folder (auto-paired by filename), or a shareable `.osr.zip` / `.osr-cues.zip` book pack (see [Book Format](docs/book-format.md)). PDF-only books can go straight onto the shelf; importing and playing MP3s works without `ffprobe`.
+2. For automatic page-turn alignment, open **⚙ Manage → Processing environment**, download an English Whisper model (e.g. `Base.en`) and—on Windows x64—click **Download Whisper engine** (or install FFmpeg with the Whisper filter). Scans need English OCR. You can also queue an entire level with **⚙ Manage → Batch auto-align**.
 3. Click **Add & align**. Generate suggestions or mark times manually. Alternatively choose **Add only** to import now and open **Align audio** later.
 4. Preview the opening in context, adjust by 0.1 seconds and confirm. Enable automatic preview on page changes to keep listening. The second question in this example starts at about 2.44 seconds.
 5. Jump to the next pending page, mark silent or uncertain pages and publish confirmed timings. Save a draft before leaving.
