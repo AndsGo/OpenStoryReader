@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>OpenStoryReader · Paper Harbour</title>
 <link rel="icon" href="icon.svg">
 <style>
@@ -12,12 +12,16 @@
   --text:#1b2d26;--muted:#52665e;--line:#dcd6c7;
   --brand:#24624c;--brand-dark:#184535;--header:#fbf9f3;--header-text:#173d31;
   --gold:#ffd66b;--shadow:0 8px 24px rgba(24,55,43,.07);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23173d31' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --lang-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352665e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/%3E%3C/svg%3E");
 }
 [data-theme="dark"]{
   --bg:#141e1a;--surface:#1c2a24;--subtle:#24352e;--stage:#18241f;
   --text:#ebe6da;--muted:#a3b5ad;--line:#2e4239;
   --brand:#348266;--brand-dark:#276850;--header:#18221e;--header-text:#ebe6da;
   --shadow:0 10px 28px rgba(0,0,0,.32);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ebe6da' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --lang-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b5ad' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/%3E%3C/svg%3E");
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;transition:background .2s,color .2s}
@@ -27,10 +31,49 @@ header strong{display:flex;gap:10px;align-items:center;font-size:20px;letter-spa
 header strong img{border-radius:9px;box-shadow:0 2px 6px rgba(23,61,49,.16)}
 .headerRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 a{color:inherit;text-underline-offset:4px}
-header a{font-size:14px;font-weight:600;text-decoration:none;padding:7px 13px;border-radius:10px;background:var(--surface);color:var(--header-text);border:1px solid var(--line)}
+header a{font-size:14px;font-weight:600;text-decoration:none;padding:0 13px;height:38px;display:inline-flex;align-items:center;border-radius:10px;background:var(--surface);color:var(--header-text);border:1px solid var(--line)}
 header a:hover{border-color:var(--brand)}
-header button,header select{background:var(--surface);color:var(--header-text);border:1px solid var(--line);min-height:38px;padding:6px 12px;border-radius:10px;font-size:14px}
-header select option{color:#1b2d26;background:#ffffff}
+header button,header select{background-color:var(--surface);color:var(--header-text);border:1px solid var(--line);min-height:38px;height:38px;padding:0 12px;border-radius:10px;font-size:14px}
+select{appearance:none;-webkit-appearance:none;background-image:var(--select-arrow);background-repeat:no-repeat;background-position:right 9px center;background-size:14px 14px;padding-right:30px!important}
+header .language{background-image:var(--lang-globe),var(--select-arrow);background-position:left 10px center,right 8px center;background-size:15px 15px,14px 14px;padding-left:30px!important;padding-right:27px!important}
+header select option{color:var(--header-text);background:var(--surface)}
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{background-image:none!important;padding:0 11px!important;align-items:center;gap:8px}
+  select::picker-icon{
+    content:"";width:14px;height:14px;flex:none;margin-left:auto;
+    background:var(--header-text);
+    mask:var(--select-arrow) center/contain no-repeat;
+    transition:transform .16s ease;
+  }
+  select:open::picker-icon{transform:rotate(180deg)}
+  ::picker(select){
+    border:1px solid var(--line);border-radius:12px;padding:6px;
+    background:var(--surface);color:var(--header-text);
+    box-shadow:0 14px 34px rgba(16,45,39,.18);margin-top:6px;
+    min-width:anchor-size(width);
+  }
+  [data-theme="dark"] ::picker(select){box-shadow:0 16px 38px rgba(0,0,0,.55)}
+  select option{
+    padding:8px 11px;border-radius:8px;font-size:14px;font-weight:500;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+  }
+  select option::checkmark{order:1;font-size:12px}
+  select option:hover,select option:focus-visible{background:var(--subtle)}
+  select option:checked{background:var(--brand);color:#fff;font-weight:600}
+  header .language{
+    background-image:var(--lang-globe)!important;
+    background-position:left 10px center!important;
+    background-size:15px 15px!important;
+    padding:0 10px 0 31px!important;
+  }
+}
+#themeToggle{display:inline-grid;place-items:center;padding:0;width:38px}
+#themeToggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sunIco{display:none}
+html[data-theme="dark"] .moonIco{display:none}
+html[data-theme="dark"] .sunIco{display:block;color:#ffd66b}
+html[data-theme="dark"] #picture{filter:brightness(.94) sepia(.05)}
 main,footer{padding:22px 4%}
 footer,small{font-size:14px;color:var(--muted)}
 h1{font:800 clamp(32px,5vw,52px)/1.1 system-ui,-apple-system,Georgia,serif;letter-spacing:-.03em;margin:10px 0}
@@ -93,7 +136,7 @@ output{white-space:nowrap;font-weight:600;color:var(--muted)}
 <header>
   <strong><img src="icon.svg" width="34" height="34" alt="">OpenStoryReader</strong>
   <div class="headerRight">
-    <button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式">🌙</button>
+    <button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式"><svg class="moonIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sunIco" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <a href="https://github.com/AndsGo/OpenStoryReader/releases/latest">⬇ 下载 Windows 版</a>
     <a href="https://github.com/AndsGo/OpenStoryReader">GitHub ↗</a>
   </div>
@@ -129,7 +172,7 @@ output{white-space:nowrap;font-weight:600;color:var(--muted)}
   <div id="message" role="status">英文合成朗读 · 自动翻页 · Synthetic narration</div>
 </main>
 <footer>三本原创样书 · 英文合成朗读 · 试读不保存进度<br>
-OpenStoryReader v1.9.2 · <a href="https://github.com/AndsGo/OpenStoryReader">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader#readme">搭建自己的书库 ↗</a></footer>
+OpenStoryReader v1.9.3 · <a href="https://github.com/AndsGo/OpenStoryReader">Source · AGPL-3.0-only</a>　<a href="https://github.com/AndsGo/OpenStoryReader#readme">搭建自己的书库 ↗</a></footer>
 <script>
 // Only localize fixed UI strings. Never scan book text, names or form values.
 const languageKey = 'openstoryreader.language';
@@ -196,6 +239,18 @@ const english = {
   "请先在绘本中收藏单词。": "Save words in a book to practice them here.",
   "可用单词 · ": "Available words · ",
   "　每轮最多 10 题": " · Up to 10 per round",
+  "本轮全部使用绘本原版朗读": "Using original book narration for all items",
+  "优先使用绘本原声（{} 题暂无时间点，将用合成音）": "Original narration prioritized ({} item(s) without cues will use synthetic speech)",
+  "当前范围暂无翻页时间点，将使用合成朗读（可在「⋯ → 智能对齐」添加）": "No page cues in this scope yet — using synthetic speech (add cues via ⋯ → Align audio)",
+  "听原音，从 4 个单词中选出插图里被遮住的词。": "Listen and pick which of the 4 words is masked in the illustration.",
+  "听原音，按顺序点击打乱的字母拼出单词。": "Listen and tap the scrambled letters in order to spell the word.",
+  "听原音，用键盘完整拼写出被遮住的单词。": "Listen and type the masked word from the keyboard.",
+  "隐藏整句文字，听原音输入完整英文句子。": "Hides the sentence text; listen and type the full English sentence.",
+  "播放中…": "Playing…",
+  "仅在需要单独听拼读时使用合成发音": "Use synthetic speech only to hear the word in isolation",
+  "全部独立答对！": "Perfect score!",
+  "本轮完成": "Round complete",
+  "再听一遍试试": "Listen again and give it another try",
   "借助提示答对了": "Correct with a hint",
   "答对了": "Correct",
   "正确拼写": "Correct spelling",
@@ -966,7 +1021,7 @@ const english = {
   "后台逐本生成候选时间草稿，完成后可打开绘本快速复核并发布。可关闭本窗口继续阅读。": "Generates review drafts one by one in the background. You can close this dialog while it runs.",
   "当前分组没有待对齐的有声绘本（均已发布或已有草稿）。": "No unaligned narrated books in this selection.",
   "已有对齐任务正在运行，请稍后再试。": "An alignment job is already running. Try again shortly.",
-  "⚙ 管理": "⚙ Manage",
+  "管理": "Manage",
   "仅看未读": "Unread only",
   "已读 ": "Read ",
   "这一组都读完啦！": "You finished every book in this group!",
@@ -993,8 +1048,40 @@ function readerLabel(name) {
 function countBooks(count) {
   return count+(language==='en' && count===1?' book':tr(' 本'));
 }
+const ICONS = {
+  books: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM6.5 17H20"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  star: '<path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  chat: '<path d="M4 5h16v11H8l-4 4z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  pencil: '<path d="M4 20l4-1 10-10-3-3L5 16zM13 6l3 3"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+  wave: '<path d="M2 12h2m3-5v10m4-13v16m4-12v8m4-5v2m3-1h-1"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 12.9 17 22l-5-3-5 3 1.5-9.1"/>',
+  sparkles: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM5 18l.8 1.7L7.5 20.5l-1.7.8L5 23l-.8-1.7-1.7-.8 1.7-.8zM19 3l.8 1.7 1.7.8-1.7.8L19 8l-.8-1.7-1.7-.8 1.7-.8z"/>',
+  retry: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+};
+function fillSvg(svg, name) {
+  if (!svg || !ICONS[name]) return;
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.innerHTML = ICONS[name];
+}
+function setIconLabel(el, icon, text) {
+  if (!el) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('aria-hidden', 'true');
+  fillSvg(svg, icon);
+  el.replaceChildren(svg, document.createTextNode(text));
+}
 
 (() => {
+  for (const svg of document.querySelectorAll('svg[data-ico]')) fillSvg(svg, svg.dataset.ico);
   // Run once on the static template, before any library content is inserted.
   const walker=document.createTreeWalker(document,NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
@@ -1041,13 +1128,11 @@ let savedTheme = null;
 try { savedTheme = localStorage.getItem('osr_theme'); } catch {}
 if (savedTheme === 'dark') {
   document.documentElement.dataset.theme = 'dark';
-  $('themeToggle').textContent = '☀';
 }
 $('themeToggle').onclick = () => {
   const dark = document.documentElement.dataset.theme !== 'dark';
   if (dark) document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
-  $('themeToggle').textContent = dark ? '☀' : '🌙';
   try { localStorage.setItem('osr_theme', dark ? 'dark' : 'light'); } catch {}
 };
 function fmt(sec) {
