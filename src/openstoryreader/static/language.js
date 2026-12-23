@@ -63,6 +63,18 @@ const english = {
   "请先在绘本中收藏单词。": "Save words in a book to practice them here.",
   "可用单词 · ": "Available words · ",
   "　每轮最多 10 题": " · Up to 10 per round",
+  "本轮全部使用绘本原版朗读": "Using original book narration for all items",
+  "优先使用绘本原声（{} 题暂无时间点，将用合成音）": "Original narration prioritized ({} item(s) without cues will use synthetic speech)",
+  "当前范围暂无翻页时间点，将使用合成朗读（可在「⋯ → 智能对齐」添加）": "No page cues in this scope yet — using synthetic speech (add cues via ⋯ → Align audio)",
+  "听原音，从 4 个单词中选出插图里被遮住的词。": "Listen and pick which of the 4 words is masked in the illustration.",
+  "听原音，按顺序点击打乱的字母拼出单词。": "Listen and tap the scrambled letters in order to spell the word.",
+  "听原音，用键盘完整拼写出被遮住的单词。": "Listen and type the masked word from the keyboard.",
+  "隐藏整句文字，听原音输入完整英文句子。": "Hides the sentence text; listen and type the full English sentence.",
+  "播放中…": "Playing…",
+  "仅在需要单独听拼读时使用合成发音": "Use synthetic speech only to hear the word in isolation",
+  "全部独立答对！": "Perfect score!",
+  "本轮完成": "Round complete",
+  "再听一遍试试": "Listen again and give it another try",
   "借助提示答对了": "Correct with a hint",
   "答对了": "Correct",
   "正确拼写": "Correct spelling",
@@ -833,7 +845,7 @@ const english = {
   "后台逐本生成候选时间草稿，完成后可打开绘本快速复核并发布。可关闭本窗口继续阅读。": "Generates review drafts one by one in the background. You can close this dialog while it runs.",
   "当前分组没有待对齐的有声绘本（均已发布或已有草稿）。": "No unaligned narrated books in this selection.",
   "已有对齐任务正在运行，请稍后再试。": "An alignment job is already running. Try again shortly.",
-  "⚙ 管理": "⚙ Manage",
+  "管理": "Manage",
   "仅看未读": "Unread only",
   "已读 ": "Read ",
   "这一组都读完啦！": "You finished every book in this group!",
@@ -860,8 +872,40 @@ function readerLabel(name) {
 function countBooks(count) {
   return count+(language==='en' && count===1?' book':tr(' 本'));
 }
+const ICONS = {
+  books: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM6.5 17H20"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  star: '<path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  chat: '<path d="M4 5h16v11H8l-4 4z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  pencil: '<path d="M4 20l4-1 10-10-3-3L5 16zM13 6l3 3"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  headphones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+  wave: '<path d="M2 12h2m3-5v10m4-13v16m4-12v8m4-5v2m3-1h-1"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.5 12.9 17 22l-5-3-5 3 1.5-9.1"/>',
+  sparkles: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM5 18l.8 1.7L7.5 20.5l-1.7.8L5 23l-.8-1.7-1.7-.8 1.7-.8zM19 3l.8 1.7 1.7.8-1.7.8L19 8l-.8-1.7-1.7-.8 1.7-.8z"/>',
+  retry: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+};
+function fillSvg(svg, name) {
+  if (!svg || !ICONS[name]) return;
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.innerHTML = ICONS[name];
+}
+function setIconLabel(el, icon, text) {
+  if (!el) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('aria-hidden', 'true');
+  fillSvg(svg, icon);
+  el.replaceChildren(svg, document.createTextNode(text));
+}
 
 (() => {
+  for (const svg of document.querySelectorAll('svg[data-ico]')) fillSvg(svg, svg.dataset.ico);
   // Run once on the static template, before any library content is inserted.
   const walker=document.createTreeWalker(document,NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {

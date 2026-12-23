@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<header><h1>OpenStoryReader</h1><span id="mode" hidden></span><span id="family" hidden>家庭书库 · 学习同步</span><div class="headerRight"><button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式">🌙</button><button id="shareBtn" hidden>手机/平板阅读</button><details id="manageMenu" class="menu" hidden><summary id="manageToggle">⚙ 管理</summary><div class="menuPanel"><button id="newBook" hidden>＋ 导入绘本</button><button id="exportGroupBtn" hidden>导出绘本包</button><button id="batchAlignBtn" hidden>批量自动对齐</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button><button id="profiles" hidden>管理档案</button><button id="permissions" hidden>设备与录音</button><button id="environment" hidden>处理环境</button></div></details></div></header>
+<header><h1>OpenStoryReader</h1><span id="mode" hidden></span><span id="family" hidden>家庭书库 · 学习同步</span><div class="headerRight"><button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式"><svg class="ico moonIco" data-ico="moon" aria-hidden="true"></svg><svg class="ico sunIco" data-ico="sun" aria-hidden="true"></svg></button><button id="shareBtn" hidden>手机/平板阅读</button><details id="manageMenu" class="menu" hidden><summary id="manageToggle"><svg class="ico" data-ico="settings" aria-hidden="true"></svg><span>管理</span></summary><div class="menuPanel"><button id="newBook" hidden>＋ 导入绘本</button><button id="exportGroupBtn" hidden>导出绘本包</button><button id="batchAlignBtn" hidden>批量自动对齐</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button><button id="profiles" hidden>管理档案</button><button id="permissions" hidden>设备与录音</button><button id="environment" hidden>处理环境</button></div></details></div></header>
 <main>
 <p id="storageWarning" class="warn" role="status" hidden>学习记录同步异常。</p>
 <section id="portalIntro" hidden>
@@ -22,9 +22,9 @@
 <span id="syncPill"><span class="muted" id="syncState" role="status">正在连接…</span><button id="syncNow" title="同步记录">↻</button><button id="exportOld" hidden>导出本机旧记录</button><button id="migrate" hidden>迁移本机旧记录</button></span>
 </div>
 <div id="mediaShelf"><div id="continueCard" hidden><img id="continueCover" alt=""><div class="continueInfo"><small id="continueMeta" class="muted"></small><strong id="continueTitle"></strong></div><button type="button" id="continueBtn" class="primary">▶ 继续听读</button></div><div id="shelfHeader"><nav id="views" aria-label="书架视图">
-<button data-view="all" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM6.5 17H20"/></svg><span>分级书架</span></button>
-<button data-view="recent" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>最近阅读</span></button>
-<button data-view="favorites" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z"/></svg><span>我的收藏</span></button>
+<button data-view="all" aria-pressed="true"><svg class="ico" data-ico="books" aria-hidden="true"></svg><span>分级书架</span></button>
+<button data-view="recent" aria-pressed="false"><svg class="ico" data-ico="clock" aria-hidden="true"></svg><span>最近阅读</span></button>
+<button data-view="favorites" aria-pressed="false"><svg class="ico" data-ico="star" aria-hidden="true"></svg><span>我的收藏</span></button>
 </nav><span id="levelProgress" class="muted"></span></div>
 <div id="levelBar" hidden><div id="levelChips" role="tablist" aria-label="级别快选"></div><button type="button" id="toggleLevels" hidden>展开全部 ▾</button></div>
 <div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><label class="inline"><input type="checkbox" id="unreadOnly"> 仅看未读</label><span id="count" class="muted"></span><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button></div>
@@ -34,7 +34,7 @@
 <div class="toolbar"><button id="back">返回书架</button><h2 id="title"></h2><button id="favorite" aria-pressed="false">☆ 收藏</button><details id="bookMenu" class="menu" hidden><summary id="bookMore" aria-label="更多操作">⋯</summary><div class="menuPanel"><button id="edit">编辑书目</button><button id="align">智能对齐</button><button id="deleteBookMenu" class="danger">删除此绘本</button></div></details></div>
 <div class="sheet"><div class="navFloat"><button id="prev" aria-label="上一页">‹</button><button id="next" aria-label="下一页">›</button></div><div id="paper"><img id="page" alt=""><div id="hotspots"></div></div></div>
 <div class="controls playback"><button class="primary" id="listen">开始听读</button><div id="audioBar"><input type="range" id="scrubber" min="0" max="100" step="0.1" value="0" aria-label="朗读进度"><span id="audioTime" class="muted">0:00 / 0:00</span></div><audio id="audio" hidden></audio><span id="counter" class="muted"></span><label id="autoLabel" hidden><input type="checkbox" id="auto" checked> 自动翻页</label><label id="rateLabel">语速 <select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select> ×</label><button id="repeat" aria-pressed="false">单页循环</button><button id="restart">从头读</button></div>
-<div id="practice"><button id="openPractice"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>逐页跟读</span></button><button id="openStory"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><span>故事互动</span></button><button id="pageWords"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>点读查词</span></button><button id="bookDictation"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 10-10-3-3L5 16zM13 6l3 3"/></svg><span>听写练习</span></button></div>
+<div id="practice"><button id="openPractice"><svg class="ico" data-ico="mic" aria-hidden="true"></svg><span>逐页跟读</span></button><button id="openStory"><svg class="ico" data-ico="chat" aria-hidden="true"></svg><span>故事互动</span></button><button id="pageWords"><svg class="ico" data-ico="search" aria-hidden="true"></svg><span>点读查词</span></button><button id="bookDictation"><svg class="ico" data-ico="pencil" aria-hidden="true"></svg><span>听写练习</span></button></div>
 <div id="groupBar" class="controls" hidden><button id="prevBook">‹ 上一本</button><span id="groupPos" class="muted"></span><button id="nextBook">下一本 ›</button><label class="inline"><input type="checkbox" id="autoNext"> 自动连播下一本</label><select id="autoLimit" aria-label="连播上限"><option value="5">最多连播 5 本</option><option value="10">最多连播 10 本</option><option value="0">不限本数</option></select></div>
 <div id="nextBookBanner" class="guide" hidden><span id="nextBookText"></span> <button id="goNextBook" class="primary"></button> <button id="cancelAutoNext" hidden>取消自动连播</button></div>
 <p id="wordHint" class="muted" role="status"></p>
@@ -52,9 +52,11 @@
 <option value="saved">生词本</option><option value="review">错题复习</option>
 </select></label>
 <p id="dictPool" class="guide" role="status"></p>
+<p id="dictAudioNote" class="muted" hidden></p>
 <label>练习方式<select id="dictMode">
 <option value="choose">听音选词</option><option value="tiles">字母拼词</option><option value="type">键盘听写</option><option value="sentence">进阶 · 整句听写</option>
 </select></label>
+<p id="dictModeHint" class="muted"></p>
 <button class="primary" id="dictStart">开始听写</button>
 </section>
 <section id="dictRound" hidden>
@@ -78,7 +80,9 @@
 <div class="storyRow"><button id="dictSkip">跳过</button><button id="dictNext" class="primary">下一题</button></div></div>
 </section>
 <section id="dictDone" hidden>
-<h3>本轮成绩</h3><p id="dictScore" class="guide"></p><p id="dictList" lang="en"></p>
+<div id="dictDoneCard" class="guide">
+<h3 id="dictDoneBadge">本轮成绩</h3><p id="dictScore"></p><p id="dictList" lang="en"></p>
+</div>
 <div class="controls"><button id="dictRetry" class="primary">再练错词</button><button id="dictReset">重新选题</button></div>
 </section>
 <p id="dictNote" class="muted">使用本页朗读或本地合成语音。答错、跳过或使用提示的题目进入复习，独立答对后移出。不保存输入内容。</p>
@@ -175,7 +179,7 @@
 <p class="muted">如需限制指定设备，请先启用审批，避免清除浏览器数据后重新获得全部档案。</p>
 <div id="devices"></div><p id="accessError" class="warn" role="alert"></p></dialog>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
-<h2 id="shareTitle">手机 / 平板局域网阅读</h2>
+<div class="storyRow"><h2 id="shareTitle">手机 / 平板局域网阅读</h2><button type="button" id="closeShare">关闭</button></div>
 <p id="shareHint" class="muted">在同一 Wi-Fi 下用手机或平板扫码即可直接打开（免输密码），绘本只读、学习记录实时同步。手动输入网址时请用下方账号密码。</p>
 <div id="shareOff">
 <label>自定义密码（留空则自动生成，至少 12 位）<input id="sharePasswordInput" type="text" autocomplete="off" minlength="12" maxlength="128" placeholder="留空自动生成随机密码"></label>
@@ -194,7 +198,6 @@
 <p id="shareTlsNote" class="muted" style="margin-top:8px"></p>
 </div>
 <p id="shareError" class="warn" role="alert"></p>
-<div class="controls"><button type="button" id="closeShare">关闭</button></div>
 </dialog>
 <dialog id="batchAlignDialog" aria-labelledby="batchAlignTitle">
 <h2 id="batchAlignTitle">批量自动对齐</h2>

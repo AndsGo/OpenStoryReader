@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>OpenStoryReader · Paper Harbour</title>
 <link rel="icon" href="icon.svg">
 <style>
@@ -12,12 +12,16 @@
   --text:#1b2d26;--muted:#52665e;--line:#dcd6c7;
   --brand:#24624c;--brand-dark:#184535;--header:#fbf9f3;--header-text:#173d31;
   --gold:#ffd66b;--shadow:0 8px 24px rgba(24,55,43,.07);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23173d31' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --lang-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352665e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/%3E%3C/svg%3E");
 }
 [data-theme="dark"]{
   --bg:#141e1a;--surface:#1c2a24;--subtle:#24352e;--stage:#18241f;
   --text:#ebe6da;--muted:#a3b5ad;--line:#2e4239;
   --brand:#348266;--brand-dark:#276850;--header:#18221e;--header-text:#ebe6da;
   --shadow:0 10px 28px rgba(0,0,0,.32);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ebe6da' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --lang-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b5ad' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/%3E%3C/svg%3E");
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;transition:background .2s,color .2s}
@@ -27,10 +31,49 @@ header strong{display:flex;gap:10px;align-items:center;font-size:20px;letter-spa
 header strong img{border-radius:9px;box-shadow:0 2px 6px rgba(23,61,49,.16)}
 .headerRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 a{color:inherit;text-underline-offset:4px}
-header a{font-size:14px;font-weight:600;text-decoration:none;padding:7px 13px;border-radius:10px;background:var(--surface);color:var(--header-text);border:1px solid var(--line)}
+header a{font-size:14px;font-weight:600;text-decoration:none;padding:0 13px;height:38px;display:inline-flex;align-items:center;border-radius:10px;background:var(--surface);color:var(--header-text);border:1px solid var(--line)}
 header a:hover{border-color:var(--brand)}
-header button,header select{background:var(--surface);color:var(--header-text);border:1px solid var(--line);min-height:38px;padding:6px 12px;border-radius:10px;font-size:14px}
-header select option{color:#1b2d26;background:#ffffff}
+header button,header select{background-color:var(--surface);color:var(--header-text);border:1px solid var(--line);min-height:38px;height:38px;padding:0 12px;border-radius:10px;font-size:14px}
+select{appearance:none;-webkit-appearance:none;background-image:var(--select-arrow);background-repeat:no-repeat;background-position:right 9px center;background-size:14px 14px;padding-right:30px!important}
+header .language{background-image:var(--lang-globe),var(--select-arrow);background-position:left 10px center,right 8px center;background-size:15px 15px,14px 14px;padding-left:30px!important;padding-right:27px!important}
+header select option{color:var(--header-text);background:var(--surface)}
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{background-image:none!important;padding:0 11px!important;align-items:center;gap:8px}
+  select::picker-icon{
+    content:"";width:14px;height:14px;flex:none;margin-left:auto;
+    background:var(--header-text);
+    mask:var(--select-arrow) center/contain no-repeat;
+    transition:transform .16s ease;
+  }
+  select:open::picker-icon{transform:rotate(180deg)}
+  ::picker(select){
+    border:1px solid var(--line);border-radius:12px;padding:6px;
+    background:var(--surface);color:var(--header-text);
+    box-shadow:0 14px 34px rgba(16,45,39,.18);margin-top:6px;
+    min-width:anchor-size(width);
+  }
+  [data-theme="dark"] ::picker(select){box-shadow:0 16px 38px rgba(0,0,0,.55)}
+  select option{
+    padding:8px 11px;border-radius:8px;font-size:14px;font-weight:500;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+  }
+  select option::checkmark{order:1;font-size:12px}
+  select option:hover,select option:focus-visible{background:var(--subtle)}
+  select option:checked{background:var(--brand);color:#fff;font-weight:600}
+  header .language{
+    background-image:var(--lang-globe)!important;
+    background-position:left 10px center!important;
+    background-size:15px 15px!important;
+    padding:0 10px 0 31px!important;
+  }
+}
+#themeToggle{display:inline-grid;place-items:center;padding:0;width:38px}
+#themeToggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sunIco{display:none}
+html[data-theme="dark"] .moonIco{display:none}
+html[data-theme="dark"] .sunIco{display:block;color:#ffd66b}
+html[data-theme="dark"] #picture{filter:brightness(.94) sepia(.05)}
 main,footer{padding:22px 4%}
 footer,small{font-size:14px;color:var(--muted)}
 h1{font:800 clamp(32px,5vw,52px)/1.1 system-ui,-apple-system,Georgia,serif;letter-spacing:-.03em;margin:10px 0}
@@ -93,7 +136,7 @@ output{white-space:nowrap;font-weight:600;color:var(--muted)}
 <header>
   <strong><img src="icon.svg" width="34" height="34" alt="">OpenStoryReader</strong>
   <div class="headerRight">
-    <button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式">🌙</button>
+    <button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式"><svg class="moonIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sunIco" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <a href="https://github.com/AndsGo/OpenStoryReader/releases/latest">⬇ 下载 Windows 版</a>
     <a href="https://github.com/AndsGo/OpenStoryReader">GitHub ↗</a>
   </div>
@@ -141,13 +184,11 @@ let savedTheme = null;
 try { savedTheme = localStorage.getItem('osr_theme'); } catch {}
 if (savedTheme === 'dark') {
   document.documentElement.dataset.theme = 'dark';
-  $('themeToggle').textContent = '☀';
 }
 $('themeToggle').onclick = () => {
   const dark = document.documentElement.dataset.theme !== 'dark';
   if (dark) document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
-  $('themeToggle').textContent = dark ? '☀' : '🌙';
   try { localStorage.setItem('osr_theme', dark ? 'dark' : 'light'); } catch {}
 };
 function fmt(sec) {

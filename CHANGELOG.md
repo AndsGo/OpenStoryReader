@@ -1,3 +1,10 @@
+# 1.9.3 · 2026-12-23
+
+- **Warm Paper UI & unified linear icon system**: switched the top header to Warm Paper light surface so the new headphone-book icon stands out cleanly, stylized all `<select>` dropdown popups with `appearance: base-select` Warm Paper cards, fixed mobile reader button wrapping and night-mode toggle visibility, softened night-mode illustration glare, and replaced remaining emojis with a centralized 24×24 linear SVG icon registry (`ICONS` in `language.js`).
+- **Dictation P0 + P1 overhaul**: fixed audio metadata race before seeking to `clip.from`, prioritized original book narration (`clip !== null`) over synthetic speech when matching saved/review words, added setup audio-source badges and mode hints, live playing indicator, `R`/Space replay shortcut, and completion score badges.
+- **暖纸轻顶栏与全站统一线性图标体系**：顶栏升级为暖纸浅底以突出全新「戴耳机的绘本」品牌图标；全站 `<select>` 弹出列表重设计为日/夜双主题圆角浮层卡片；修复手机端阅读按钮竖排挤压与夜间太阳图标显示，柔化夜间书页眩光，并以集中式 24×24 线性 SVG 图标库彻底清零界面中的彩色系统 Emoji。
+- **听写模块 P0 + P1 全面升级**：修复首次切歌未等元数据就绪导致从头播放的 Bug，生词本/错题复习优先匹配带原音时间点的绘本页，并在准备页展示音源状态徽章与模式说明，答题页增加播放态高亮、`R`/空格快捷重听及结算成绩徽章。
+
 # 1.9.2 · 2026-12-19
 
 - **Snappier audio-to-page auto-turn**: switched active playback sync from ~250ms `timeupdate` to a 60Hz `requestAnimationFrame` loop (stopped on pause/exit), added background prefetching for the next 1–2 pages plus the next timed page (handling spread books), and added a subtle 0.15s visual lead-in during playback so pages flip right as narration begins.

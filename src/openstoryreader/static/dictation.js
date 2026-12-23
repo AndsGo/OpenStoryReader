@@ -4,11 +4,13 @@ const dictation = (() => {
   const player=new Audio();
   let pool=[], round=[], missed=[], tiles=[], index, word, hinted, answered, request, sound=0;
 
-  let scene, target, retry, boundary;
+  let scene, target, retry, boundary, playLabel = '';
   const isolated=document.createElement('button');
+  isolated.className='subtleBtn';
   isolated.textContent=tr('单词合成音');
+  isolated.title=tr('仅在需要单独听拼读时使用合成发音');
   isolated.onclick=()=>play(1,true);
-  $('dictSlow').after(isolated);
+  $('dictHint').after(isolated);
   const sentence=()=>scene && !target;
   function shuffle(items) {
     const a=[...items];
@@ -18,9 +20,17 @@ const dictation = (() => {
     }
     return a;
   }
+  function setPlaying(on, rate=1, single=false) {
+    $('dictPlay').classList.toggle('playing', on && !single && rate >= 1);
+    $('dictSlow').classList.toggle('playing', on && !single && rate < 1);
+    isolated.classList.toggle('playing', on && single);
+    if (!on && playLabel) $('dictPlay').textContent = playLabel;
+    else if (on && !single && rate >= 1) setIconLabel($('dictPlay'), 'volume', tr('播放中…'));
+  }
   function stop() {
     clearInterval(boundary);
     sound++;
+    setPlaying(false);
     player.pause();
     player.removeAttribute('src');
     player.load();
@@ -29,6 +39,7 @@ const dictation = (() => {
     clearInterval(boundary);
     const id=++sound;
     $('dictError').textContent='';
+    setPlaying(false);
     player.pause();
     const item=single?null:scene;
     let clip;
@@ -38,13 +49,27 @@ const dictation = (() => {
       if (sound!==id) return;
       $('dictError').textContent='';
       const pageAudio=clip===item.clip && !item.s.whole;
-      $('dictPlay').textContent=pageAudio?tr('听本页'):tr('听原句');
+      playLabel=pageAudio?tr('听本页'):tr('听原句');
+      $('dictPlay').textContent=playLabel;
       const label=item.synthetic?tr('合成朗读'):pageAudio?tr('整页原音'):tr('原句录音');
       $('sceneInfo').textContent=[item.id,tr('第 {} 页',item.number),tr('第 {} 句',item.n+1),label,
         item.matched?tr('匹配页'):''].filter(Boolean).join(' · ');
+    } else if (!single) {
+      playLabel=tr('听原句');
+      $('dictPlay').textContent=playLabel;
     }
     const src=item?item.audio:'/pronounce/'+word;
-    if (player.getAttribute('src')!==src) player.src=src;
+    if (player.getAttribute('src')!==src) {
+      player.src=src;
+      if (clip && player.readyState < 1) {
+        await new Promise(res => {
+          const done = () => { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); res(); };
+          player.addEventListener('loadedmetadata', done);
+          player.addEventListener('error', done);
+        });
+        if (sound!==id) return;
+      }
+    }
     player.currentTime=clip?.from??0;
     if (clip) {
       const {to}=clip;
@@ -52,21 +77,51 @@ const dictation = (() => {
         if (!player.seeking && player.currentTime>=to) {
           player.pause();
           clearInterval(boundary);
+          setPlaying(false);
         }
       },35);
     }
     player.defaultPlaybackRate=player.playbackRate=rate;
+    setPlaying(true, rate, single);
     player.play().catch(()=>{
       if (sound!==id) return;
       clearInterval(boundary);
+      setPlaying(false);
       $('dictError').textContent=tr('请点重听。若仍无声，请检查本地发音组件。');
     });
   }
-  player.onended=()=>clearInterval(boundary);
+  player.onended=()=>{ clearInterval(boundary); setPlaying(false); };
   function panel(id) {
     for (const name of ['dictSetup','dictRound','dictDone']) $(name).hidden=name!==id;
     dialog.classList.toggle('scenic',id==='dictRound');
     dialog.scrollTop=0;
+  }
+  function updateModeHint() {
+    const hints = {
+      choose: tr('听原音，从 4 个单词中选出插图里被遮住的词。'),
+      tiles: tr('听原音，按顺序点击打乱的字母拼出单词。'),
+      type: tr('听原音，用键盘完整拼写出被遮住的单词。'),
+      sentence: tr('隐藏整句文字，听原音输入完整英文句子。'),
+    };
+    if ($('dictModeHint')) $('dictModeHint').textContent = hints[mode.value] || '';
+  }
+  function updateAudioNote(items) {
+    const note = $('dictAudioNote');
+    if (!note) return;
+    if (!items.length) { note.hidden = true; return; }
+    const origCount = items.filter(i => !i.synthetic).length;
+    const synthCount = items.length - origCount;
+    note.hidden = false;
+    if (synthCount === 0) {
+      setIconLabel(note, 'headphones', tr('本轮全部使用绘本原版朗读'));
+      note.dataset.kind = 'orig';
+    } else if (origCount > 0) {
+      setIconLabel(note, 'headphones', tr('优先使用绘本原声（{} 题暂无时间点，将用合成音）', synthCount));
+      note.dataset.kind = 'mixed';
+    } else {
+      setIconLabel(note, 'wave', tr('当前范围暂无翻页时间点，将使用合成朗读（可在「⋯ → 智能对齐」添加）'));
+      note.dataset.kind = 'synth';
+    }
   }
   async function prepare() {
     request?.abort();
@@ -74,6 +129,8 @@ const dictation = (() => {
     const {signal}=request;
     panel('dictSetup');
     $('dictStart').disabled=true;
+    if ($('dictAudioNote')) $('dictAudioNote').hidden=true;
+    updateModeHint();
     const label=$('dictPool');
     const kind=source.value;
     const fixed=kind==='review' || kind==='saved';
@@ -92,6 +149,8 @@ const dictation = (() => {
       if (fullOnly) mode.value='sentence';
       else if (fixed && mode.value==='sentence') mode.value='type';
       mode.disabled=!!fullOnly;
+      updateModeHint();
+      updateAudioNote(items);
       $('dictStart').disabled=!items.length;
     } catch {
       if (!signal.aborted) label.textContent=tr('提取失败，请重新选择练习范围。');
@@ -133,7 +192,7 @@ const dictation = (() => {
     word=target || scene.s.text;
     isolated.hidden=!target;
     $('sceneView').hidden=false;
-    $('dictPlay').textContent=tr('听原句');
+    $('dictPlay').textContent=playLabel=tr('听原句');
     $('dictHint').textContent=sentence()?tr('首词提示'):tr('首字母提示');
     typed.placeholder=sentence()?tr('输入听到的句子'):tr('输入听到的单词');
     typed.setAttribute('aria-label',typed.placeholder);
@@ -246,7 +305,14 @@ const dictation = (() => {
     feedback.textContent='';
     if (++index<round.length) return question();
     panel('dictDone');
-    $('dictScore').textContent=tr('独立答对')+' · '+(round.length-missed.length)+' / '+round.length+
+    const okCount = round.length - missed.length;
+    if ($('dictDoneBadge')) {
+      const [badgeIcon, badgeText] = okCount === round.length
+        ? ['award', tr('全部独立答对！')]
+        : okCount > 0 ? ['sparkles', tr('本轮完成')] : ['retry', tr('再听一遍试试')];
+      setIconLabel($('dictDoneBadge'), badgeIcon, badgeText);
+    }
+    $('dictScore').textContent=tr('独立答对')+' · '+okCount+' / '+round.length+
       '\n'+tr('需要复习')+' · '+missed.length;
     $('dictList').textContent=missed.map(item=>item.target || item.s.text).join(' · ');
     $('dictRetry').hidden=!missed.length;
@@ -257,6 +323,7 @@ const dictation = (() => {
   };
   $('bookDictation').onclick=()=>open('page');
   source.onchange=prepare;
+  mode.onchange=updateModeHint;
   $('dictStart').onclick=()=>start(pool);
   $('dictPlay').onclick=()=>play();
   $('dictSlow').onclick=()=>play(.75);
@@ -279,6 +346,13 @@ const dictation = (() => {
   $('dictRetry').onclick=()=>start(missed);
   $('dictReset').onclick=prepare;
   $('dictClose').onclick=()=>dialog.close();
+  dialog.addEventListener('keydown', e => {
+    if ($('dictRound').hidden || e.target.matches('input, select, textarea')) return;
+    if ((e.key === ' ' && e.target === document.body) || e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      play();
+    }
+  });
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden && dialog.open) {
       stop();

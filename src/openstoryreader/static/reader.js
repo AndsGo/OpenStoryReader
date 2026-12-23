@@ -16,7 +16,7 @@ function showToast(text) {
   try { dark = localStorage.getItem(key) === 'dark'; } catch {}
   function apply() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    if ($('themeToggle')) $('themeToggle').textContent = dark ? '☀' : '🌙';
+    if ($('themeToggle')) $('themeToggle').setAttribute('aria-pressed', String(dark));
   }
   apply();
   if ($('themeToggle')) {
@@ -29,6 +29,7 @@ function showToast(text) {
   }
 })();
 const url = (id, part) => '/book/' + id + '/' + part;
+const cleanTitle = s => (s || '').replace(/[\ue000-\uf8ff]/g, '').trim();
 const shelfKey = item => item.series ? item.series + (item.level === item.series ? '' : ' · ' + item.level) : item.level;
 const hasCues = item => Boolean(item.hasReadingCues || item.cues);
 function shelf(keepLimit = false) {
@@ -52,7 +53,7 @@ function shelf(keepLimit = false) {
     const label = document.createElement('small');
     label.textContent = item.id + (query || !$('level').value ? ' · ' + shelfKey(item) : '') + (hasCues(item) ? tr(' · 自动翻页') : '') + (item.syntheticPages?.length || item.audioSource === 'synthetic' ? tr(' · 含合成朗读') : '');
     const title = document.createElement('span');
-    title.textContent = item.title;
+    title.textContent = cleanTitle(item.title);
     button.append(cover, label, title);
     learning.decorate(button,item);
     button.onclick = () => {
@@ -84,7 +85,7 @@ function renderContinueCard(query) {
   continueTarget = best.item;
   $('continueCover').src = url(best.item.id, best.item.coverPage || 'page/1');
   $('continueMeta').textContent = tr('接着上次读 · 第 ') + best.h.page + ' / ' + best.h.total + tr(' 页');
-  $('continueTitle').textContent = best.item.title;
+  $('continueTitle').textContent = cleanTitle(best.item.title);
   $('continueBtn').textContent = best.item.hasAudio ? tr('▶ 继续听读') : tr('继续阅读');
   card.hidden = false;
 }
@@ -174,7 +175,7 @@ async function openBook(item, reset=false) {
   prefetched.clear();
   readingPages = pages;
   book = item;
-  $('title').textContent = item.id + ' · ' + item.title;
+  $('title').textContent = item.id + ' · ' + cleanTitle(item.title);
   $('status').textContent = hasCues(item) ? tr('有朗读时间点的页面会自动翻页，其余页面可手动查看。') : tr('播放朗读时可手动翻页。');
   if (item.syntheticPages?.length) {
     $('status').textContent += item.syntheticPages.length === 1

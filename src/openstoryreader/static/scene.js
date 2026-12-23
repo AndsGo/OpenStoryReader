@@ -60,7 +60,18 @@ const storyDictation = (() => {
         label.textContent=tr('正在查找原图 · ')+id;
         try {
           const order=await orderFor(id);
-          const routes=new Set([history[id]?.route,...(history[id]?.seen||[]),...order.map(([r])=>r)]);
+          const cued=order.filter(([,t])=>t!==null).map(([r])=>r);
+          const uncued=order.filter(([,t])=>t===null).map(([r])=>r);
+          const seen=history[id]?.seen||[];
+          const seenCued=seen.filter(r=>cued.includes(r));
+          const routes=new Set([
+            ...(cued.includes(history[id]?.route)?[history[id].route]:[]),
+            ...seenCued,
+            ...cued,
+            history[id]?.route,
+            ...seen,
+            ...uncued,
+          ]);
           for (const route of routes) {
             if (!pending.size || signal.aborted) break;
             if (route) await add(id,route,undefined,undefined,undefined,true);

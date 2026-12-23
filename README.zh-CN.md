@@ -10,7 +10,7 @@
   <a href="README.md">English</a> ·
   <a href="docs/guide.zh-CN.md">使用指南</a> ·
   <a href="docs/book-format.md">绘本包规范</a> ·
-  <a href="CHANGELOG.md">v1.9.2 发布说明</a> ·
+  <a href="CHANGELOG.md">v1.9.3 发布说明</a> ·
   <a href="ROADMAP.md">路线图</a>
 </p>
 
