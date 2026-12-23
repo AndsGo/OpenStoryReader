@@ -318,10 +318,19 @@ dialog .controls{margin:0;justify-content:flex-end}
 #wordHint{text-align:center;font-size:14px;margin-top:8px}
 #words .controls{justify-content:space-between;gap:8px;margin:8px 0;flex-wrap:wrap}
 #words h2{font-size:30px;overflow-wrap:anywhere;max-width:100%}
+.wordHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;max-width:100%}
+.ipa{font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:15px;color:var(--ink-muted);background:var(--bg-subtle);padding:3px 9px;border-radius:999px;border:1px solid var(--border-subtle,rgba(0,0,0,.08))}
 #wordList{display:flex;flex-wrap:wrap;gap:8px;max-height:55dvh;overflow:auto;padding:4px}
 #wordList p,#wordList .primary{width:100%}
 #wordList button{overflow-wrap:anywhere;max-width:100%}
-#gloss,#reveal{background:var(--bg-subtle);color:var(--ink-strong);padding:18px;border-radius:var(--radius-md);font-size:18px;margin:16px 0;width:100%}
+#gloss,#reveal{background:var(--bg-subtle);color:var(--ink-strong);padding:16px 18px;border-radius:var(--radius-md);font-size:16px;line-height:1.55;margin:14px 0 8px;width:100%}
+.glossSecondary{background:var(--bg-subtle);color:var(--ink-muted);padding:14px 16px;border-radius:var(--radius-md);font-size:15px;line-height:1.55;margin:8px 0 12px;width:100%;border-left:3px solid var(--accent-primary,rgba(128,128,128,.35))}
+.glossLabel{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:8px;opacity:.85}
+.senseList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.senseItem{display:flex;align-items:baseline;gap:10px}
+.posTag{flex-shrink:0;min-width:34px;text-align:center;font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--bg-surface,rgba(255,255,255,.08));color:var(--accent-primary,var(--ink-strong));border:1px solid var(--border-subtle,rgba(128,128,128,.2))}
+.senseText{flex:1;min-width:0;overflow-wrap:anywhere}
+.linkBtn{background:transparent;border:0;color:var(--accent-primary,var(--ink-muted));font-size:14px;padding:4px 2px;margin:2px 0 8px;text-decoration:underline;cursor:pointer;min-height:auto}
 #voiceError{color:var(--warn)}
 
 #practiceDialog{width:min(820px,96vw);padding:16px}

@@ -91,9 +91,11 @@
 <div class="controls"><strong id="wordsHeading"></strong><button id="closeWords">关闭</button></div>
 <div id="wordList"></div>
 <div id="card" hidden>
-<div class="controls"><h2 id="term" lang="en"></h2><button id="say">听发音</button></div>
+<div class="controls"><div class="wordHead"><h2 id="term" lang="en"></h2><span id="ipa" class="ipa" lang="en" hidden></span></div><button id="say">听发音</button></div>
 <p id="voiceError" role="alert"></p>
-<p id="gloss" aria-live="polite"></p>
+<div id="gloss" aria-live="polite"></div>
+<button id="glossToggle" type="button" class="linkBtn" hidden></button>
+<div id="glossSecondary" class="glossSecondary" hidden></div>
 <button id="reveal" class="primary">查看释义</button>
 <div class="controls" id="grade"><button id="practiceAgain">再练一次</button><button id="known" class="primary">已掌握</button></div>
 <div class="controls"><button id="saveWord"></button><button id="returnWords">返回列表</button></div>

@@ -1,40 +1,122 @@
 """Offline glosses and word boxes in the coordinate system of the displayed sheet."""
 import asyncio
+from contextlib import closing
 import hashlib
-from functools import lru_cache
+import os
 from pathlib import Path
 import re
+import sqlite3
 import sys
+import threading
 
 import pymupdf as fitz
 
 
-@lru_cache(maxsize=1)
-def dictionary():
-    with Path(__file__).with_name('english.tsv').open(encoding='utf-8') as stream:
-        entries = dict(line.rstrip('\n').split('\t', 1) for line in stream)
-    entries.update({
-        'a': '一个；一（只、个、艘等）', 'the': '这、那；指前面说过的人或事物',
-        'pip': '果核；皮普（人名）', 'sets': '放置；设定；sets sail 意为启航',
-        'sail': '帆；乘船航行', 'fills': '充满；装满', 'wind': '风；缠绕',
-        'finds': '找到；发现', 'friend': '朋友', 'what': '什么', 'can': '能；可以；罐头',
-        'see': '看见；明白', 'train': '火车；训练', 'light': '光；灯；轻的',
-        'are': '是；在（be 的一种形式）', 'home': '家；回家', 'good': '好的；不错的',
-        'night': '夜晚；good night 意为晚安', 'lamp': '灯', 'lamps': '灯（复数）',
-        'wakes': '醒来；唤醒', 'glow': '发出柔和的光', 'guide': '引导；向导', 'us': '我们（宾格）',
-        "i'm": '我是', "it's": '它是；它已经', "can't": '不能', "don't": '不；不要',
-    })
-    return entries
+_DICT_LOCK = threading.Lock()
+_DICT_READY_DIGEST = None
+
+
+def _tsv_path():
+    return Path(__file__).with_name('english.tsv')
+
+
+def _db_path():
+    root = os.getenv('OSR_DICT_CACHE')
+    folder = Path(root) if root else Path.home() / '.openstoryreader'
+    return folder / 'dict.sqlite3'
+
+
+def _tsv_digest(path):
+    hasher = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b''):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def _build_sqlite(tsv_path, db_path, digest):
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = db_path.with_name(f'{db_path.name}.{os.getpid()}.{threading.get_ident()}.tmp')
+    rows = []
+    with tsv_path.open(encoding='utf-8') as stream:
+        for line in stream:
+            line = line.rstrip('\r\n')
+            if not line or '\t' not in line:
+                continue
+            parts = line.split('\t')
+            if len(parts) >= 4:
+                rows.append((parts[0], parts[1], parts[2].replace('\\n', '\n'), parts[3].replace('\\n', '\n')))
+            elif len(parts) == 2:
+                rows.append((parts[0], '', '', parts[1].replace('\\n', '\n')))
+    try:
+        conn = sqlite3.connect(tmp_path)
+        try:
+            with conn:
+                conn.execute('PRAGMA journal_mode=OFF')
+                conn.execute('PRAGMA synchronous=OFF')
+                conn.execute('CREATE TABLE entries (word TEXT PRIMARY KEY, ipa TEXT NOT NULL, en TEXT NOT NULL, zh TEXT NOT NULL) WITHOUT ROWID')
+                conn.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID')
+                conn.executemany('INSERT OR REPLACE INTO entries VALUES (?,?,?,?)', rows)
+                conn.execute("INSERT INTO meta VALUES ('tsv_sha256', ?)", (digest,))
+        finally:
+            conn.close()
+        os.replace(tmp_path, db_path)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+def _ensure_db():
+    global _DICT_READY_DIGEST
+    tsv_path = _tsv_path()
+    db_path = _db_path()
+    digest = _tsv_digest(tsv_path)
+    if _DICT_READY_DIGEST != digest or not db_path.exists():
+        with _DICT_LOCK:
+            if _DICT_READY_DIGEST != digest or not db_path.exists():
+                rebuild = True
+                if db_path.exists():
+                    try:
+                        with closing(sqlite3.connect(f'{db_path.as_uri()}?mode=ro', uri=True)) as check:
+                            row = check.execute("SELECT value FROM meta WHERE key='tsv_sha256'").fetchone()
+                            rebuild = not row or row[0] != digest
+                    except sqlite3.Error:
+                        rebuild = True
+                if rebuild:
+                    _build_sqlite(tsv_path, db_path, digest)
+                _DICT_READY_DIGEST = digest
+    return db_path
+
+
+def _query_entry(conn, word):
+    return conn.execute('SELECT word, ipa, en, zh FROM entries WHERE word=?', (word,)).fetchone()
+
+
+def lookup(word):
+    term = (word or '').strip().lower()
+    if not term:
+        return None
+    db_path = _ensure_db()
+    with closing(sqlite3.connect(f'{db_path.as_uri()}?mode=ro', uri=True)) as conn:
+        row = _query_entry(conn, term)
+        if not row and term.endswith("'s"):
+            row = _query_entry(conn, term[:-2])
+        if not row:
+            return None
+        matched, ipa, en, zh = row
+        if zh and zh.isascii() and not en:
+            target = _query_entry(conn, zh)
+            if target:
+                matched, t_ipa, en, zh = target
+                ipa = ipa or t_ipa
+    return dict(word=matched, ipa=ipa, en=en, zh=zh)
 
 
 def meaning(word):
-    entries = dictionary()
-    value = entries.get(word)
-    if not value and word.endswith("'s"):
-        value = entries.get(word[:-2])
-    if value and value.isascii():
-        value = entries.get(value)
-    return value or ''
+    entry = lookup(word)
+    if not entry:
+        return ''
+    return entry['zh'] or entry['en']
 
 
 def dictation_words(boxes):

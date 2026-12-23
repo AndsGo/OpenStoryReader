@@ -35,7 +35,7 @@ from .access import access
 from .parent import parent
 from .environment import initialize
 from .reading_pages import render_book_page
-from .vocabulary import meaning, dictation_words, scenes
+from .vocabulary import lookup as lookup_word, meaning, dictation_words, scenes
 from .voice import KOKORO_VOICES, pronounce
 from .book_packages import PACKAGE_ID, discover_packages, set_cache
 from .qr import to_svg as qr_svg
@@ -556,7 +556,7 @@ class Reader(BaseHTTPRequestHandler):
             except (ImportError, OSError, ValueError):
                 return self.send_error(503)
         if lookup:
-            return self.reply(meaning(lookup[1]))
+            return self.reply(lookup_word(lookup[1]) or {})
         if path == '/catalog':
             with self.server.lock:
                 public = list(catalog(self.server.books))

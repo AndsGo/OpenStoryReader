@@ -1,6 +1,6 @@
 const vocabulary = (() => {
   const dialog=$('words'), list=$('wordList'), voice=new Audio();
-  let generation=0, boxes=[], current, review=[], source, cardId=0;
+  let generation=0, boxes=[], current, review=[], source, cardId=0, entry=null, showSecondary=false;
   const saved=()=>learning.vocabulary();
   function clear() {
     generation++;
@@ -53,6 +53,79 @@ const vocabulary = (() => {
       if (id===cardId && e.name!=='AbortError') $('voiceError').textContent=tr('发音失败，请检查本机语音组件后重试。');
     });
   }
+  const POS_RE=/^(vt|vi|aux|pron|prep|conj|art|adv|adj|num|int|pl|n|v|a)\.?\s+(.+)$/i;
+  function renderSenses(container,text,label='') {
+    container.replaceChildren();
+    if (label) {
+      const head=document.createElement('div');
+      head.className='glossLabel';
+      head.textContent=label;
+      container.append(head);
+    }
+    const rawLines=text.includes('\n')?text.split('\n'):text.split(/;\s+/);
+    const lines=rawLines.map(s=>s.trim()).filter(Boolean);
+    const ul=document.createElement('ul');
+    ul.className='senseList';
+    for (const line of lines) {
+      const li=document.createElement('li');
+      li.className='senseItem';
+      const match=POS_RE.exec(line);
+      if (match) {
+        const badge=document.createElement('span');
+        badge.className='posTag';
+        badge.textContent=match[1].toLowerCase()+'.';
+        const body=document.createElement('span');
+        body.className='senseText';
+        body.textContent=match[2];
+        li.append(badge,body);
+      } else {
+        const body=document.createElement('span');
+        body.className='senseText';
+        body.textContent=line;
+        li.append(body);
+      }
+      ul.append(li);
+    }
+    container.append(ul);
+  }
+  function renderGloss(testing=false) {
+    const gloss=$('gloss'), sec=$('glossSecondary'), toggle=$('glossToggle'), ipa=$('ipa');
+    if (!entry || (!entry.en && !entry.zh)) {
+      ipa.hidden=true;
+      ipa.textContent='';
+      gloss.lang=language;
+      gloss.textContent=tr('本地词典暂未收录，可继续听读和收藏。');
+      sec.hidden=true;
+      toggle.hidden=true;
+      return;
+    }
+    if (entry.ipa) {
+      ipa.textContent='/'+entry.ipa+'/';
+      ipa.hidden=false;
+    } else {
+      ipa.textContent='';
+      ipa.hidden=true;
+    }
+    const isEn=language==='en';
+    const primary=isEn?(entry.en||entry.zh):(entry.zh||entry.en);
+    const primaryLang=isEn?(entry.en?'en':'zh-CN'):(entry.zh?'zh-CN':'en');
+    const secondary=isEn?(entry.en&&entry.zh?entry.zh:''):(entry.zh&&entry.en?entry.en:'');
+    const secondaryLang=isEn?'zh-CN':'en';
+    gloss.lang=primaryLang;
+    renderSenses(gloss,primary);
+    if (secondary && !testing) {
+      sec.lang=secondaryLang;
+      renderSenses(sec,secondary,isEn?'中文释义':'English');
+      sec.hidden=!showSecondary;
+      toggle.textContent=showSecondary
+        ?(isEn?tr('收起中文释义'):tr('收起英英释义'))
+        :(isEn?tr('显示中文释义'):tr('显示英英释义'));
+      toggle.hidden=false;
+    } else {
+      sec.hidden=true;
+      toggle.hidden=true;
+    }
+  }
   function openCard(word,mode='page') {
     if (!dialog.open) {
       source='page';
@@ -62,22 +135,27 @@ const vocabulary = (() => {
     stop();
     const id=cardId, testing=mode==='review';
     current=word.toLowerCase();
+    entry=null;
+    showSecondary=false;
     list.hidden=true;
     $('card').hidden=false;
     $('wordsHeading').textContent=testing?tr('单词复习 · 剩余 ')+review.length:tr('点读查词');
     $('term').textContent=word;
+    $('ipa').hidden=true;
+    $('ipa').textContent='';
     $('saveWord').textContent=Object.hasOwn(saved(),current)?tr('移出生词本'):tr('＋ 加入生词本');
     $('saveWord').hidden=testing;
     $('reveal').hidden=!testing;
     $('gloss').hidden=testing;
+    $('glossSecondary').hidden=true;
+    $('glossToggle').hidden=true;
     $('grade').hidden=true;
     $('gloss').lang=language;
     $('gloss').textContent=tr('正在查词…');
-    fetch('/meaning/'+current).then(r=>r.json()).then(text=>{
-      if (id===cardId) {
-        if (text) $('gloss').lang='zh-CN';
-        $('gloss').textContent=text || tr('本地词典暂未收录，可继续听读和收藏。');
-      }
+    fetch('/meaning/'+current).then(r=>r.json()).then(data=>{
+      if (id!==cardId) return;
+      entry=typeof data==='string'?{word:current,ipa:'',en:'',zh:data}:data;
+      renderGloss(testing);
     }).catch(()=>{ if (id===cardId) $('gloss').textContent=tr('查词失败，请重试。'); });
     speak();
   }
@@ -140,6 +218,11 @@ const vocabulary = (() => {
   $('reveal').onclick=()=>{
     $('reveal').hidden=true;
     $('grade').hidden=$('gloss').hidden=false;
+    renderGloss(false);
+  };
+  $('glossToggle').onclick=()=>{
+    showSecondary=!showSecondary;
+    renderGloss(false);
   };
   $('known').onclick=()=>grade('known');
   $('practiceAgain').onclick=()=>grade('new');
