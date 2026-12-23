@@ -171,7 +171,7 @@
   function showEnvironment(result) {
     const d = result.info;
     const services = [['FFmpeg',d.ffmpeg],[d.ffprobe?'ffprobe':tr('内置 MP3 探测'),true],[tr('Whisper 引擎'),d.whisper||d.whisperCli],
-      ['Windows OCR',d.windows],[tr('Tesseract 英文数据'),d.tesseract]];
+      ['Windows OCR',d.windows],[tr('Tesseract 英文数据'),d.tesseract],[tr('Kokoro 自然人声'),d.kokoroReady]];
     $('hardware').textContent = [d.system+' · '+d.memory+tr(' GiB 内存'),d.cpu.replace(/ 线程$/,tr(' 线程')),tr(d.gpu),
       'PyMuPDF '+d.pdf,services.map(([name,ok])=>(ok?'✓ ':tr('缺少 '))+name).join('  ·  ')].join('\n');
     $('model').replaceChildren(...Object.entries(result.models).map(([k,v])=>new Option(v,k)));
@@ -183,6 +183,18 @@
     $('engine').querySelector('[value=tesseract]').disabled = !d.tesseract;
     $('installOcr').hidden = !!d.tesseract;
     $('installWhisperCli').hidden = !!(d.whisper || d.whisperCli || !d.canDownloadWhisperCli);
+    if ($('ttsVoice') && d.ttsVoices) {
+      $('ttsVoice').replaceChildren(...Object.entries(d.ttsVoices).map(([k, v]) => new Option(tr(v), k)));
+      if (result.ttsVoice) $('ttsVoice').value = result.ttsVoice;
+    }
+    if ($('installKokoro')) $('installKokoro').hidden = !!d.kokoroModel;
+    if ($('ttsInfo')) {
+      $('ttsInfo').textContent = d.kokoroReady
+        ? tr('已启用 Kokoro-82M 自然人声（查词与兜底朗读自动生效并缓存）。')
+        : d.kokoroModel
+          ? tr('已下载模型文件；安装可选依赖 kokoro-onnx 后即可启用。')
+          : tr('未安装自然人声模型，当前使用 eSpeak 机械音兜底。');
+    }
     if ($('engine').selectedOptions[0]?.disabled) $('engine').value = 'auto';
     $('results').hidden = true;
   }
@@ -209,8 +221,9 @@
     clearTimeout(poll);
     poll=null;
     transferring=true;
-    const button=$('installModel'), ocrBtn=$('installOcr'), cliBtn=$('installWhisperCli'), progress=$('downloadProgress'), status=$('downloadStatus');
+    const button=$('installModel'), ocrBtn=$('installOcr'), cliBtn=$('installWhisperCli'), ttsBtn=$('installKokoro'), progress=$('downloadProgress'), status=$('downloadStatus');
     button.disabled=ocrBtn.disabled=cliBtn.disabled=true;
+    if (ttsBtn) ttsBtn.disabled=true;
     try {
       const data=new FormData();
       data.set('name',choice||$('downloadChoice').value);
@@ -226,10 +239,14 @@
       }
       if (job.error) throw Error(serverText(job.error));
       button.textContent=tr('下载并安装');
-      if (job.kind==='ocr' || job.kind==='cli') {
+      if (job.kind==='ocr' || job.kind==='cli' || job.kind==='tts') {
         const fresh = choice || status.dataset.active==='yes';
         status.dataset.active='';
-        status.textContent=job.kind==='ocr'?tr('英文 OCR 数据已校验并安装。'):tr('Whisper 引擎已校验并安装。');
+        status.textContent=job.kind==='ocr'
+          ? tr('英文 OCR 数据已校验并安装。')
+          : job.kind==='tts'
+            ? tr('Kokoro 自然人声模型已校验并安装。')
+            : tr('Whisper 引擎已校验并安装。');
         if (fresh && settings.open) run('environment');
         return;
       }
@@ -247,6 +264,7 @@
     } finally {
       transferring=false;
       button.disabled=ocrBtn.disabled=cliBtn.disabled=!!poll;
+      if (ttsBtn) ttsBtn.disabled=!!poll;
       $('downloadChoice').disabled=!!poll;
     }
   }
@@ -261,6 +279,14 @@
   $('installModel').onclick=()=>startDownload($('downloadChoice').value, tr('正在连接 Hugging Face…'));
   $('installOcr').onclick=()=>startDownload('tessdata-eng', tr('正在下载英文 OCR 数据…'));
   $('installWhisperCli').onclick=()=>startDownload('whisper-cli', tr('正在下载 Whisper 引擎…'));
+  if ($('installKokoro')) $('installKokoro').onclick=()=>startDownload('kokoro-tts', tr('正在下载 Kokoro 自然人声模型（约 115 MiB）…'));
+  let previewAudio = null;
+  if ($('previewVoice')) $('previewVoice').onclick = () => {
+    if (previewAudio) previewAudio.pause();
+    const v = $('ttsVoice')?.value || 'af_heart';
+    previewAudio = new Audio('/pronounce/story?voice=' + encodeURIComponent(v));
+    previewAudio.play().catch(() => {});
+  };
   $('environment').onclick = async () => {
     settings.showModal();
     $('hardware').textContent=tr('检测本机环境…');

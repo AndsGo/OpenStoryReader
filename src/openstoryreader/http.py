@@ -36,7 +36,7 @@ from .parent import parent
 from .environment import initialize
 from .reading_pages import render_book_page
 from .vocabulary import meaning, dictation_words, scenes
-from .voice import pronounce
+from .voice import KOKORO_VOICES, pronounce
 from .book_packages import PACKAGE_ID, discover_packages, set_cache
 from .qr import to_svg as qr_svg
 from .tools.pack import export_books
@@ -198,7 +198,7 @@ def current_version():
     try:
         return pkg_version('openstoryreader')
     except PackageNotFoundError:
-        return '1.9.3'
+        return '1.9.4'
 
 
 def _parse_ver(text):
@@ -550,7 +550,9 @@ class Reader(BaseHTTPRequestHandler):
         speech = re.fullmatch(r"/pronounce/([a-z']{1,48})", path)
         if speech:
             try:
-                return self.send_bytes(pronounce(speech[1]), 'audio/wav')
+                qvoice = parse_qs(urlsplit(self.path).query).get('voice', [None])[0]
+                v = qvoice if qvoice in KOKORO_VOICES else getattr(self.server, 'tts_voice', 'af_heart')
+                return self.send_bytes(pronounce(speech[1], voice=v), 'audio/wav')
             except (ImportError, OSError, ValueError):
                 return self.send_error(503)
         if lookup:
@@ -603,7 +605,8 @@ class Reader(BaseHTTPRequestHandler):
                     except IndexError:
                         return self.send_error(404)
                     try:
-                        return self.send_bytes(pronounce(sentence['text']), 'audio/wav')
+                        v = getattr(self.server, 'tts_voice', 'af_heart')
+                        return self.send_bytes(pronounce(sentence['text'], voice=v), 'audio/wav')
                     except (ImportError, OSError, ValueError):
                         return self.send_error(503)
                 if match[2].startswith('dictation/'):

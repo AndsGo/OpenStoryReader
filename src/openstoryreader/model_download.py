@@ -24,6 +24,21 @@ WHISPER_CLI_WIN_X64 = (
     'c2a4b60edb11f7e11a9191ffb50929535527d4d91c9903dbe3e554583bbbc63d',
     f'https://github.com/ggml-org/whisper.cpp/releases/download/{WHISPER_CLI_TAG}/whisper-bin-x64.zip',
 )
+KOKORO_TAG = 'model-files-v1.0'
+KOKORO_FILES = (
+    (
+        'kokoro-v1.0.int8.onnx',
+        92361271,
+        '6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb',
+        f'https://github.com/thewh1teagle/kokoro-onnx/releases/download/{KOKORO_TAG}/kokoro-v1.0.int8.onnx',
+    ),
+    (
+        'voices-v1.0.bin',
+        28214398,
+        'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d',
+        f'https://github.com/thewh1teagle/kokoro-onnx/releases/download/{KOKORO_TAG}/voices-v1.0.bin',
+    ),
+)
 
 
 def _spec(name, filename):
@@ -56,7 +71,53 @@ def _extract_whisper_cli(archive_path, dest_dir):
                 tmp_path.unlink(missing_ok=True)
 
 
+def _download_one(target, size, expected, url, job):
+    if target.is_symlink():
+        raise ValueError('模型路径不能是链接。')
+    if target.exists():
+        with target.open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
+                raise ValueError('同名文件校验不符，已保留原文件。请先移走该文件再试。')
+        job['received'] += size
+        return
+    if shutil.disk_usage(target.parent).free < size:
+        raise ValueError('磁盘空间不足。')
+    temp = None
+    try:
+        digest = hashlib.sha256()
+        with urlopen(url, timeout=30) as response, NamedTemporaryFile(dir=target.parent, delete=False) as output:
+            temp = Path(output.name)
+            written = 0
+            while chunk := response.read(256 * 1024):
+                if written + len(chunk) > size:
+                    raise ValueError('文件超出预期大小，已停止下载。')
+                output.write(chunk)
+                digest.update(chunk)
+                written += len(chunk)
+                job['received'] += len(chunk)
+        if written != size or digest.hexdigest() != expected:
+            raise ValueError('文件不完整或 SHA-256 校验失败，请重试。')
+        os.link(temp, target)
+    finally:
+        if temp:
+            try:
+                temp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 def install(target, job):
+    if job['name'] == 'kokoro-tts':
+        try:
+            for fname, size, expected, url in KOKORO_FILES:
+                _download_one(target / fname, size, expected, url, job)
+        except ValueError as exc:
+            job['error'] = str(exc)
+        except (OSError, HTTPException):
+            job['error'] = '下载或安装失败，请检查网络、磁盘和目录权限，也可手动安装。'
+        finally:
+            job['running'] = False
+        return
     size, expected, url = _spec(job['name'], target.name)
     temp = None
     try:
@@ -110,7 +171,7 @@ def download(server, home, action, form):
     if action == 'model-status':
         return job.copy()
     name = form.get('name')
-    if name not in ('tessdata-eng', 'whisper-cli') and name not in MODELS:
+    if name not in ('tessdata-eng', 'whisper-cli', 'kokoro-tts') and name not in MODELS:
         raise ValueError('请选择支持的英文模型。')
     if name == 'whisper-cli' and not (sys.platform == 'win32' and platform.machine().lower() in ('amd64', 'x86_64')):
         raise ValueError('仅 Windows x64 支持一键下载 Whisper 引擎，请手动安装 whisper-cli。')
@@ -120,13 +181,15 @@ def download(server, home, action, form):
         kind, sub, filename, total = 'ocr', 'tessdata', 'eng.traineddata', TESSDATA_ENG[0]
     elif name == 'whisper-cli':
         kind, sub, filename, total = 'cli', 'bin', 'whisper-cli.exe', WHISPER_CLI_WIN_X64[0]
+    elif name == 'kokoro-tts':
+        kind, sub, filename, total = 'tts', 'tts', '', sum(f[1] for f in KOKORO_FILES)
     else:
         kind, sub, filename, total = 'model', 'models', f'ggml-{name}.bin', MODELS[name][0]
     folder = home / sub
     folder.mkdir(parents=True, exist_ok=True)
     if folder.is_symlink() or folder.resolve().parent != home.resolve():
         raise ValueError('模型目录不能指向其他位置。')
-    target = folder / filename
+    target = folder / filename if filename else folder
     job = dict(name=name, kind=kind, file=target.name, running=True, received=0, total=total)
     server.download = job
     Thread(target=install, args=(target, job), daemon=True).start()

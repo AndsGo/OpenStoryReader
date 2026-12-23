@@ -10,7 +10,7 @@
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="docs/guide.md">Handbook</a> ·
   <a href="docs/book-format.md">Book Format</a> ·
-  <a href="CHANGELOG.md">v1.9.3 notes</a> ·
+  <a href="CHANGELOG.md">v1.9.4 notes</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openstoryreader"
-version = "1.9.3"
+version = "1.9.4"
 description = "Local PDF bookshelf with synchronized narration"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,6 +16,7 @@ pack = ["pyinstaller>=6.22.3,<7"]
 dev = ["playwright>=1.45,<2", "cryptography>=43"]
 tls = ["cryptography>=43"]
 align = ["numpy", "scipy"]
+tts = ["kokoro-onnx>=0.4.9"]
 ocr = [
   "winrt-Windows.Globalization; sys_platform == 'win32'",
   "winrt-Windows.Graphics.Imaging; sys_platform == 'win32'",

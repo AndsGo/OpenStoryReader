@@ -310,6 +310,13 @@
 <label>转写设备<select name="device" id="device">
 <option value="cpu">CPU · 默认</option><option value="gpu">GPU · 保存时验证实际后端</option>
 </select></label>
+<section class="guide">
+<strong>自然人声朗读（Kokoro-82M）</strong>
+<p id="ttsInfo" class="muted">检测自然人声模型…</p>
+<div class="controls"><button type="button" id="installKokoro" hidden>一键下载自然人声模型（约 115 MiB）</button></div>
+<label>查词与合成朗读音色<select name="ttsVoice" id="ttsVoice"></select></label>
+<div class="controls"><button type="button" id="previewVoice">试听音色</button></div>
+</section>
 <small class="muted">把可信的 GGML .bin 文件放到 ~/.openstoryreader/models/ 后重新检测。命令行指定的外部模型仅本次有效。设置用于之后启动的任务，已有草稿不变。</small>
 <details><summary>如何补齐依赖？</summary>
 <p>安装含 whisper 滤镜的 FFmpeg 和 ffprobe，加入 PATH 后重启。Windows 英文 OCR 需要系统英语识别组件和项目的 ocr 可选依赖。跨平台 OCR 请将 eng.traineddata 放入 ~/.openstoryreader/tessdata/。没有模型也可阅读和手动标记。</p></details>

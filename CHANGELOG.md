@@ -1,3 +1,8 @@
+# 1.9.4 · 2026-12-23
+
+- **Natural Voice TTS (Kokoro-82M ONNX)**: added optional `kokoro-onnx` synthesis with persistent disk WAV caching (`~/.openstoryreader/tts-cache/`) for dictionary lookups, isolated word pronunciation, and uncued sentence fallbacks (automatically falling back to eSpeak NG when uninstalled). Added one-click verified model download (`~115 MiB` INT8 + 54-voice pack), 8 localized US/UK voice options, and live voice preview in **⚙ Manage → Processing environment**.
+- **自然人声朗读升级（Kokoro-82M）**：接入基于 `kokoro-onnx` 的本地自然人声引擎与持久化音频缓存，大幅提升点读查词与听写兜底音质（未安装时无缝回退 eSpeak）；在 **⚙ 管理 → 处理环境** 中支持一键 SHA-256 校验下载模型（约 115 MiB）、中/英双语 8 款美/英男女音色切换与即时试听。
+
 # 1.9.3 · 2026-12-23
 
 - **Warm Paper UI & unified linear icon system**: switched the top header to Warm Paper light surface so the new headphone-book icon stands out cleanly, stylized all `<select>` dropdown popups with `appearance: base-select` Warm Paper cards, fixed mobile reader button wrapping and night-mode toggle visibility, softened night-mode illustration glare, and replaced remaining emojis with a centralized 24×24 linear SVG icon registry (`ICONS` in `language.js`).

@@ -16,6 +16,7 @@ import psutil
 from .model_download import download
 from .reading_pages import _render_lock
 from .tools.narration import extract_text, transcribe, write_json, tessdata, whisper_cli
+from .voice import KOKORO_VOICES, kokoro_available, kokoro_installed_pkg, kokoro_model_ready
 
 HOME = Path.home() / '.openstoryreader'
 
@@ -58,6 +59,8 @@ def initialize(server):
     server.ocr = data.get('ocr') if data.get('ocr') in ('windows','tesseract') else 'auto'
     server.device = 'gpu' if data.get('device') == 'gpu' else 'cpu'
     server.model = models(server).get(str(data.get('model')), HOME/'whisper.bin')
+    tts_voice = data.get('ttsVoice', 'af_heart')
+    server.tts_voice = tts_voice if tts_voice in KOKORO_VOICES else 'af_heart'
 
 
 def detect():
@@ -88,7 +91,11 @@ def detect():
                 ffmpeg=bool(filters), whisper=bool(re.search(r'\bwhisper\s+A->A', filters)),
                 whisperCli=bool(whisper_cli(HOME)),
                 canDownloadWhisperCli=sys.platform == 'win32' and platform.machine().lower() in ('amd64', 'x86_64'),
-                ffprobe=bool(output('ffprobe','-version')))
+                ffprobe=bool(output('ffprobe','-version')),
+                kokoroPkg=kokoro_installed_pkg(),
+                kokoroModel=kokoro_model_ready(),
+                kokoroReady=kokoro_available(),
+                ttsVoices={k: label for k, (_, label) in KOKORO_VOICES.items()})
 
 
 def benchmark(server, model, ocr, device):
@@ -127,6 +134,7 @@ def environment(server, action, form):
     available = models(server)
     if action == 'environment':
         return dict(info=detect(), ocr=server.ocr, device=server.device,
+                    ttsVoice=getattr(server, 'tts_voice', 'af_heart'),
                     selected=next((k for k,v in available.items() if v==server.model), ''),
                     models={k:model_label(p) for k,p in available.items()})
     key = form.get('model','')
@@ -147,6 +155,9 @@ def environment(server, action, form):
     saved_key = key
     if key == 'cli':
         saved_key = next((k for k,v in available.items() if k!='cli' and v==model), 'default')
-    write_json(server.preferences, dict(model=saved_key, device=device, ocr=ocr))
-    server.model, server.device, server.ocr = model, device, ocr
+    tts_voice = form.get('ttsVoice') or getattr(server, 'tts_voice', 'af_heart')
+    if tts_voice not in KOKORO_VOICES:
+        tts_voice = 'af_heart'
+    write_json(server.preferences, dict(model=saved_key, device=device, ocr=ocr, ttsVoice=tts_voice))
+    server.model, server.device, server.ocr, server.tts_voice = model, device, ocr, tts_voice
     return dict(saved=True)
