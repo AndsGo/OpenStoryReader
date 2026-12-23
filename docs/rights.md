@@ -22,7 +22,7 @@
 
   v1.4.1 中英文 README 各使用三张对应语言的界面截图和一段演示动图，仅使用上述样书及临时档案。
 
-  Approved manifests SHA-256 = 6e7b1e9a2629bed3ad09a390316c4cc27b85b737cbc5709bf48cd4f492a898cf
+  Approved manifests SHA-256 = 5ebed5f53bf85350f51ab1203b0db40b39d03526303a2d08859d5c5d2d307a29
 
 - [x] 依赖清单 / Dependency inventory — 已核对 [运行依赖和分发范围](../NOTICE.md)。本次不附依赖安装包、基础镜像、构建出的镜像或程序。保留现有许可及声明。
 - [x] 渠道选择 / Reporting plan — 2026-12-16 已启用 GitHub 私密漏洞报告，入口见 [SECURITY.md](../SECURITY.md)。独立账号收发验证见发布清单。
