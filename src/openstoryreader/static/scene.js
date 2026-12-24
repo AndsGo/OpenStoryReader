@@ -4,11 +4,19 @@ const storyDictation = (() => {
     if (!res.ok) throw Error();
     return res.json();
   }
-  async function collect(kind,signal,label) {
-    const review=kind==='review', saved=kind==='saved', items=[];
+  function pickSome(list, limit) {
+    const a=[...list];
+    for (let i=a.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a.slice(0,limit);
+  }
+  async function collect(kind,signal,label,excludeIds=null) {
+    const review=kind==='review', saved=kind==='saved', group=kind==='group', items=[], sampledIds=[];
     const pending=new Set(Object.keys(saved?learning.vocabulary():review?learning.missed():{}));
     const rows=review?[...learning.scenes()]:[];
-    if (!review && !saved) {
+    if (!review && !saved && !group) {
       const pages=kind==='page'?[readingPages[page-1]]:readingPages;
       for (const [route] of pages) rows.push([book.id,route]);
     }
@@ -45,6 +53,32 @@ const storyDictation = (() => {
         }
       }
     }
+    if (group) {
+      const candidates=(typeof visibleBooks!=='undefined'?visibleBooks:[]).filter(b=>b && b.id);
+      let poolBooks=excludeIds?candidates.filter(b=>!excludeIds.has(b.id)):candidates;
+      if (!poolBooks.length && candidates.length) {
+        excludeIds?.clear();
+        poolBooks=candidates;
+      }
+      const picked=pickSome(poolBooks, Math.min(6, poolBooks.length));
+      for (const [idx, info] of picked.entries()) {
+        if (signal.aborted || items.length>=24) break;
+        label.textContent=tr('正在抽取绘本 · ')+info.id+` (${idx+1}/${picked.length})`;
+        try {
+          const order=await orderFor(info.id);
+          const routes=pickSome(order.map(([r])=>r), Math.min(4, order.length));
+          let added=0;
+          for (const route of routes) {
+            if (signal.aborted || items.length>=24) break;
+            const before=items.length;
+            await add(info.id, route);
+            if (items.length>before) added++;
+          }
+          if (added) sampledIds.push(info.id);
+        } catch (e) { if (signal.aborted) throw e; missing++; }
+      }
+      return {items, missing, sampledIds};
+    }
     for (const [i,row] of rows.entries()) {
       label.textContent=tr('正在提取单词 · ')+(i+1)+' / '+rows.length;
       try { await add(...row); }
@@ -79,7 +113,7 @@ const storyDictation = (() => {
         } catch (e) { if (signal.aborted) throw e; }
       }
     }
-    return {items,missing:missing+pending.size};
+    return {items,missing:missing+pending.size,sampledIds};
   }
 
   // Decode one book at a time. Use the original page if pauses are ambiguous.

@@ -3,6 +3,7 @@ const dictation = (() => {
   const choices=$('dictChoices'), typed=$('dictTyped'), feedback=$('dictFeedback');
   const player=new Audio();
   let pool=[], round=[], missed=[], tiles=[], index, word, hinted, answered, request, sound=0;
+  let usedBooks=new Set(), roundNumber=0;
 
   let scene, target, retry, boundary, playLabel = '';
   const isolated=document.createElement('button');
@@ -137,11 +138,12 @@ const dictation = (() => {
     const advanced=mode.querySelector('[value=sentence]');
     mode.disabled=true;
     try {
-      const {items,missing}=await storyDictation.collect(kind,signal,label);
+      const {items,missing,sampledIds}=await storyDictation.collect(kind,signal,label,kind==='group'?usedBooks:null);
       if (signal.aborted) return;
+      if (kind==='group' && sampledIds?.length) for (const id of sampledIds) usedBooks.add(id);
       pool=items;
       const empty=kind==='review'?tr('暂无错题。'):kind==='saved'?tr('请先在绘本中收藏单词。'):
-        tr('没有可用原句，请换页或选择整本绘本。');
+        kind==='group'?tr('当前分组暂无可听写内容。'):tr('没有可用原句，请换页或选择整本绘本。');
       const status=items.length?tr('本轮可练习 · ')+items.length+tr('　每轮最多 10 题'):missing?'':empty;
       label.textContent=[status,missing?tr('未匹配原图，已保留 · ')+missing:''].filter(Boolean).join(' · ');
       const fullOnly=fixed && items.length && items.every(item=>!item.target);
@@ -156,10 +158,28 @@ const dictation = (() => {
       if (!signal.aborted) label.textContent=tr('提取失败，请重新选择练习范围。');
     }
   }
+  function updateGroupOption() {
+    const opt=source.querySelector('[value=group]');
+    if (!opt) return;
+    const list=typeof visibleBooks!=='undefined'?visibleBooks:[];
+    opt.hidden=opt.disabled=!list.length;
+    if (!list.length) return;
+    const levelSel=$('level');
+    const levelVal=levelSel?.value;
+    const levelText=levelSel?.selectedOptions?.[0]?.textContent?.trim();
+    opt.textContent=levelVal && levelText
+      ? tr('当前级别（{} · {} 本）', levelText, list.length)
+      : tr('当前书架（共 {} 本）', list.length);
+  }
   function open(kind) {
     audio.pause();
     learning.stopLoop();
-    for (const opt of source.options) opt.hidden=opt.disabled=!book && ['page','book'].includes(opt.value);
+    usedBooks=new Set();
+    roundNumber=0;
+    updateGroupOption();
+    for (const opt of source.options) {
+      if (opt.value!=='group') opt.hidden=opt.disabled=!book && ['page','book'].includes(opt.value);
+    }
     source.value=kind;
     dialog.showModal();
     prepare();
@@ -312,19 +332,56 @@ const dictation = (() => {
         : okCount > 0 ? ['sparkles', tr('本轮完成')] : ['retry', tr('再听一遍试试')];
       setIconLabel($('dictDoneBadge'), badgeIcon, badgeText);
     }
+    const groupInfo = source.value==='group' && typeof visibleBooks!=='undefined' && visibleBooks.length
+      ? '\n'+tr('第 {} 轮 · 已抽练 {} / {} 本绘本', roundNumber, Math.min(usedBooks.size, visibleBooks.length), visibleBooks.length)
+      : '';
     $('dictScore').textContent=tr('独立答对')+' · '+okCount+' / '+round.length+
-      '\n'+tr('需要复习')+' · '+missed.length;
+      '\n'+tr('需要复习')+' · '+missed.length+groupInfo;
     $('dictList').textContent=missed.map(item=>item.target || item.s.text).join(' · ');
     $('dictRetry').hidden=!missed.length;
+    if ($('dictNextRound')) {
+      $('dictNextRound').hidden=source.value!=='group' || !(typeof visibleBooks!=='undefined' && visibleBooks.length);
+      $('dictNextRound').disabled=false;
+      $('dictNextRound').textContent=tr('继续下一轮');
+    }
   }
   $('openDictation').onclick=async()=>{
     await learning.pull();
-    if (!book && !document.querySelector('dialog[open]')) open(learning.scenes().length || Object.keys(learning.missed()).length?'review':'saved');
+    if (!book && !document.querySelector('dialog[open]')) {
+      const hasReview=learning.scenes().length || Object.keys(learning.missed()).length;
+      const hasGroup=typeof visibleBooks!=='undefined' && visibleBooks.length>0;
+      open(hasReview?'review':hasGroup?'group':'saved');
+    }
   };
   $('bookDictation').onclick=()=>open('page');
-  source.onchange=prepare;
+  source.onchange=()=>{ usedBooks=new Set(); roundNumber=0; prepare(); };
   mode.onchange=updateModeHint;
-  $('dictStart').onclick=()=>start(pool);
+  $('dictStart').onclick=()=>{ roundNumber++; start(pool); };
+  $('dictNextRound').onclick=async()=>{
+    const btn=$('dictNextRound');
+    btn.disabled=true;
+    btn.textContent=tr('正在准备下一轮…');
+    request?.abort();
+    request=new AbortController();
+    const {signal}=request;
+    try {
+      const {items,sampledIds}=await storyDictation.collect('group',signal,$('dictScore'),usedBooks);
+      if (signal.aborted) return;
+      if (sampledIds?.length) for (const id of sampledIds) usedBooks.add(id);
+      if (!items.length) {
+        btn.textContent=tr('当前分组暂无可听写内容。');
+        return;
+      }
+      pool=items;
+      roundNumber++;
+      start(pool);
+    } catch {
+      if (!signal.aborted) {
+        btn.disabled=false;
+        btn.textContent=tr('继续下一轮');
+      }
+    }
+  };
   $('dictPlay').onclick=()=>play();
   $('dictSlow').onclick=()=>play(.75);
   $('dictHint').onclick=()=>{

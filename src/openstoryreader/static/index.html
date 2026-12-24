@@ -48,7 +48,7 @@
 <div class="storyRow"><h2 id="dictTitle">听写练习</h2><button id="dictClose">关闭</button></div>
 <section id="dictSetup">
 <label>练习范围<select id="dictSource">
-<option value="page">当前书页</option><option value="book">整本绘本</option>
+<option value="page">当前书页</option><option value="book">整本绘本</option><option value="group">当前书架 / 级别</option>
 <option value="saved">生词本</option><option value="review">错题复习</option>
 </select></label>
 <p id="dictPool" class="guide" role="status"></p>
@@ -83,7 +83,7 @@
 <div id="dictDoneCard" class="guide">
 <h3 id="dictDoneBadge">本轮成绩</h3><p id="dictScore"></p><p id="dictList" lang="en"></p>
 </div>
-<div class="controls"><button id="dictRetry" class="primary">再练错词</button><button id="dictReset">重新选题</button></div>
+<div class="controls"><button id="dictNextRound" class="primary" hidden>继续下一轮</button><button id="dictRetry" class="primary">再练错词</button><button id="dictReset">重新选题</button></div>
 </section>
 <p id="dictNote" class="muted">使用本页朗读或本地合成语音。答错、跳过或使用提示的题目进入复习，独立答对后移出。不保存输入内容。</p>
 </dialog>
