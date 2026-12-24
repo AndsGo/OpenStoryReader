@@ -31,6 +31,15 @@ class Studio(unittest.TestCase):
         self.assertEqual([r['candidateSeconds'] for r in rows], [0, 2.21])
         self.assertTrue(all(r['status']=='pending' for r in rows))
 
+    def test_short_sentences_multi_burst_alignment(self):
+        text = [('p1', 'The dog.', 'pdf'), ('p2', 'The pig.', 'pdf'), ('p3', 'The cow.', 'pdf')]
+        speech = 'the dog the pig the cow'.split()
+        # Simulated Whisper linear drift across one merged subtitle (7.2s .. 16.2s)
+        times = [7.2, 8.7, 10.2, 11.7, 13.2, 14.7]
+        starts = [10.09, 13.37, 16.37]
+        rows = align(text, speech, times, starts)
+        self.assertEqual([r['candidateSeconds'] for r in rows], starts)
+
     def test_guarded_publish(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

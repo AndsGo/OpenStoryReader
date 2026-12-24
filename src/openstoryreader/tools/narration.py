@@ -15,7 +15,8 @@ import pymupdf as fitz
 
 from ..book_packages import BOOK_ID, file_hash, read_package
 from .narration_text import transcript, words
-from ..reading_pages import page_halves, _render_lock
+from ..reading_pages import page_halves, render_book_page, _render_lock
+from ..vocabulary import scenes
 from .import_book import probe_audio
 
 
@@ -103,6 +104,16 @@ def generate(book, audio, model, progress=lambda message: None, ocr='auto', devi
     progress('提取单页文字，扫描页使用英文 OCR')
     with _render_lock:
         texts = asyncio.run(extract_text(book, ocr))
+    cleaned = []
+    for route, text, source in texts:
+        if source == 'pdf' and words(text):
+            _, number, *part = route.split('/')
+            scene_data = scenes(render_book_page(
+                book, book['folder'] / book['pdf'], int(number), *(int(p) for p in part), lookup='scene'))
+            if scene_data.get('sentences'):
+                text = ' '.join(s['text'] for s in scene_data['sentences'])
+        cleaned.append((route, text, source))
+    texts = cleaned
     progress('正在本机转写朗读音频')
     spoken, times, starts, backend = transcribe(audio, model, device)
     progress('匹配各页开头与录音停顿 · ' + backend)
@@ -182,14 +193,13 @@ def transcribe(audio, model, device):
 
 
 def align(texts, spoken, times, starts):
-    result = []
+    matched = []
     cursor = 0
-    previous = -1
     for page_index, (route, text, source) in enumerate(texts):
         opening = words(text)[:12]
         size = len(opening)
         hits = []
-        if size >= 3:
+        if size >= 2:
             for i in range(cursor, len(spoken) - size + 1):
                 errors = sum(a != b for a, b in zip(opening, spoken[i:i+size]))
                 if errors <= size // 6:
@@ -197,7 +207,7 @@ def align(texts, spoken, times, starts):
         # A unique following opener bounds ambiguous repeats on this page.
         if len(hits) > 1 and page_index + 1 < len(texts):
             following = words(texts[page_index + 1][1])[:12]
-            if len(following) >= 3 and following != opening:
+            if len(following) >= 2 and following != opening:
                 anchors = [i for i in range(cursor, len(spoken)-len(following)+1)
                            if spoken[i:i+len(following)] == following]
                 if len(anchors) == 1:
@@ -206,15 +216,46 @@ def align(texts, spoken, times, starts):
         index = None
         if hits and (len(hits) == 1 or hits[0][0] < hits[1][0]):
             index = hits[0][1]
+            cursor = index + size
+        matched.append((route, source, opening, size, index))
+
+    # Detect contiguous matched runs whose linear Whisper timestamps drifted across multiple silence bursts.
+    burst_map = {}
+    if starts:
+        run = []
+        for pos, item in enumerate(matched):
+            if item[4] is not None:
+                run.append((pos, item[4]))
+            if (item[4] is None or pos == len(matched) - 1) and len(run) >= 2:
+                low = times[run[0][1]] - 0.5
+                high = times[run[-1][1]] + 3.5
+                # Bound upper end by the next matched item if any
+                for nxt_pos in range(run[-1][0] + 1, len(matched)):
+                    if matched[nxt_pos][4] is not None:
+                        high = min(high, times[matched[nxt_pos][4]] - 0.2)
+                        break
+                seg_starts = [round(t, 3) for t in starts if low <= t <= high]
+                if len(seg_starts) == len(run) and any(abs(times[idx] - s) > 0.55 for (_, idx), s in zip(run, seg_starts)):
+                    for (r_pos, _), s in zip(run, seg_starts):
+                        burst_map[r_pos] = s
+                run = []
+            elif item[4] is None:
+                run = []
+
+    result = []
+    previous = -1
+    for pos, (route, source, opening, size, index) in enumerate(matched):
         candidate = None
         if index is not None:
-            cursor = index + size
-            time = times[index]
-            onset = min(starts, key=lambda t: abs(time-t), default=time)
-            if abs(time-onset) <= .55 and onset > previous:
-                time = onset
-            if round(time, 3) > previous:
-                candidate = previous = round(time, 3)
+            if pos in burst_map and burst_map[pos] > previous:
+                candidate = previous = burst_map[pos]
+            else:
+                time = times[index]
+                onset = min(starts, key=lambda t: abs(time-t), default=time)
+                if abs(time-onset) <= .55 and onset > previous:
+                    time = onset
+                if round(time, 3) > previous:
+                    candidate = previous = round(time, 3)
         result.append(dict(route=route, textSource=source, opening=' '.join(opening),
                            candidateSeconds=candidate,
                            transcriptContext=' '.join(spoken[max(0, index - 6):index + size + 6])
