@@ -18,6 +18,7 @@ def main():
     origins = {}
     deps = (
         'pymupdf', 'psutil', 'markupsafe', 'espeakng-loader',
+        'kokoro-onnx', 'onnxruntime', 'numpy', 'phonemizer',
         'winrt-runtime', 'winrt-windows-foundation', 'winrt-windows-foundation-collections',
         'winrt-windows-globalization', 'winrt-windows-graphics-imaging',
         'winrt-windows-media-ocr', 'winrt-windows-storage-streams',

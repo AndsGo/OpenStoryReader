@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           python packaging/prepare.py
           python -m pip install -r packaging/windows.txt
-          python -m pip install -c packaging/windows.txt ".[ocr]"
+          python -m pip install -c packaging/windows.txt ".[ocr,tts]"
       - name: Build Windows portable archive
         shell: pwsh
         run: |
