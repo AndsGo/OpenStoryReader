@@ -12,6 +12,8 @@ if ($LASTEXITCODE) { throw 'Source review failed' }
 $collect = @('--collect-all', 'pymupdf', '--collect-all', 'espeakng_loader', '--exclude-module', 'cryptography', '--exclude-module', 'cffi', '--exclude-module', 'playwright')
 python -c "import winrt" 2>$null
 if ($LASTEXITCODE -eq 0) { $collect += @('--collect-all', 'winrt') }
+python -c "import kokoro_onnx" 2>$null
+if ($LASTEXITCODE -eq 0) { $collect += @('--collect-all', 'kokoro_onnx', '--collect-all', 'onnxruntime', '--collect-all', 'phonemizer') }
 python -m PyInstaller --noconfirm --clean --onedir --icon "$PWD/src/openstoryreader/static/icon.ico" --name OpenStoryReader --specpath build --paths "$PWD/src" --add-data "$PWD/src/openstoryreader/english.tsv:openstoryreader" --add-data "$PWD/src/openstoryreader/static:openstoryreader/static" --add-data "$PWD/src/openstoryreader/examples:openstoryreader/examples" --add-data "$PWD/src/openstoryreader/release/LICENSE:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/PRIVACY.md:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/source.zip:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/SECURITY.md:openstoryreader/release" --add-data "$PWD/src/openstoryreader/release/NOTICE.md:openstoryreader/release" @collect packaging/windows.py
 if ($LASTEXITCODE) { throw 'Build failed' }
 python packaging/offline.py

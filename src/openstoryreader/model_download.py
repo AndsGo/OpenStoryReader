@@ -1,10 +1,12 @@
 """Install only the two reviewed English GGML models. No client-supplied URLs."""
 import hashlib
 from http.client import HTTPException
+import importlib.util
 import os
 from pathlib import Path
 import platform
 import shutil
+import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 from threading import Thread
@@ -111,9 +113,18 @@ def install(target, job):
         try:
             for fname, size, expected, url in KOKORO_FILES:
                 _download_one(target / fname, size, expected, url, job)
+            if importlib.util.find_spec('kokoro_onnx') is None:
+                if getattr(sys, 'frozen', False):
+                    raise ValueError('当前便携版未内置 kokoro-onnx，请升级到最新安装包。')
+                proc = subprocess.run(
+                    [sys.executable, '-m', 'pip', 'install', 'kokoro-onnx>=0.4.9'],
+                    capture_output=True, text=True, timeout=300,
+                )
+                if proc.returncode != 0 or importlib.util.find_spec('kokoro_onnx') is None:
+                    raise ValueError('模型已下载，但自动安装 kokoro-onnx 失败，请手动执行 pip install kokoro-onnx。')
         except ValueError as exc:
             job['error'] = str(exc)
-        except (OSError, HTTPException):
+        except (OSError, HTTPException, subprocess.SubprocessError):
             job['error'] = '下载或安装失败，请检查网络、磁盘和目录权限，也可手动安装。'
         finally:
             job['running'] = False

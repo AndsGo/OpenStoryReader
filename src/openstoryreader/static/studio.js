@@ -187,7 +187,7 @@
       $('ttsVoice').replaceChildren(...Object.entries(d.ttsVoices).map(([k, v]) => new Option(tr(v), k)));
       if (result.ttsVoice) $('ttsVoice').value = result.ttsVoice;
     }
-    if ($('installKokoro')) $('installKokoro').hidden = !!d.kokoroModel;
+    if ($('installKokoro')) $('installKokoro').hidden = !!d.kokoroReady;
     if ($('ttsInfo')) {
       $('ttsInfo').textContent = d.kokoroReady
         ? tr('已启用 Kokoro-82M 自然人声（查词与兜底朗读自动生效并缓存）。')
