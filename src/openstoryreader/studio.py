@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from .book_packages import file_hash, read_package
 from .reading_pages import _render_lock
+from .tools.ctc_align import ctc_available
 from .tools.narration import checked_cues, generate, write_json
 
 
@@ -77,7 +78,7 @@ def studio(server, action, form):
             if action != 'review':
                 raise ValueError('草稿已变更，请重新打开。')
             return dict(ready=False, message=job.get('error') if job.get('path') == draft else '',
-                        published=timing.exists(), model=server.model.is_file())
+                        published=timing.exists(), model=server.model.is_file() or ctc_available())
         with _render_lock:
             current = read_package(folder)
         rows = [dict(route=r, candidateSeconds=t, status='confirmed' if t is not None else 'pending',
@@ -93,7 +94,7 @@ def studio(server, action, form):
             raise ValueError('草稿已更新，请关闭后重新打开。')
         if action == 'discard':
             draft.unlink()
-            return dict(ready=False, published=timing.exists(), model=server.model.is_file())
+            return dict(ready=False, published=timing.exists(), model=server.model.is_file() or ctc_available())
         edits = json.loads(form['edits'])
         if not isinstance(edits, list) or len(edits) != len(rows):
             raise ValueError('复核页数不符。')

@@ -41,6 +41,20 @@ KOKORO_FILES = (
         f'https://github.com/thewh1teagle/kokoro-onnx/releases/download/{KOKORO_TAG}/voices-v1.0.bin',
     ),
 )
+CTC_FILES = (
+    (
+        'model_int8.onnx',
+        95212776,
+        '2aa77535eea4282df0374ff011c330e7abd84010f5d0cc079e5ed6c8ede2b6c5',
+        'https://huggingface.co/onnx-community/wav2vec2-base-960h-ONNX/resolve/main/onnx/model_int8.onnx',
+    ),
+    (
+        'vocab.json',
+        358,
+        '4178db26b3c7570f6a47f14ac6a1c7b32950b8c2800fb097287e53776934f1c5',
+        'https://huggingface.co/onnx-community/wav2vec2-base-960h-ONNX/resolve/main/vocab.json',
+    ),
+)
 
 
 def _spec(name, filename):
@@ -129,6 +143,26 @@ def install(target, job):
         finally:
             job['running'] = False
         return
+    if job['name'] == 'ctc-align':
+        try:
+            for fname, size, expected, url in CTC_FILES:
+                _download_one(target / fname, size, expected, url, job)
+            if importlib.util.find_spec('onnxruntime') is None or importlib.util.find_spec('numpy') is None:
+                if getattr(sys, 'frozen', False):
+                    raise ValueError('当前便携版未内置 onnxruntime，请升级到最新安装包。')
+                proc = subprocess.run(
+                    [sys.executable, '-m', 'pip', 'install', 'onnxruntime>=1.19', 'numpy>=1.26'],
+                    capture_output=True, text=True, timeout=300,
+                )
+                if proc.returncode != 0 or importlib.util.find_spec('onnxruntime') is None:
+                    raise ValueError('模型已下载，但自动安装 onnxruntime 失败，请手动执行 pip install onnxruntime numpy。')
+        except ValueError as exc:
+            job['error'] = str(exc)
+        except (OSError, HTTPException, subprocess.SubprocessError):
+            job['error'] = '下载或安装失败，请检查网络、磁盘和目录权限，也可手动安装。'
+        finally:
+            job['running'] = False
+        return
     size, expected, url = _spec(job['name'], target.name)
     temp = None
     try:
@@ -182,7 +216,7 @@ def download(server, home, action, form):
     if action == 'model-status':
         return job.copy()
     name = form.get('name')
-    if name not in ('tessdata-eng', 'whisper-cli', 'kokoro-tts') and name not in MODELS:
+    if name not in ('tessdata-eng', 'whisper-cli', 'kokoro-tts', 'ctc-align') and name not in MODELS:
         raise ValueError('请选择支持的英文模型。')
     if name == 'whisper-cli' and not (sys.platform == 'win32' and platform.machine().lower() in ('amd64', 'x86_64')):
         raise ValueError('仅 Windows x64 支持一键下载 Whisper 引擎，请手动安装 whisper-cli。')
@@ -194,6 +228,8 @@ def download(server, home, action, form):
         kind, sub, filename, total = 'cli', 'bin', 'whisper-cli.exe', WHISPER_CLI_WIN_X64[0]
     elif name == 'kokoro-tts':
         kind, sub, filename, total = 'tts', 'tts', '', sum(f[1] for f in KOKORO_FILES)
+    elif name == 'ctc-align':
+        kind, sub, filename, total = 'align', 'align', '', sum(f[1] for f in CTC_FILES)
     else:
         kind, sub, filename, total = 'model', 'models', f'ggml-{name}.bin', MODELS[name][0]
     folder = home / sub

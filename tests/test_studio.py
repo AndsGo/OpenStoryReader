@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright, expect
 
 from openstoryreader.http import create_server, DEMO
 from openstoryreader.manage import manage
+from openstoryreader.tools.ctc_align import _ctc_viterbi, _intro_text, normalize_for_ctc
 from openstoryreader.tools.narration import align
 
 SAMPLE = DEMO / 'books/DEMO-0002'
@@ -30,6 +31,23 @@ class Studio(unittest.TestCase):
         rows = align(text, speech, times, [2.21])
         self.assertEqual([r['candidateSeconds'] for r in rows], [0, 2.21])
         self.assertTrue(all(r['status']=='pending' for r in rows))
+
+    def test_ctc_viterbi_and_normalization(self):
+        import numpy as np
+        vocab = {'<pad>': 0, '|': 4, 'O': 5, 'N': 6, 'E': 7, 'B': 8, 'D': 9}
+        toks = normalize_for_ctc('1 bed.', vocab)
+        self.assertEqual(toks, [5, 6, 7, 4, 8, 7, 9])
+        emission = np.full((12, 10), -10.0, dtype=np.float32)
+        for t in range(12):
+            emission[t, 0] = -0.1
+        for t, tid in [(2, 5), (3, 6), (4, 7), (5, 4), (7, 8), (8, 7), (9, 9)]:
+            emission[t, tid] = -0.05
+            emission[t, 0] = -5.0
+        frames = _ctc_viterbi(emission, toks, blank_id=0)
+        self.assertEqual(frames[0], 2)
+        self.assertEqual(frames[4], 7)
+        intro = _intro_text({'level': 'aa'}, ['LEVELED BOOK AA Farm Animals Written by Cheryl Ryan www.readinga-z.com'])
+        self.assertEqual(intro, 'Farm Animals Written by Cheryl Ryan')
 
     def test_short_sentences_multi_burst_alignment(self):
         text = [('p1', 'The dog.', 'pdf'), ('p2', 'The pig.', 'pdf'), ('p3', 'The cow.', 'pdf')]

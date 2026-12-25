@@ -15,6 +15,7 @@ import psutil
 
 from .model_download import download
 from .reading_pages import _render_lock
+from .tools.ctc_align import ctc_available, ctc_model_ready, ctc_pkg_available
 from .tools.narration import extract_text, transcribe, write_json, tessdata, whisper_cli
 from .voice import KOKORO_VOICES, kokoro_available, kokoro_installed_pkg, kokoro_model_ready
 
@@ -95,6 +96,9 @@ def detect():
                 kokoroPkg=kokoro_installed_pkg(),
                 kokoroModel=kokoro_model_ready(),
                 kokoroReady=kokoro_available(),
+                ctcPkg=ctc_pkg_available(),
+                ctcModel=ctc_model_ready(HOME),
+                ctcReady=ctc_available(HOME),
                 ttsVoices={k: label for k, (_, label) in KOKORO_VOICES.items()})
 
 

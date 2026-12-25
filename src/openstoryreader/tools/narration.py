@@ -14,6 +14,7 @@ import tempfile
 import pymupdf as fitz
 
 from ..book_packages import BOOK_ID, file_hash, read_package
+from .ctc_align import align_with_ctc, ctc_available
 from .narration_text import transcript, words
 from ..reading_pages import page_halves, render_book_page, _render_lock
 from ..vocabulary import scenes
@@ -99,25 +100,34 @@ async def extract_text(book, ocr='auto'):
 def generate(book, audio, model, progress=lambda message: None, ocr='auto', device='cpu'):
     if book['language'].split('-')[0].lower() != 'en':
         raise ValueError('目前仅支持英文朗读。')
-    if not model.is_file():
-        raise ValueError('未找到模型。请将 Whisper GGML 模型放到用户主目录的 .openstoryreader/whisper.bin。')
+    use_ctc = ctc_available()
+    if not use_ctc and not model.is_file():
+        raise ValueError('未找到模型。请先下载高精度强制对齐模型或 Whisper GGML 模型。')
     progress('提取单页文字，扫描页使用英文 OCR')
     with _render_lock:
         texts = asyncio.run(extract_text(book, ocr))
     cleaned = []
+    ctc_inputs = []
     for route, text, source in texts:
+        has_story = False
         if source == 'pdf' and words(text):
             _, number, *part = route.split('/')
             scene_data = scenes(render_book_page(
                 book, book['folder'] / book['pdf'], int(number), *(int(p) for p in part), lookup='scene'))
             if scene_data.get('sentences'):
                 text = ' '.join(s['text'] for s in scene_data['sentences'])
+                has_story = True
+        elif words(text):
+            has_story = True
         cleaned.append((route, text, source))
-    texts = cleaned
+        ctc_inputs.append((route, text, source, has_story))
+    if use_ctc:
+        progress('高精度强制对齐各页文本与音频 · CTC')
+        return align_with_ctc(book, ctc_inputs, audio)
     progress('正在本机转写朗读音频')
     spoken, times, starts, backend = transcribe(audio, model, device)
     progress('匹配各页开头与录音停顿 · ' + backend)
-    return align(texts, spoken, times, starts)
+    return align(cleaned, spoken, times, starts)
 
 
 def whisper_cli(home=None):
