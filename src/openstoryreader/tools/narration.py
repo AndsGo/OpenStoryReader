@@ -123,7 +123,11 @@ def generate(book, audio, model, progress=lambda message: None, ocr='auto', devi
         ctc_inputs.append((route, text, source, has_story))
     if use_ctc:
         progress('高精度强制对齐各页文本与音频 · CTC')
-        return align_with_ctc(book, ctc_inputs, audio)
+        ctc_rows = align_with_ctc(book, ctc_inputs, audio)
+        if ctc_rows is not None:
+            return ctc_rows
+        if not model.is_file():
+            raise ValueError('该绘本篇幅较长，请先下载 Whisper GGML 模型以完成对齐。')
     progress('正在本机转写朗读音频')
     spoken, times, starts, backend = transcribe(audio, model, device)
     progress('匹配各页开头与录音停顿 · ' + backend)

@@ -132,10 +132,13 @@ def _run_batch_align(server, books, job):
             job['current'] = book['title']
             job['message'] = f"正在对齐 {job['done'] + 1} / {job['total']} · {book['title']}"
             draft = reports / (book['id'] + '-studio.json')
+            overwrite = bool(job.get('overwrite'))
             try:
-                if (book['folder'] / 'page-cues.json').exists() or draft.exists():
+                if not overwrite and ((book['folder'] / 'page-cues.json').exists() or draft.exists()):
                     job['skipped'].append(book['id'])
                 else:
+                    if overwrite and draft.exists() and not draft.is_symlink():
+                        draft.unlink(missing_ok=True)
                     before = fingerprint(book)
                     rows = generate(
                         book, book['folder'] / 'narration.mp3', server.model,
@@ -174,6 +177,7 @@ def batch_align(server, action, form):
     ids = json.loads(form.get('ids', '[]'))
     if not isinstance(ids, list):
         raise ValueError('绘本列表格式无效。')
+    overwrite = form.get('overwrite') == 'yes'
     reports = server.root / 'reports'
     if reports.exists() and reports.resolve() != reports:
         raise ValueError('报告目录不能指向其他位置。')
@@ -182,13 +186,13 @@ def batch_align(server, action, form):
         book = server.books.get(bid)
         if not book or not book['audio']:
             continue
-        if (book['folder'] / 'page-cues.json').exists() or (reports / (bid + '-studio.json')).exists():
+        if not overwrite and ((book['folder'] / 'page-cues.json').exists() or (reports / (bid + '-studio.json')).exists()):
             continue
         targets.append(book)
     if not targets:
         return dict(running=False, total=0, done=0, ok=[], skipped=[], failed=[],
                     message='当前分组没有待对齐的有声绘本（均已发布或已有草稿）。')
-    job = dict(running=True, stopRequested=False, total=len(targets), done=0,
+    job = dict(running=True, stopRequested=False, overwrite=overwrite, total=len(targets), done=0,
                current=targets[0]['title'], ok=[], skipped=[], failed=[],
                message=f'准备对齐 {len(targets)} 本绘本…')
     server.batch_job = job

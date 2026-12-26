@@ -113,7 +113,11 @@ def _load_session(home=None):
             return _CACHED[1], _CACHED[2]
         import onnxruntime as ort
         vocab = json.loads(vocab_path.read_text(encoding='utf-8'))
-        sess = ort.InferenceSession(str(model_path), providers=['CPUExecutionProvider'])
+        opts = ort.SessionOptions()
+        threads = os.getenv('OSR_CTC_THREADS')
+        if threads and threads.isdigit():
+            opts.intra_op_num_threads = int(threads)
+        sess = ort.InferenceSession(str(model_path), sess_options=opts, providers=['CPUExecutionProvider'])
         _CACHED = (key, sess, vocab)
         return sess, vocab
 
@@ -203,15 +207,23 @@ def _ctc_viterbi(emission, tokens, blank_id=0):
     return [first_frame.get(2 * i + 1, 0) for i in range(len(tokens))]
 
 
+def _infer_emission(sess, audio):
+    import numpy as np
+    chunk = 60 * 16000
+    if len(audio) <= 90 * 16000:
+        logits = sess.run(None, {'input_values': audio[None, :]})[0][0]
+        return _log_softmax(logits)
+    parts = []
+    for start in range(0, len(audio), chunk):
+        seg = audio[start:start + chunk]
+        if len(seg) < 1600:
+            break
+        parts.append(_log_softmax(sess.run(None, {'input_values': seg[None, :]})[0][0]))
+    return np.concatenate(parts, axis=0)
+
+
 def align_with_ctc(book, texts, audio_path, *, home=None):
     """Align extracted page texts to audio using wav2vec2 CTC forced alignment."""
-    sess, vocab = _load_session(home)
-    audio, starts = _decode_audio_and_starts(audio_path)
-    duration = len(audio) / 16000.0
-    logits = sess.run(None, {'input_values': audio[None, :]})[0][0]
-    emission = _log_softmax(logits)
-    T = emission.shape[0]
-
     pre_texts = []
     story_pages = []
     seen_story = False
@@ -221,6 +233,17 @@ def align_with_ctc(book, texts, audio_path, *, home=None):
             story_pages.append((route, text, source))
         elif not seen_story and text:
             pre_texts.append(text)
+
+    if sum(len(t) for _, t, _ in story_pages) > 3000:
+        return None
+
+    sess, vocab = _load_session(home)
+    audio, starts = _decode_audio_and_starts(audio_path)
+    duration = len(audio) / 16000.0
+    if duration > 240:
+        return None
+    emission = _infer_emission(sess, audio)
+    T = emission.shape[0]
 
     all_tokens = []
     intro = _intro_text(book, pre_texts)

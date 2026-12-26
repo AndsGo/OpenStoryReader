@@ -151,6 +151,63 @@ def manage(server, action, form, files):
         if draft.is_file() and not draft.is_symlink():
             draft.unlink(missing_ok=True)
         return dict(deleted=book['id'])
+    if action == 'batch-delete':
+        if server.job.get('running'):
+            raise ValueError('正在对齐绘本，请稍后再删除。')
+        ids = json.loads(form.get('ids', '[]'))
+        if not isinstance(ids, list) or not ids:
+            raise ValueError('请先选择要删除的绘本。')
+        deleted, failed = [], []
+        for bid in ids:
+            book = server.books.get(bid)
+            if not book:
+                continue
+            folder = book['folder']
+            if folder.is_symlink() or folder.resolve().parent != shelf.resolve():
+                failed.append(f"{book['title']}：书目路径异常")
+                continue
+            shutil.rmtree(folder)
+            server.books.pop(bid, None)
+            draft = server.root / 'reports' / (bid + '-studio.json')
+            if draft.is_file() and not draft.is_symlink():
+                draft.unlink(missing_ok=True)
+            deleted.append(bid)
+        return dict(deleted=deleted, failed=failed)
+    if action == 'batch-edit':
+        ids = json.loads(form.get('ids', '[]'))
+        if not isinstance(ids, list) or not ids:
+            raise ValueError('请先选择要调整的绘本。')
+        series = (form.get('series') or '').strip()
+        level = (form.get('level') or '').strip()
+        clear_level = form.get('clearLevel') == 'yes'
+        if not series and not level and not clear_level:
+            raise ValueError('请填写要修改的系列或级别。')
+        if len(series) > 80 or len(level) > 40:
+            raise ValueError('系列或级别名称过长。')
+        updated, failed = [], []
+        for bid in ids:
+            book = server.books.get(bid)
+            if not book:
+                continue
+            path = book['folder'] / 'book.json'
+            if path.resolve() != path or not path.is_file():
+                failed.append(f"{book['title']}：书目路径异常")
+                continue
+            original = json.loads(path.read_text(encoding='utf-8-sig'))
+            if series:
+                original['series'] = series
+            if clear_level:
+                original.pop('level', None)
+            elif level:
+                original['level'] = level
+            write_json(path, original)
+            new_series = original.get('series', book['series'])
+            new_level = original.get('level', new_series)
+            server.books[bid] = book | dict(
+                series=new_series, level=new_level, levelSet='level' in original,
+                _manifest=original, revision=file_hash(path))
+            updated.append(bid)
+        return dict(updated=updated, failed=failed)
     if action == 'edit':
         book = server.books.get(form.get('id'))
         if not book:

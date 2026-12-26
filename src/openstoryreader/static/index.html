@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<header><h1>OpenStoryReader</h1><span id="mode" hidden></span><span id="family" hidden>家庭书库 · 学习同步</span><div class="headerRight"><button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式"><svg class="ico moonIco" data-ico="moon" aria-hidden="true"></svg><svg class="ico sunIco" data-ico="sun" aria-hidden="true"></svg></button><button id="shareBtn" hidden>手机/平板阅读</button><details id="manageMenu" class="menu" hidden><summary id="manageToggle"><svg class="ico" data-ico="settings" aria-hidden="true"></svg><span>管理</span></summary><div class="menuPanel"><button id="newBook" hidden>＋ 导入绘本</button><button id="exportGroupBtn" hidden>导出绘本包</button><button id="batchAlignBtn" hidden>批量自动对齐</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button><button id="profiles" hidden>管理档案</button><button id="permissions" hidden>设备与录音</button><button id="environment" hidden>处理环境</button></div></details></div></header>
+<header><h1>OpenStoryReader</h1><span id="mode" hidden></span><span id="family" hidden>家庭书库 · 学习同步</span><div class="headerRight"><button id="themeToggle" type="button" title="切换夜间模式" aria-label="切换夜间模式"><svg class="ico moonIco" data-ico="moon" aria-hidden="true"></svg><svg class="ico sunIco" data-ico="sun" aria-hidden="true"></svg></button><button id="shareBtn" hidden>手机/平板阅读</button><details id="manageMenu" class="menu" hidden><summary id="manageToggle"><svg class="ico" data-ico="settings" aria-hidden="true"></svg><span>管理</span></summary><div class="menuPanel"><button id="newBook" hidden>＋ 导入绘本</button><button id="organizeMenuBtn" hidden>整理绘本</button><button id="exportGroupBtn" hidden>导出绘本包</button><button id="batchAlignBtn" hidden>批量自动对齐</button><button id="switch" hidden><span id="libraryName"></span> · 切换书库</button><button id="profiles" hidden>管理档案</button><button id="permissions" hidden>设备与录音</button><button id="environment" hidden>处理环境</button></div></details></div></header>
 <main>
 <p id="storageWarning" class="warn" role="status" hidden>学习记录同步异常。</p>
 <section id="portalIntro" hidden>
@@ -27,7 +27,11 @@
 <button data-view="favorites" aria-pressed="false"><svg class="ico" data-ico="star" aria-hidden="true"></svg><span>我的收藏</span></button>
 </nav><span id="levelProgress" class="muted"></span></div>
 <div id="levelBar" hidden><div id="levelChips" role="tablist" aria-label="级别快选"></div><button type="button" id="toggleLevels" hidden>展开全部 ▾</button></div>
-<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><label class="inline"><input type="checkbox" id="unreadOnly"> 仅看未读</label><span id="count" class="muted"></span><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button></div>
+<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><label class="inline"><input type="checkbox" id="unreadOnly"> 仅看未读</label><span id="count" class="muted"></span><button id="organizeBtn" hidden>整理绘本</button><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button></div>
+<div id="bulkBar" class="bulkBar" hidden>
+<div class="controls"><strong id="bulkCount">已选 0 本</strong><button type="button" id="bulkSelectAll">全选当前</button><button type="button" id="bulkClear">清空</button><button type="button" id="bulkExit">退出整理</button></div>
+<div class="controls"><button type="button" id="bulkEditBtn" disabled>调整系列/级别</button><button type="button" id="bulkExportBtn" disabled>导出所选</button><button type="button" id="bulkAlignBtn" disabled>智能对齐</button><button type="button" id="bulkDeleteBtn" class="danger" disabled>删除所选</button></div>
+</div>
 <div class="shelf" id="shelf"></div><div id="loadMoreWrap" hidden><button type="button" id="loadMore"></button></div><p class="muted" id="empty" hidden></p>
 </div></section>
 <section id="reader" hidden>
@@ -204,9 +208,28 @@
 <dialog id="batchAlignDialog" aria-labelledby="batchAlignTitle">
 <h2 id="batchAlignTitle">批量自动对齐</h2>
 <p id="batchAlignSummary" class="muted"></p>
+<label class="checkRow"><input type="checkbox" id="batchAlignOverwrite"> 重新对齐已有时间点的绘本（覆盖草稿）</label>
 <progress id="batchAlignProgress" hidden style="width:100%;accent-color:var(--brand)"></progress>
 <p id="batchAlignStatus" class="guide" role="status"></p>
 <div class="controls"><button type="button" id="startBatchAlign" class="primary">开始后台对齐</button><button type="button" id="stopBatchAlign" hidden>停止</button><button type="button" id="closeBatchAlign">关闭</button></div>
+</dialog>
+<dialog id="batchEditDialog" aria-labelledby="batchEditTitle">
+<form id="batchEditForm">
+<h2 id="batchEditTitle">批量调整系列 / 级别</h2>
+<p id="batchEditSummary" class="muted"></p>
+<label>系列（留空保持不变）<input id="batchSeriesInput" maxlength="80" list="seriesOptions" placeholder="例如：RAZ"></label>
+<label>级别（留空保持不变）<input id="batchLevelInput" maxlength="40" list="levelOptions" placeholder="例如：AA、A"></label>
+<label class="checkRow"><input type="checkbox" id="batchClearLevel"> 清空独立级别（改为与系列同名）</label>
+<p id="batchEditError" class="warn" role="alert"></p>
+<div class="controls"><button type="button" id="closeBatchEdit">取消</button><button type="submit" class="primary" id="saveBatchEdit">确认修改</button></div>
+</form>
+</dialog>
+<dialog id="batchDeleteDialog" aria-labelledby="batchDeleteTitle">
+<h2 id="batchDeleteTitle">确认批量删除</h2>
+<p id="batchDeleteSummary" class="warn"></p>
+<div id="batchDeleteList" class="guide" style="max-height:36dvh;overflow:auto;white-space:pre-line"></div>
+<p id="batchDeleteError" class="warn" role="alert"></p>
+<div class="controls"><button type="button" id="closeBatchDelete">取消</button><button type="button" id="confirmBatchDelete" class="danger">永久删除</button></div>
 </dialog>
 <dialog id="exportDialog" aria-labelledby="exportTitle">
 <h2 id="exportTitle">导出绘本包</h2>

@@ -219,8 +219,18 @@ input[type=checkbox]:hover:not(:disabled){border-color:var(--brand)}
 input[type=checkbox]:disabled{opacity:.45;cursor:default}
 
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
-.book{overflow:hidden;padding:0;text-align:left;font-weight:650;border-radius:var(--radius-md);border-color:var(--border-subtle);box-shadow:0 2px 6px #173d3110;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.book{position:relative;overflow:hidden;padding:0;text-align:left;font-weight:650;border-radius:var(--radius-md);border-color:var(--border-subtle);box-shadow:0 2px 6px #173d3110;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
 .book:hover{transform:translateY(-2px);border-color:var(--brand);box-shadow:0 8px 20px #173d3118}
+.book.selected{border:2px solid var(--brand);box-shadow:0 0 0 3px #1e6b5230}
+.bookCheck{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:999px;background:var(--bg-surface);border:2px solid var(--border-subtle);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;z-index:2;pointer-events:none}
+.book.selected .bookCheck{background:var(--brand);border-color:var(--brand)}
+.bookBadge{position:absolute;top:8px;right:8px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;background:var(--bg-surface);color:var(--ink-muted);border:1px solid var(--border-subtle);pointer-events:none}
+.bookBadge.cued{color:var(--brand);border-color:var(--brand)}
+.cardQuick{display:flex;gap:6px;padding:0 10px 10px;justify-content:flex-end}
+.cardQuick button{min-height:28px;padding:3px 9px;font-size:12px}
+.bulkBar{position:sticky;top:8px;z-index:15;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;background:var(--bg-surface);border:1px solid var(--brand);border-radius:var(--radius-md);box-shadow:0 6px 18px #173d311a}
+.bulkBar[hidden]{display:none}
+.bulkBar .controls{margin:0;gap:8px;flex-wrap:wrap}
 .book img{width:100%;height:132px;object-fit:contain;background:var(--bg-cover);border-bottom:1px solid var(--border-subtle)}
 .book span{display:block;padding:0 12px 12px}
 .book small{display:block;padding:10px 12px 4px;color:var(--ink-muted)}

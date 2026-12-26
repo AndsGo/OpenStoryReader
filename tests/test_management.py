@@ -219,3 +219,34 @@ class Management(unittest.TestCase):
                 self.assertNotIn('level', json.loads((folder/'book.json').read_text()))
                 with self.assertRaises(ValueError):
                     manage(server, 'edit', fields, {})
+
+    def test_organize_and_batch_actions(self):
+        with TemporaryDirectory() as tmp, sync_playwright() as pw:
+            root = Path(tmp) / 'lib'
+            shutil.copytree(SAMPLES / 'DEMO-0001', root / 'books/DEMO-0001')
+            shutil.copytree(SAMPLES / 'DEMO-0002', root / 'books/DEMO-0002')
+            with create_server(root, config=Path(tmp) / 'cfg.json') as server:
+                Thread(target=server.serve_forever, daemon=True).start()
+                browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
+                page = browser.new_page(locale='en-US')
+                page.set_default_timeout(8000)
+                page.goto(f'http://127.0.0.1:{server.server_port}')
+                expect(page.locator('#organizeBtn')).to_be_visible()
+                page.click('#organizeBtn')
+                expect(page.locator('#bulkBar')).to_be_visible()
+                page.click('#bulkSelectAll')
+                expect(page.locator('#bulkCount')).to_have_text('2 selected')
+                page.click('#bulkEditBtn')
+                page.fill('#batchSeriesInput', 'UnifiedSeries')
+                page.fill('#batchLevelInput', 'L1')
+                page.click('#saveBatchEdit')
+                expect(page.locator('#batchEditDialog')).to_be_hidden()
+                self.assertTrue(all(b['series'] == 'UnifiedSeries' and b['level'] == 'L1' for b in server.books.values()))
+                page.click('#bulkDeleteBtn')
+                expect(page.locator('#batchDeleteDialog')).to_be_visible()
+                page.click('#confirmBatchDelete')
+                expect(page.locator('#batchDeleteDialog')).to_be_hidden()
+                expect(page.locator('.book')).to_have_count(0)
+                self.assertEqual(len(server.books), 0)
+                browser.close()
+                server.shutdown()

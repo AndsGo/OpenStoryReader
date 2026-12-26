@@ -2,6 +2,33 @@ const $ = id => document.getElementById(id);
 const audio = $('audio');
 let catalog = [], book = null, page = 1, readingPages = [];
 let opening = 0, visibleBooks = [], shelfLimit = 60, groupQueue = [], groupIndex = -1, autoNextTimer = null, autoPlayed = 0, toastTimer = null;
+let organizing = false, selectedBooks = new Set();
+function canManageShelf() {
+  return !!(state?.parent && !state.demo && !state.readOnly && !state.portal);
+}
+function updateBulkBar() {
+  const bar = $('bulkBar');
+  if (!bar) return;
+  const active = organizing && canManageShelf() && visibleBooks.length > 0;
+  bar.hidden = !active;
+  if ($('organizeBtn')) {
+    $('organizeBtn').hidden = !canManageShelf() || !visibleBooks.length;
+    $('organizeBtn').textContent = organizing ? tr('退出整理') : tr('整理绘本');
+  }
+  if ($('organizeMenuBtn')) {
+    $('organizeMenuBtn').hidden = !canManageShelf() || !visibleBooks.length;
+    $('organizeMenuBtn').textContent = organizing ? tr('退出整理') : tr('整理绘本');
+  }
+  if (!active) return;
+  const count = selectedBooks.size;
+  $('bulkCount').textContent = tr('已选 {} 本', count);
+  $('bulkEditBtn').disabled = $('bulkExportBtn').disabled = $('bulkAlignBtn').disabled = $('bulkDeleteBtn').disabled = count === 0;
+}
+function setOrganizing(on) {
+  organizing = !!(on && canManageShelf());
+  if (!organizing) selectedBooks.clear();
+  shelf(true);
+}
 function showToast(text) {
   const el = $('toast');
   if (!el || !text) return;
@@ -42,10 +69,23 @@ function shelf(keepLimit = false) {
   $('startGroup').hidden = $('startGroupPractice').hidden = !multi;
   $('exportGroupBtn').hidden = !state?.parent || state.readOnly || state.portal || !books.length;
   $('batchAlignBtn').hidden = !state?.parent || state.demo || state.readOnly || state.portal || !books.some(b => b.hasAudio && !hasCues(b));
+  updateBulkBar();
   const shown = books.slice(0, shelfLimit);
   $('shelf').replaceChildren(...shown.map((item, idx) => {
-    const button = document.createElement('button');
-    button.className = 'book';
+    const button = document.createElement(organizing ? 'div' : 'button');
+    button.className = 'book' + (organizing && selectedBooks.has(item.id) ? ' selected' : '');
+    if (organizing) {
+      button.tabIndex = 0;
+      button.setAttribute('role', 'checkbox');
+      button.setAttribute('aria-checked', String(selectedBooks.has(item.id)));
+      const check = document.createElement('span');
+      check.className = 'bookCheck';
+      check.textContent = selectedBooks.has(item.id) ? '✓' : '';
+      const badge = document.createElement('span');
+      badge.className = 'bookBadge' + (hasCues(item) ? ' cued' : '');
+      badge.textContent = !item.hasAudio ? tr('无音频') : hasCues(item) ? tr('已对齐') : tr('待对齐');
+      button.append(check, badge);
+    }
     const cover = new Image();
     cover.loading = 'lazy';
     cover.alt = '';
@@ -56,12 +96,38 @@ function shelf(keepLimit = false) {
     title.textContent = cleanTitle(item.title);
     button.append(cover, label, title);
     learning.decorate(button,item);
-    button.onclick = () => {
-      groupQueue = visibleBooks.slice();
-      groupIndex = idx;
-      autoPlayed = 0;
-      openBook(item);
-    };
+    if (organizing) {
+      const quick = document.createElement('div');
+      quick.className = 'cardQuick';
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.textContent = tr('编辑');
+      editBtn.onclick = e => { e.stopPropagation(); edit(item); };
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger';
+      delBtn.textContent = tr('删除');
+      delBtn.onclick = e => { e.stopPropagation(); deleteBookItem(item); };
+      quick.append(editBtn, delBtn);
+      button.append(quick);
+      const toggle = () => {
+        if (selectedBooks.has(item.id)) selectedBooks.delete(item.id);
+        else selectedBooks.add(item.id);
+        button.classList.toggle('selected', selectedBooks.has(item.id));
+        button.setAttribute('aria-checked', String(selectedBooks.has(item.id)));
+        button.querySelector('.bookCheck').textContent = selectedBooks.has(item.id) ? '✓' : '';
+        updateBulkBar();
+      };
+      button.onclick = toggle;
+      button.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } };
+    } else {
+      button.onclick = () => {
+        groupQueue = visibleBooks.slice();
+        groupIndex = idx;
+        autoPlayed = 0;
+        openBook(item);
+      };
+    }
     return button;
   }));
   const remaining = books.length - shown.length;
@@ -950,20 +1016,31 @@ async function init() {
 (() => {
   const dlg = $('exportDialog');
   if (!dlg) return;
-  $('exportGroupBtn').onclick = () => {
-    if (!visibleBooks.length) return;
-    const withCues = visibleBooks.filter(hasCues).length;
-    const label = $('search').value.trim() || $('level').selectedOptions[0]?.textContent || tr('全部绘本');
-    $('exportSummary').textContent = tr('当前范围：') + label + tr(' · 共 {} 本', visibleBooks.length) +
+  let exportTargets = [];
+  let exportName = 'openstoryreader-books';
+  function openExport(list, label) {
+    if (!list.length) return;
+    exportTargets = list;
+    exportName = label || 'openstoryreader-books';
+    const withCues = list.filter(hasCues).length;
+    $('exportSummary').textContent = tr('当前范围：') + exportName + tr(' · 共 {} 本', list.length) +
       tr('（其中 {} 本含翻页时间）', withCues);
     $('exportGroupCues').disabled = !withCues;
     $('exportStatus').className = 'muted';
     $('exportStatus').textContent = '';
     dlg.showModal();
+  }
+  $('exportGroupBtn').onclick = () => {
+    const label = $('search').value.trim() || $('level').selectedOptions[0]?.textContent || tr('全部绘本');
+    openExport(visibleBooks, label);
+  };
+  if ($('bulkExportBtn')) $('bulkExportBtn').onclick = () => {
+    const list = visibleBooks.filter(b => selectedBooks.has(b.id));
+    openExport(list, tr('已选绘本'));
   };
   async function runExport(mode) {
-    const ids = visibleBooks.map(b => b.id);
-    const label = $('search').value.trim() || $('level').value || 'openstoryreader-books';
+    const ids = exportTargets.map(b => b.id);
+    const label = exportName;
     $('exportGroupFull').disabled = $('exportGroupCues').disabled = true;
     $('exportStatus').className = 'muted';
     $('exportStatus').textContent = tr('正在打包 {} 本绘本，请稍候…', ids.length);
@@ -1001,7 +1078,7 @@ async function init() {
       $('exportStatus').textContent = e.message;
     } finally {
       $('exportGroupFull').disabled = false;
-      $('exportGroupCues').disabled = !visibleBooks.some(hasCues);
+      $('exportGroupCues').disabled = !exportTargets.some(hasCues);
     }
   }
   $('exportGroupFull').onclick = () => runExport('full');
@@ -1012,9 +1089,15 @@ async function init() {
   const dlg = $('batchAlignDialog');
   if (!dlg) return;
   let poll = null;
+  let alignTargets = [];
+  function currentCandidates() {
+    const overwrite = !!$('batchAlignOverwrite')?.checked;
+    return alignTargets.filter(b => b.hasAudio && (overwrite || !hasCues(b)));
+  }
   function render(job) {
     const running = !!job.running;
-    $('startBatchAlign').disabled = running || !visibleBooks.some(b => b.hasAudio && !hasCues(b));
+    $('startBatchAlign').disabled = running || !currentCandidates().length;
+    if ($('batchAlignOverwrite')) $('batchAlignOverwrite').disabled = running;
     $('stopBatchAlign').hidden = !running;
     const prog = $('batchAlignProgress');
     if (job.total > 0) {
@@ -1035,16 +1118,25 @@ async function init() {
     try { render(await post('batch-align-status')); }
     catch (e) { $('batchAlignStatus').textContent = e.message; }
   }
-  $('batchAlignBtn').onclick = () => {
-    const pending = visibleBooks.filter(b => b.hasAudio && !hasCues(b));
-    $('batchAlignSummary').textContent = tr('当前筛选中有 {} 本待对齐的有声绘本。', pending.length);
+  function openAlign(list) {
+    alignTargets = list;
+    const pending = list.filter(b => b.hasAudio && !hasCues(b)).length;
+    const withAudio = list.filter(b => b.hasAudio).length;
+    if ($('batchAlignOverwrite')) $('batchAlignOverwrite').checked = pending === 0 && withAudio > 0;
+    $('batchAlignSummary').textContent = tr('当前选择中有 {} 本待对齐的有声绘本（共 {} 本含音频）。', pending, withAudio);
     dlg.showModal();
     check();
+  }
+  $('batchAlignBtn').onclick = () => openAlign(visibleBooks);
+  if ($('bulkAlignBtn')) $('bulkAlignBtn').onclick = () => openAlign(visibleBooks.filter(b => selectedBooks.has(b.id)));
+  if ($('batchAlignOverwrite')) $('batchAlignOverwrite').onchange = () => {
+    $('startBatchAlign').disabled = !currentCandidates().length;
   };
   $('startBatchAlign').onclick = async () => {
-    const ids = visibleBooks.filter(b => b.hasAudio && !hasCues(b)).map(b => b.id);
+    const ids = currentCandidates().map(b => b.id);
     const data = new FormData();
     data.set('ids', JSON.stringify(ids));
+    if ($('batchAlignOverwrite')?.checked) data.set('overwrite', 'yes');
     $('startBatchAlign').disabled = true;
     try { render(await post('batch-align', data)); }
     catch (e) { $('batchAlignStatus').textContent = e.message; $('startBatchAlign').disabled = false; }
@@ -1057,6 +1149,80 @@ async function init() {
   };
   $('closeBatchAlign').onclick = () => { clearTimeout(poll); dlg.close(); };
   dlg.onclose = () => clearTimeout(poll);
+})();
+(() => {
+  if ($('organizeBtn')) $('organizeBtn').onclick = () => setOrganizing(!organizing);
+  if ($('organizeMenuBtn')) $('organizeMenuBtn').onclick = () => {
+    $('manageMenu').open = false;
+    setOrganizing(!organizing);
+  };
+  if ($('bulkExit')) $('bulkExit').onclick = () => setOrganizing(false);
+  if ($('bulkClear')) $('bulkClear').onclick = () => { selectedBooks.clear(); shelf(true); };
+  if ($('bulkSelectAll')) $('bulkSelectAll').onclick = () => {
+    for (const item of visibleBooks.slice(0, shelfLimit)) selectedBooks.add(item.id);
+    shelf(true);
+  };
+  const editDlg = $('batchEditDialog'), delDlg = $('batchDeleteDialog');
+  if (editDlg) {
+    $('bulkEditBtn').onclick = () => {
+      for (const key of ['series', 'level']) {
+        const values = new Set(catalog.filter(b => key === 'series' || b.levelSet).map(b => b[key]));
+        $(key + 'Options').replaceChildren(...[...values].map(v => new Option(v, v)));
+      }
+      $('batchEditForm').reset();
+      $('batchEditError').textContent = '';
+      $('batchEditSummary').textContent = tr('将修改选中的 {} 本绘本。', selectedBooks.size);
+      editDlg.showModal();
+    };
+    $('closeBatchEdit').onclick = () => editDlg.close();
+    $('batchEditForm').onsubmit = async e => {
+      e.preventDefault();
+      $('batchEditError').textContent = '';
+      $('saveBatchEdit').disabled = true;
+      try {
+        const data = new FormData();
+        data.set('ids', JSON.stringify([...selectedBooks]));
+        data.set('series', $('batchSeriesInput').value.trim());
+        data.set('level', $('batchLevelInput').value.trim());
+        if ($('batchClearLevel').checked) data.set('clearLevel', 'yes');
+        const res = await post('batch-edit', data);
+        editDlg.close();
+        await refresh();
+        showToast(tr('已更新 {} 本绘本的系列/级别。', res.updated?.length || 0));
+      } catch (err) {
+        $('batchEditError').textContent = err.message;
+      } finally {
+        $('saveBatchEdit').disabled = false;
+      }
+    };
+  }
+  if (delDlg) {
+    $('bulkDeleteBtn').onclick = () => {
+      const list = visibleBooks.filter(b => selectedBooks.has(b.id));
+      $('batchDeleteError').textContent = '';
+      $('batchDeleteSummary').textContent = tr('将永久删除以下 {} 本绘本及其音频和翻页记录，此操作无法撤销：', list.length);
+      $('batchDeleteList').textContent = list.map(b => `${b.id} · ${cleanTitle(b.title)}`).join('\n');
+      delDlg.showModal();
+    };
+    $('closeBatchDelete').onclick = () => delDlg.close();
+    $('confirmBatchDelete').onclick = async () => {
+      $('batchDeleteError').textContent = '';
+      $('confirmBatchDelete').disabled = true;
+      try {
+        const data = new FormData();
+        data.set('ids', JSON.stringify([...selectedBooks]));
+        const res = await post('batch-delete', data);
+        for (const id of res.deleted || []) selectedBooks.delete(id);
+        delDlg.close();
+        await refresh();
+        showToast(tr('已删除 {} 本绘本。', res.deleted?.length || 0));
+      } catch (err) {
+        $('batchDeleteError').textContent = err.message;
+      } finally {
+        $('confirmBatchDelete').disabled = false;
+      }
+    };
+  }
 })();
 (() => {
   const btn = $('checkUpdate'), out = $('updateStatus');
