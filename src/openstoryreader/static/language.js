@@ -84,6 +84,7 @@ const english = {
   "已更新 {} 本绘本的系列/级别。": "Updated series/level for {} book(s).",
   "已删除 {} 本绘本。": "Deleted {} book(s).",
   "当前选择中有 {} 本待对齐的有声绘本（共 {} 本含音频）。": "{} book(s) pending alignment ({} with audio) in current selection.",
+  "快捷键：R / F2 重听 · S 慢速 · H 提示 · 1-4 选词 · A-Z 拼词 · Backspace 撤回 · Enter 下一步": "Shortcuts: R / F2 replay · S slow · H hint · 1-4 choose · A-Z spell · Backspace undo · Enter next",
   "继续下一轮": "Continue next round",
   "正在准备下一轮…": "Preparing next round…",
   "当前书架 / 级别": "Current shelf / level",

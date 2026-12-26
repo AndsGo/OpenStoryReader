@@ -154,6 +154,7 @@ const dictation = (() => {
       updateModeHint();
       updateAudioNote(items);
       $('dictStart').disabled=!items.length;
+      if (items.length && !$('dictSetup').hidden) $('dictStart').focus({preventScroll:true});
     } catch {
       if (!signal.aborted) label.textContent=tr('提取失败，请重新选择练习范围。');
     }
@@ -192,9 +193,10 @@ const dictation = (() => {
     panel('dictRound');
     question();
   }
-  function option(label,click) {
+  function option(label,click,keyHint='') {
     const button=document.createElement('button');
     button.textContent=label;
+    if (keyHint) button.dataset.key=keyHint;
     button.onclick=()=>click(button);
     choices.append(button);
   }
@@ -240,7 +242,7 @@ const dictation = (() => {
       const candidates=pool.flatMap(item=>item.s.targets);
       const others=new Set([...shuffle(candidates),'train','light','book','green','sun','fish']);
       others.delete(word);
-      for (const w of shuffle([word,...[...others].slice(0,3)])) option(w,()=>check(w));
+      for (const [i, w] of shuffle([word,...[...others].slice(0,3)]).entries()) option(w,()=>check(w),String(i+1));
     } else if (spell) {
       const letters=shuffle(word);
       if (letters.join('')===word) {
@@ -267,6 +269,8 @@ const dictation = (() => {
       image.style.visibility='visible';
       $('sceneTasks').hidden=false;
       if (!typed.hidden) typed.focus({preventScroll:true});
+      else if (!sentence() && mode.value==='choose') choices.firstElementChild?.focus({preventScroll:true});
+      else $('dictPlay').focus({preventScroll:true});
       play();
     };
     image.src=url(scene.id,scene.route);
@@ -344,6 +348,8 @@ const dictation = (() => {
       $('dictNextRound').disabled=false;
       $('dictNextRound').textContent=tr('继续下一轮');
     }
+    const nextAction = !$('dictNextRound')?.hidden ? $('dictNextRound') : !$('dictRetry').hidden ? $('dictRetry') : $('dictReset');
+    nextAction?.focus({preventScroll:true});
   }
   $('openDictation').onclick=async()=>{
     await learning.pull();
@@ -404,10 +410,54 @@ const dictation = (() => {
   $('dictReset').onclick=prepare;
   $('dictClose').onclick=()=>dialog.close();
   dialog.addEventListener('keydown', e => {
-    if ($('dictRound').hidden || e.target.matches('input, select, textarea')) return;
-    if ((e.key === ' ' && e.target === document.body) || e.key.toLowerCase() === 'r') {
+    if ($('dictRound').hidden) return;
+    if (e.key === 'F2' || (e.ctrlKey && e.code === 'Space')) {
       e.preventDefault();
       play();
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const k = e.key.toLowerCase();
+      if (k === 's') { e.preventDefault(); play(.75); return; }
+      if (k === 'h' && !$('dictHint').hidden) { e.preventDefault(); $('dictHint').click(); return; }
+    }
+    if (e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === 'r' || (e.key === ' ' && !e.target.matches('button'))) {
+      e.preventDefault();
+      play();
+      return;
+    }
+    if (key === 's') { e.preventDefault(); play(.75); return; }
+    if (key === 'h' && !$('dictHint').hidden) { e.preventDefault(); $('dictHint').click(); return; }
+    if (key === 'k' && !$('dictSkip').hidden) { e.preventDefault(); $('dictSkip').click(); return; }
+    if (!answered && !$('sceneTasks').hidden) {
+      const choose = !sentence() && mode.value === 'choose';
+      const spell = !sentence() && mode.value === 'tiles';
+      if (choose && /^[1-4]$/.test(e.key)) {
+        const btn = choices.children[Number(e.key) - 1];
+        if (btn) { e.preventDefault(); btn.click(); }
+      } else if (choose && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const opts = [...choices.children];
+        const cur = opts.indexOf(document.activeElement);
+        if (opts.length) {
+          e.preventDefault();
+          const nxt = cur < 0 ? 0 : (cur + (e.key === 'ArrowRight' ? 1 : -1) + opts.length) % opts.length;
+          opts[nxt].focus();
+        }
+      } else if (spell && /^[a-z']$/i.test(e.key)) {
+        const btn = [...choices.children].find(b => !b.disabled && b.textContent.toLowerCase() === key);
+        if (btn) { e.preventDefault(); btn.click(); }
+      } else if (spell && e.key === 'Backspace' && !$('dictUndo').disabled) {
+        e.preventDefault();
+        $('dictUndo').click();
+      } else if (spell && e.key === 'Enter' && !$('dictCheck').disabled && !e.target.closest('#dictPlay,#dictSlow,#dictHint,#dictSkip,#dictUndo')) {
+        e.preventDefault();
+        $('dictCheck').click();
+      }
+    } else if (answered && e.key === 'Enter' && !$('dictNext').hidden && !e.target.matches('button')) {
+      e.preventDefault();
+      $('dictNext').click();
     }
   });
   document.addEventListener('visibilitychange',()=>{

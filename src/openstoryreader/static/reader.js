@@ -478,10 +478,14 @@ $('back').onclick = () => {
   shelf();
 };
 document.addEventListener('keydown', event => {
-  if (document.querySelector('dialog[open]') || !book || !['ArrowLeft','ArrowRight'].includes(event.key) ||
-      event.target.closest('input,button,audio')) return;
-  event.preventDefault();
-  turn(event.key === 'ArrowLeft' ? -1 : 1);
+  if (document.querySelector('dialog[open]') || !book || event.target.closest('input,select,textarea,audio')) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    turn(event.key === 'ArrowLeft' ? -1 : 1);
+  } else if (event.key === ' ' && !event.target.closest('button')) {
+    event.preventDefault();
+    $('listen').click();
+  }
 });
 let state, editing, pdf, mp3, counts, scan = 0, batch = [];
 async function post(action, data = new FormData()) {
