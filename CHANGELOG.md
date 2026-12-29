@@ -1,3 +1,10 @@
+# 1.9.13 · 2026-12-29
+
+- **4-stage anchored audio-to-page alignment & dual-Whisper clip verification**: added pause-segmented ASR transcription (`segment_align.py`), Smith-Waterman local word-sequence anchoring, `<star>` wildcard CTC forced alignment (`anchor_align.py`) to absorb unprinted intros, sound effects, and outros without shifting subsequent pages, and dual-Whisper per-page clip listening verification with phonetic homophone normalization.
+- **Per-page `ends` & verified-only original audio in dictation**: `page-cues.json` now supports optional `ends` and `verified` fields (100% backward-compatible with existing books and `.osr.zip` packs); dictation, single-page loop, and shadowing trim playback cleanly at `ends`, while unverified pages automatically fall back to synthetic speech so mismatched clips never play during shelf/level continuous dictation.
+- **四阶段锚点对齐与双模型回听复验引擎**：新增停顿切分转写（`segment_align.py`）、Smith-Waterman 局部词序列锚定、带 `<star>` 旁白吸收状态的 CTC 强制对齐（`anchor_align.py`，自动跳过未印刷片头导读、音效与片尾互动提问而不挤压后续页），以及双 Whisper 模型逐页切片回听校验与英语音素骨架同音词识别。
+- **单页结束点 `ends` 截断与听写「宁缺毋错」原音保障**：`page-cues.json` 新增可选 `ends` 与 `verified` 字段（100% 兼容既有书库与 `.osr.zip` 合集包）；听写练习、单页循环与逐页跟读严格按 `ends` 截断片尾旁白，未通过回听校验的页面在连续听写中自动回退自然合成语音，彻底消除语音与页面文字错乱。
+
 # 1.9.4 · 2026-12-23
 
 - **Natural Voice TTS (Kokoro-82M ONNX)**: added optional `kokoro-onnx` synthesis with persistent disk WAV caching (`~/.openstoryreader/tts-cache/`) for dictionary lookups, isolated word pronunciation, and uncued sentence fallbacks (automatically falling back to eSpeak NG when uninstalled). Added one-click verified model download (`~115 MiB` INT8 + 54-voice pack), 8 localized US/UK voice options, and live voice preview in **⚙ Manage → Processing environment**.

@@ -1,15 +1,25 @@
 """Shared text and timestamp parsing for narration tools."""
 import re
 
-_DIGITS = {
-    '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four',
-    '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten',
-}
+_ONES = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
+         'sixteen seventeen eighteen nineteen').split()
+_TENS = ('', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety')
+
+
+def _number(text):
+    n = int(text)
+    if n < 20:
+        return [_ONES[n]]
+    tens, ones = divmod(n, 10)
+    return [_TENS[tens]] + ([_ONES[ones]] if ones else [])
 
 
 def words(text):
     raw = re.findall(r"[a-z]+(?:'[a-z]+)?|\b\d{1,2}\b", text.lower().replace('’', "'"))
-    return [_DIGITS.get(w, w) for w in raw if not w.isdigit() or w in _DIGITS]
+    result = []
+    for w in raw:
+        result.extend(_number(w) if w.isdigit() else [w])
+    return result
 
 
 def seconds(value):

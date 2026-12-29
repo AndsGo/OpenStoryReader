@@ -590,7 +590,18 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_error(404)
         try:
             if match[2] == 'reading-pages':
-                return self.send_bytes(json.dumps(book['readingPages']).encode(), 'application/json')
+                ends = book.get('pageEnds') or {}
+                checked = book.get('pageVerified')
+                checked = None if checked is None else set(checked)
+                pages = []
+                for r, t in book['readingPages']:
+                    item = [r, t]
+                    if r in ends or checked is not None:
+                        item.append(ends.get(r))
+                    if checked is not None:
+                        item.append(r in checked)
+                    pages.append(item)
+                return self.send_bytes(json.dumps(pages).encode(), 'application/json')
             if match[3]:
                 page = int(match[3])
                 if not 1 <= page <= book['pdfPages']:

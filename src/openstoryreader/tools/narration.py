@@ -14,8 +14,10 @@ import tempfile
 import pymupdf as fitz
 
 from ..book_packages import BOOK_ID, file_hash, read_package
-from .ctc_align import align_with_ctc, ctc_available
+from .ctc_align import _intro_text, align_with_ctc, ctc_available
 from .narration_text import transcript, words
+from .segment_align import align_segments
+from .anchor_align import align_anchored, clean_page_text, clean_sentences, secondary_model
 from ..reading_pages import page_halves, render_book_page, _render_lock
 from ..vocabulary import scenes
 from .import_book import probe_audio
@@ -108,26 +110,70 @@ def generate(book, audio, model, progress=lambda message: None, ocr='auto', devi
         texts = asyncio.run(extract_text(book, ocr))
     cleaned = []
     ctc_inputs = []
+    pre_story = []
+    pending = []
     for route, text, source in texts:
         has_story = False
-        if source == 'pdf' and words(text):
+        sentences = []
+        if words(text):
             _, number, *part = route.split('/')
             scene_data = scenes(render_book_page(
                 book, book['folder'] / book['pdf'], int(number), *(int(p) for p in part), lookup='scene'))
-            if scene_data.get('sentences'):
-                text = ' '.join(s['text'] for s in scene_data['sentences'])
-                has_story = True
-        elif words(text):
+            sentences = clean_sentences([s['text'] for s in scene_data.get('sentences', [])],
+                                        book.get('title', ''), book.get('level', ''))
+            title_c = ''.join(words(book.get('title', '')))
+            if sentences and not any(item[3] for item in ctc_inputs) and title_c and \
+                    all(''.join(words(s)) == title_c for s in sentences):
+                sentences = []
+        if sentences:
+            text = ' '.join(sentences)
             has_story = True
+        elif words(text):
+            stripped = clean_page_text(text, book.get('title', ''), book.get('level', ''))
+            if not any(item[3] for item in ctc_inputs):
+                pre_story.append(text)
+            if len(words(stripped)) >= 2:
+                pending.append((len(ctc_inputs), stripped))
         cleaned.append((route, text, source))
         ctc_inputs.append((route, text, source, has_story))
+    # Pages without clean sentences (credits, glossaries, OCR scans) count as story only when they sit between
+    # story pages, or - for books with no clean sentences at all - when they contain real sentences.
+    story_at = [i for i, item in enumerate(ctc_inputs) if item[3]]
+    for index, stripped in pending:
+        interior = story_at and story_at[0] < index < story_at[-1]
+        scanned = not story_at and re.search(r'[.!?]', stripped)
+        if interior or scanned:
+            route, _, source, _ = ctc_inputs[index]
+            ctc_inputs[index] = (route, stripped, source, True)
+            cleaned[index] = (route, stripped, source)
+    hints = {}
+    ctc_rows = None
+    if use_ctc and model.is_file():
+        try:
+            intro = _intro_text(book, pre_story)
+            rows = align_anchored(ctc_inputs, audio, model, device, transcribe, progress, intro=intro,
+                                  second_model=secondary_model(model))
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError):
+            rows = None
+        if rows is not None and any(r['candidateSeconds'] is not None for r in rows):
+            return rows
     if use_ctc:
         progress('高精度强制对齐各页文本与音频 · CTC')
-        ctc_rows = align_with_ctc(book, ctc_inputs, audio)
-        if ctc_rows is not None:
-            return ctc_rows
-        if not model.is_file():
-            raise ValueError('该绘本篇幅较长，请先下载 Whisper GGML 模型以完成对齐。')
+        try:
+            ctc_rows = align_with_ctc(book, ctc_inputs, audio)
+        except Exception:
+            ctc_rows = None
+        if ctc_rows:
+            hints = {r['route']: r['candidateSeconds'] for r in ctc_rows if r['candidateSeconds'] is not None}
+    if model.is_file():
+        progress('按停顿切分朗读并逐段识别 · 匹配各页')
+        rows = align_segments(ctc_inputs, audio, model, device, transcribe, hints, progress)
+        if rows is not None:
+            return rows
+    if ctc_rows is not None:
+        return ctc_rows
+    if not model.is_file():
+        raise ValueError('该绘本篇幅较长，请先下载 Whisper GGML 模型以完成对齐。')
     progress('正在本机转写朗读音频')
     spoken, times, starts, backend = transcribe(audio, model, device)
     progress('匹配各页开头与录音停顿 · ' + backend)
@@ -334,7 +380,17 @@ def main():
         cues = checked_cues(rows, audio)
         if hashes != dict(pdfSha256=file_hash(folder / book['pdf']), audioSha256=file_hash(audio)):
             raise ValueError('Media changed during review')
-        write_json(folder / 'page-cues.json', dict(**hashes, cues=cues))
+        ends = {r['route']: r['endSeconds'] for r in rows
+                if r.get('endSeconds') and r['status'] == 'confirmed' and r['seconds'] == r.get('candidateSeconds')
+                and r['endSeconds'] > r['seconds']}
+        payload = dict(**hashes, cues=cues)
+        if ends:
+            payload['ends'] = ends
+        if any('verified' in r for r in rows):
+            payload['verified'] = [r['route'] for r in rows
+                                   if r['status'] == 'confirmed'
+                                   and (r.get('verified') or r['seconds'] != r.get('candidateSeconds'))]
+        write_json(folder / 'page-cues.json', payload)
         print(f'Published {len(cues)} cues | {folder / "page-cues.json"}')
     except (OSError, ValueError, RuntimeError, ImportError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f'{error}\n')

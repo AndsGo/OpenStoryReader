@@ -163,6 +163,8 @@ def read_package(folder):
             raise ValueError('readingOrder must list each reading page exactly once')
         routes = order
     cues = {}
+    ends = {}
+    verified = None
     if (folder / 'page-cues.json').exists():
         timing = read_json('page-cues.json')
         if (not audio.is_file() or timing.get('pdfSha256') != _media_hash(pdf)
@@ -176,9 +178,19 @@ def read_package(folder):
             raise ValueError('Invalid cue time')
         if times != sorted(set(times)):
             raise ValueError('Cue times must increase in reading order')
+        raw_ends = timing.get('ends')
+        if isinstance(raw_ends, dict):
+            for route, end in raw_ends.items():
+                start = cues.get(route)
+                if (route in routes and start is not None and type(end) in (int, float)
+                        and math.isfinite(end) and end > start):
+                    ends[route] = end
+        raw_verified = timing.get('verified')
+        if isinstance(raw_verified, list):
+            verified = [r for r in routes if r in raw_verified and cues.get(r) is not None]
     return book | dict(folder=folder, _manifest=book, revision=file_hash(folder / "book.json"), pdfPages=page_count, audio=audio.name if audio.is_file() else None,
                        audioDurationSeconds=book.get('audioDurationSeconds'), level=book.get('level', book['series']),
-                       readingPages=[[r, cues.get(r)] for r in routes])
+                       readingPages=[[r, cues.get(r)] for r in routes], pageEnds=ends, pageVerified=verified)
 
 
 def discover_packages(root):

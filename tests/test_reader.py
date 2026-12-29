@@ -43,11 +43,27 @@ class Books(unittest.TestCase):
                 self.assertEqual(read_package(root / 'books' / key)['id'], key)
 
     def test_invalid_package(self):
+        from urllib.request import urlopen
         with TemporaryDirectory() as tmp:
-            folder = Path(tmp) / 'test'
+            root = Path(tmp)
+            folder = root / 'books/DEMO-0001'
             shutil.copytree(DEMO / 'books/DEMO-0001', folder)
             timing = folder / 'page-cues.json'
             data = json.loads(timing.read_text())
+            data['ends'] = {'page/1': 1.2, 'page/2': 0.1, 'page/99': 5.0}
+            data['verified'] = ['page/1', 'page/3']
+            timing.write_text(json.dumps(data))
+            loaded = read_package(folder)
+            self.assertEqual(loaded['pageEnds'], {'page/1': 1.2})
+            self.assertEqual(loaded['pageVerified'], ['page/1', 'page/3'])
+            with create_server(root, config=root / 'cfg.json') as server:
+                Thread(target=server.serve_forever, daemon=True).start()
+                with urlopen(f'http://127.0.0.1:{server.server_port}/book/DEMO-0001/reading-pages', timeout=5) as resp:
+                    rows = json.loads(resp.read())
+                self.assertEqual(rows[0][2:], [1.2, True])
+                self.assertEqual(rows[1][2:], [None, False])
+                self.assertEqual(rows[2][2:], [None, True])
+                server.shutdown()
             data['cues']['page/2'] = 0
             timing.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, 'increase'):

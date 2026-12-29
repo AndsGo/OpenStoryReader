@@ -120,6 +120,7 @@ src/openstoryreader/static/studio.js
 src/openstoryreader/static/words.js
 src/openstoryreader/studio.py
 src/openstoryreader/tools/__init__.py
+src/openstoryreader/tools/anchor_align.py
 src/openstoryreader/tools/batch_import.py
 src/openstoryreader/tools/ctc_align.py
 src/openstoryreader/tools/import_book.py
@@ -127,6 +128,7 @@ src/openstoryreader/tools/narration.py
 src/openstoryreader/tools/narration_text.py
 src/openstoryreader/tools/pack.py
 src/openstoryreader/tools/page_audio.py
+src/openstoryreader/tools/segment_align.py
 src/openstoryreader/tray.py
 src/openstoryreader/vocabulary.py
 src/openstoryreader/voice.py

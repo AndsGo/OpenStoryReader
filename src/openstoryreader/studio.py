@@ -115,8 +115,21 @@ def studio(server, action, form):
             if timing.exists():
                 backup = reports / (book['id'] + '-backup-' + uuid4().hex + '.json')
                 backup.write_bytes(timing.read_bytes())
-            write_json(timing, dict(pdfSha256=data['pdfSha256'], audioSha256=data['audioSha256'], cues=cues))
-            server.books[book['id']] = book | dict(readingPages=[[r['route'], cues.get(r['route'])] for r in rows])
+            ends = {r['route']: r['endSeconds'] for r in rows
+                    if r.get('endSeconds') and r['status'] == 'confirmed' and r['seconds'] == r.get('candidateSeconds')
+                    and r['endSeconds'] > r['seconds']}
+            verified = ([r['route'] for r in rows
+                         if r['status'] == 'confirmed'
+                         and (r.get('verified') or r['seconds'] != r.get('candidateSeconds'))]
+                        if any('verified' in r for r in rows) else None)
+            payload = dict(pdfSha256=data['pdfSha256'], audioSha256=data['audioSha256'], cues=cues)
+            if ends:
+                payload['ends'] = ends
+            if verified is not None:
+                payload['verified'] = verified
+            write_json(timing, payload)
+            server.books[book['id']] = book | dict(readingPages=[[r['route'], cues.get(r['route'])] for r in rows],
+                                                   pageEnds=ends, pageVerified=verified)
             data['timingHash'] = file_hash(timing)
         write_json(draft, data)
     return dict(ready=True, pages=rows, version=file_hash(draft), published=timing.exists())

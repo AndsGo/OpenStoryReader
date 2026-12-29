@@ -35,9 +35,10 @@ const storyDictation = (() => {
       const data=await get(id,'scene/'+route,signal);
       if (key && data.sentences[n]?.key!==key) { missing++; return; }
       const from=order[number][1];
-      const to=order.slice(number+1).find(([,time])=>time!==null)?.[1]??info.audioDurationSeconds;
+      const next=order.slice(number+1).find(([,time])=>time!==null)?.[1]??info.audioDurationSeconds;
+      const to=Math.min(next, order[number][2]??Infinity);
       const clip=info.hasAudio && from!==null && to>from;
-      const synthetic=!clip || info.audioSource==='synthetic' || info.syntheticPages?.includes(Number(route.split('/')[1]));
+      const synthetic=!clip || order[number][3]===false || info.audioSource==='synthetic' || info.syntheticPages?.includes(Number(route.split('/')[1]));
       for (const [j,s] of data.sentences.entries()) {
         if (key && j!==n) continue;
         const tokens=data.tokens.slice(s.start,s.end);
@@ -66,7 +67,9 @@ const storyDictation = (() => {
         label.textContent=tr('正在抽取绘本 · ')+info.id+` (${idx+1}/${picked.length})`;
         try {
           const order=await orderFor(info.id);
-          const routes=pickSome(order.map(([r])=>r), Math.min(4, order.length));
+          // Prefer pages whose original narration was verified; covers and credits have no cue.
+          const cued=order.filter(([,t,,ok])=>t!==null && ok!==false);
+          const routes=pickSome((cued.length?cued:order).map(([r])=>r), Math.min(4, (cued.length||order.length)));
           let added=0;
           for (const route of routes) {
             if (signal.aborted || items.length>=24) break;
@@ -94,8 +97,8 @@ const storyDictation = (() => {
         label.textContent=tr('正在查找原图 · ')+id;
         try {
           const order=await orderFor(id);
-          const cued=order.filter(([,t])=>t!==null).map(([r])=>r);
-          const uncued=order.filter(([,t])=>t===null).map(([r])=>r);
+          const cued=order.filter(([,t,,ok])=>t!==null && ok!==false).map(([r])=>r);
+          const uncued=order.filter(([,t,,ok])=>t===null || ok===false).map(([r])=>r);
           const seen=history[id]?.seen||[];
           const seenCued=seen.filter(r=>cued.includes(r));
           const routes=new Set([

@@ -119,7 +119,8 @@ const practice = (() => {
     clearInterval(monitor);
     allowed=false;
     start=book.hasAudio?readingPages[page-1][1]:null;
-    end=readingPages.slice(page).find(([,t])=>t!=null)?.[1];
+    end=book.hasAudio?Math.min(readingPages.slice(page).find(([,t])=>t!=null)?.[1] ?? Infinity, readingPages[page-1][2] ?? Infinity):undefined;
+    if (end===Infinity) end=undefined;
     erase();
     original.removeAttribute('src');
     original.load();

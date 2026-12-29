@@ -318,7 +318,7 @@ const learning = (() => {
     if (loop) { stopLoop(); sync(); return; }
     const start = readingPages[page-1][1];
     if (start===null) return;
-    const end = readingPages.slice(page).find(([,t])=>t!==null)?.[1] ?? Infinity;
+    const end = Math.min(readingPages.slice(page).find(([,t])=>t!==null)?.[1] ?? Infinity, readingPages[page-1][2] ?? Infinity);
     loop = {start,end};
     $('repeat').setAttribute('aria-pressed','true');
     $('repeat').textContent = tr('停止循环');

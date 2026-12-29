@@ -55,6 +55,64 @@ class Studio(unittest.TestCase):
         self.assertEqual(frames[0], 2)
         self.assertEqual(frames[4], 7)
 
+    def test_anchor_alignment_parts(self):
+        from openstoryreader.tools.anchor_align import align_words, clean_page_text, page_anchors, says_page
+        # Extra narration before, between and after the printed pages is skipped.
+        ref = 'the dog the pig the cow'.split()
+        hyp = 'farm animals written by cheryl music the dogs the pig sound the cow connections writing and art'.split()
+        matched = align_words(ref, hyp)
+        self.assertEqual([hyp[matched[k]] for k in sorted(matched)], ['the', 'dogs', 'the', 'pig', 'the', 'cow'])
+        times = [(i, i + 1) for i in range(len(hyp))]
+        anchors = page_anchors([['the', 'dog'], ['the', 'pig'], ['the', 'cow']], matched, times, list(range(len(hyp))))
+        self.assertEqual([a[0] for a in anchors], [6, 8, 11])
+        # Verification: homophones pass, wrong pages, outros and silence fail.
+        self.assertTrue(says_page(['bat', 'friends'], ['that', 'friends']))
+        self.assertTrue(says_page(['the', 'fox'], ['music', 'the', 'fox', 'music']))
+        self.assertTrue(says_page(['the', 'singing'], ['music', 'the', 'singing']))
+        self.assertTrue(says_page(['eight', 'chairs'], ['eight', 'jeres']))
+        self.assertTrue(says_page(['this', 'cupboard'], ['this', 'covered']))
+        self.assertTrue(says_page(['the', 'ticket'], ['then', 'take', 'it']))
+        self.assertFalse(says_page(['on', 'the', 'bike'], ['on', 'the', 'bye']))
+        self.assertFalse(says_page(['the', 'cat'], ['the', 'bat']))
+        self.assertFalse(says_page(['the', 'ostrich'], ['choose', 'your', 'favorite', 'animal', 'from', 'this', 'book']))
+        self.assertFalse(says_page(['the', 'rabbit'], ['the', 'rabbit', 'connections', 'writing', 'and', 'art']))
+        self.assertFalse(says_page(['bird', 'friends'], ['monkey', 'friends']))
+        self.assertFalse(says_page(['the', 'food'], []))
+        # Credits, footers and title lines are not page text.
+        raw = 'This is small.\nThese Are Opposites • Level aa\nwww.readinga-z.com\nWritten by Katie'
+        self.assertEqual(clean_page_text(raw, 'These Are Opposites', 'aa'), 'This is small.')
+
+    @unittest.skipUnless(importlib.util.find_spec('numpy'), 'Requires numpy')
+    def test_star_viterbi_skips_unprinted_speech(self):
+        import numpy as np
+        from openstoryreader.tools.anchor_align import viterbi_star
+        # Tokens: 0 blank, 1 'a', 2 'b', 3 'x' (unprinted narration).
+        frames = [0, 3, 3, 3, 3, 0, 1, 1, 0, 3, 3, 3, 0, 2, 2, 0, 3, 3]
+        emission = np.full((len(frames), 4), -8.0, dtype=np.float32)
+        for t, token in enumerate(frames):
+            emission[t, token] = -0.05
+        spans = viterbi_star(emission, [[1], [2]], [(0, 17), (0, 17)], blank=0, star_penalty=1.0)
+        self.assertEqual(spans, [(6, 7), (13, 14)])
+
+    def test_segment_alignment_skips_extra_narration(self):
+        from openstoryreader.tools.segment_align import fill_gaps, match_pages, opening_score
+        pages = [['the', 'dog'], ['the', 'pig'], ['the', 'cow']]
+        # Intro narration, music, then the three pages, then an outro that is not printed in the book.
+        heard = [['plains', 'animals'], ['written', 'by'], ['the', 'dogs'], ['music', 'the', 'pig', 'music'],
+                 ['the', 'cow'], ['choose', 'your', 'favorite', 'animal']]
+        self.assertGreater(opening_score(['the', 'pig'], heard[3]), 0.9)
+        matched, _ = match_pages(pages, heard)
+        self.assertEqual(matched, {0: 2, 1: 3, 2: 4})
+        # A page the recognizer missed is recovered when the free segment count is exact.
+        heard[2] = ['you']
+        matched, _ = match_pages(pages, heard)
+        self.assertEqual(sorted(matched), [1, 2])
+        segments = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]
+        filled = fill_gaps({0: 2, 2: 4}, 3, segments, {}, ['a', 'b', 'c'])
+        self.assertEqual(filled, {0: 2, 1: 3, 2: 4})
+        hinted = fill_gaps({1: 3, 2: 4}, 3, segments, {'a': 2.1}, ['a', 'b', 'c'])
+        self.assertEqual(hinted[0], 2)
+
     def test_short_sentences_multi_burst_alignment(self):
         text = [('p1', 'The dog.', 'pdf'), ('p2', 'The pig.', 'pdf'), ('p3', 'The cow.', 'pdf')]
         speech = 'the dog the pig the cow'.split()
