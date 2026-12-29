@@ -85,7 +85,10 @@ body:has(#reader:not([hidden])) main{padding-top:10px}
 
 .toolbar,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
 input,button{font:inherit}
-input[type=search]{padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){min-height:42px;padding:9px 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg-surface);color:var(--ink-strong);transition:border-color .15s,box-shadow .15s,background-color .15s}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])::placeholder{color:var(--ink-muted);opacity:.75}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):hover:not(:disabled){border-color:var(--brand)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
 button{cursor:pointer;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--ink-strong);padding:9px 14px}
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -502,14 +505,17 @@ dialog .controls{margin:0;justify-content:flex-end}
 
 body.loginPage{min-height:100dvh;display:grid;place-items:center;padding:20px}
 .loginWrap{width:100%;max-width:400px;margin:0}
-.loginCard{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--shadow-dialog);padding:28px 24px;display:grid;gap:18px}
+.loginCard{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:0 18px 42px #102d271c;padding:30px 26px;display:grid;gap:20px}
 .loginBrand{text-align:center;display:grid;justify-items:center;gap:6px}
 .loginBrand h1{margin:0;font-size:22px;color:var(--ink-strong)}
 .loginBrand p{margin:0;font-size:14px}
-#loginForm{display:grid;gap:14px}
-#loginForm label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--ink-strong)}
-#loginForm input{width:100%;box-sizing:border-box}
-.passRow{display:flex;gap:8px;align-items:center}
-.passRow input{flex:1;min-width:0}
-.loginBtn{width:100%;min-height:44px;font-size:16px;margin-top:4px}
+#loginForm{display:grid;gap:15px}
+#loginForm label{display:grid;gap:7px;font-size:14px;font-weight:600;color:var(--ink-strong)}
+#loginForm input{width:100%;min-height:46px;padding:10px 14px;background:var(--bg-header);border-radius:var(--radius-md);font-size:15px}
+[data-theme="dark"] #loginForm input{background:var(--bg-subtle)}
+.passRow{position:relative;display:flex;align-items:center}
+.passRow input{padding-right:64px}
+.passRow #togglePass{position:absolute;right:6px;min-height:34px;padding:5px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink-muted);font-size:13px;font-weight:600}
+.passRow #togglePass:hover{background:var(--bg-tint);color:var(--ink-strong)}
+.loginBtn{width:100%;min-height:46px;font-size:16px;font-weight:600;border-radius:var(--radius-md);margin-top:4px}
 .loginHint{margin:0;font-size:13px;text-align:center;line-height:1.5}

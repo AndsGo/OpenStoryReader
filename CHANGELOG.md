@@ -1,3 +1,8 @@
+# 1.9.17 · 2026-12-29
+
+- **Warm Paper input field styling & embedded password toggle**: unified all text/password/number/search inputs in `app.css` with Warm Paper surface tokens, 10–12px rounded corners, 42–46px touch height, and pine-green focus rings (supporting both Light and Warm Night themes), and embedded the Show/Hide toggle cleanly inside the login password input.
+- **全站暖纸风格输入框与密码显隐内嵌设计**：在 `app.css` 中统一重设计全站文本、密码、数字与搜索输入框（日/夜双主题暖纸底色、圆角边框、42–46px 舒适高度与松绿聚焦光环），并将登录页的「显示 / 隐藏」按钮内嵌至密码框右侧。
+
 # 1.9.16 · 2026-12-29
 
 - **Warm Paper web login page replacing native browser Basic Auth popup**: added `login.html` / `login.js` matching the Warm Paper Light/Night theme and `POST /login` in `http.py` (issuing the `HttpOnly; SameSite=Lax` `osr_family` session cookie). Shared/LAN/Docker browser access now presents a styled bilingual sign-in card with inline error feedback and password visibility toggle instead of the browser's native Basic Auth prompt, while preserving `Authorization: Basic` compatibility for API clients and `/pair/<token>` QR pairing.
