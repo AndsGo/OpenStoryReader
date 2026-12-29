@@ -1,6 +1,4 @@
-from access_helpers import click_manage
-from access_helpers import wait_until
-from access_helpers import setup_parent
+from access_helpers import auth_headers, click_manage, setup_parent, wait_until
 from contextlib import ExitStack
 import json
 import os
@@ -29,7 +27,7 @@ def verify_devices(local, shared, password):
         devices = []
         for size in [(1280,800),(390,844),(768,1024)]:
             context = browser.new_context(locale='en-US', viewport=dict(width=size[0],height=size[1]),
-                                          http_credentials=dict(username='family',password=password))
+                                          extra_http_headers=auth_headers(password))
             p = context.new_page()
             p.set_default_timeout(8000)
             p.goto(shared if devices else local)

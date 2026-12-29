@@ -1,4 +1,4 @@
-from access_helpers import wait_until
+from access_helpers import auth_headers, wait_until
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import base64
@@ -25,7 +25,7 @@ def verify_mobile(base, password=None):
         for width, height in [(360, 800), (768, 1024)]:
             page = browser.new_page(locale='en-US', viewport=dict(width=width, height=height),
                                     has_touch=True, is_mobile=True,
-                                    http_credentials=dict(username='family', password=password) if password else None)
+                                    extra_http_headers=auth_headers(password) if password else None)
             page.goto(base)
             expect(page.locator('#level option')).to_have_count(4)
             if password:
@@ -184,3 +184,19 @@ class Family(unittest.TestCase):
                     self.assertEqual(upd['latest'], '9.9.9')
             finally:
                 local.shutdown()
+
+    def test_web_login_page(self):
+        from playwright.sync_api import sync_playwright, expect
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
+            page = browser.new_page(locale='en-US')
+            page.goto(self.base)
+            expect(page.locator('#loginForm')).to_be_visible()
+            expect(page.locator('#username')).to_have_value('family')
+            page.fill('#password', 'wrong-password')
+            page.click('#loginSubmit')
+            expect(page.locator('#loginError')).to_be_visible()
+            page.fill('#password', self.password)
+            page.click('#loginSubmit')
+            expect(page.locator('.book')).to_have_count(3)
+            browser.close()

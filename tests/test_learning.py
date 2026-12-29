@@ -1,6 +1,4 @@
-from access_helpers import click_manage
-from access_helpers import wait_until
-from access_helpers import setup_parent
+from access_helpers import auth_headers, click_manage, setup_parent, wait_until
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from contextlib import ExitStack
@@ -17,7 +15,7 @@ def verify_learning(base, password=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
         context = browser.new_context(locale='en-US', viewport=dict(width=390, height=844), has_touch=True,
-                                http_credentials=dict(username='family', password=password) if password else None)
+                                extra_http_headers=auth_headers(password) if password else None)
         page = context.new_page()
         page.set_default_timeout(6000)
         errors = []
@@ -124,7 +122,7 @@ class Learning(unittest.TestCase):
     def test_repeat(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
-            p = browser.new_page(locale='en-US', http_credentials=dict(username='family',password=self.password))
+            p = browser.new_page(locale='en-US', extra_http_headers=auth_headers(self.password))
             p.set_default_timeout(6000)
             p.goto(self.base)
             p.select_option('#level', index=2)

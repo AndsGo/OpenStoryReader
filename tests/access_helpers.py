@@ -1,4 +1,9 @@
+import base64
 from playwright.sync_api import expect
+
+
+def auth_headers(password):
+    return {'Authorization': 'Basic ' + base64.b64encode(('family:' + password).encode()).decode()}
 
 
 def setup_parent(page):

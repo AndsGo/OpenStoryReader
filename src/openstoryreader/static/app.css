@@ -499,3 +499,17 @@ dialog .controls{margin:0;justify-content:flex-end}
   #dictation button{padding:8px;font-size:14px}
   #dictation #dictChoices button{font-size:18px}
 }
+
+body.loginPage{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.loginWrap{width:100%;max-width:400px;margin:0}
+.loginCard{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--shadow-dialog);padding:28px 24px;display:grid;gap:18px}
+.loginBrand{text-align:center;display:grid;justify-items:center;gap:6px}
+.loginBrand h1{margin:0;font-size:22px;color:var(--ink-strong)}
+.loginBrand p{margin:0;font-size:14px}
+#loginForm{display:grid;gap:14px}
+#loginForm label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--ink-strong)}
+#loginForm input{width:100%;box-sizing:border-box}
+.passRow{display:flex;gap:8px;align-items:center}
+.passRow input{flex:1;min-width:0}
+.loginBtn{width:100%;min-height:44px;font-size:16px;margin-top:4px}
+.loginHint{margin:0;font-size:13px;text-align:center;line-height:1.5}

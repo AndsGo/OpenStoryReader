@@ -286,6 +286,17 @@ class Reader(BaseHTTPRequestHandler):
         host = self.headers.get('Host')
         return host and self.headers.get('Origin') == f'{scheme}://{host}'
 
+    def _has_auth(self):
+        if hmac.compare_digest(self.headers.get('Authorization', '').encode(), self.server.auth):
+            return True
+        expected = _cookie_value(self.server)
+        if expected:
+            for part in self.headers.get('Cookie', '').split(';'):
+                k, _, v = part.strip().partition('=')
+                if k == 'osr_family' and hmac.compare_digest(v, expected):
+                    return True
+        return False
+
     def authorized(self):
         if self.server.portal and not re.fullmatch(r'(localhost|127\.0\.0\.1)(:[0-9]+)?', self.headers.get('Host', '')):
             self.send_error(403)
@@ -299,14 +310,8 @@ class Reader(BaseHTTPRequestHandler):
         if not (client.is_private or client.is_loopback):
             self.send_error(403)
             return False
-        if hmac.compare_digest(self.headers.get('Authorization', '').encode(), self.server.auth):
+        if self._has_auth():
             return True
-        expected = _cookie_value(self.server)
-        if expected:
-            for part in self.headers.get('Cookie', '').split(';'):
-                k, _, v = part.strip().partition('=')
-                if k == 'osr_family' and hmac.compare_digest(v, expected):
-                    return True
         self.send_response(401)
         self.send_header('WWW-Authenticate', 'Basic realm="OpenStoryReader", charset="UTF-8"')
         self.send_header('Content-Length', '0')
@@ -393,7 +398,54 @@ class Reader(BaseHTTPRequestHandler):
             return self.send_error(503)
         self.reply(result)
 
+    def login(self):
+        if self.server.auth is None:
+            return self.send_error(404)
+        client = ipaddress.ip_address(self.client_address[0])
+        if not (client.is_private or client.is_loopback):
+            return self.send_error(403)
+        if self.server.portal and not re.fullmatch(r'(localhost|127\.0\.0\.1)(:[0-9]+)?', self.headers.get('Host', '')):
+            return self.send_error(403)
+        if not self.same_origin():
+            return self.send_error(403)
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 4096:
+                return self.send_error(400)
+            raw = self.rfile.read(size)
+            if self.headers.get_content_type() == 'application/json':
+                data = json.loads(raw)
+                username = str(data.get('username', ''))
+                password = str(data.get('password', ''))
+            else:
+                parsed = parse_qs(raw.decode('utf-8'), keep_blank_values=True)
+                username = parsed.get('username', [''])[0]
+                password = parsed.get('password', [''])[0]
+        except (ValueError, UnicodeDecodeError, AttributeError):
+            return self.send_error(400)
+        candidate = b'Basic ' + base64.b64encode((username + ':' + password).encode())
+        if not hmac.compare_digest(candidate, self.server.auth):
+            payload = json.dumps({'error': 'Invalid credentials'}).encode()
+            self.cache_control = 'no-store'
+            self.send_response(401)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(payload)))
+            self.end_headers()
+            return self.wfile.write(payload)
+        val = _cookie_value(self.server)
+        flags = 'Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + ('; Secure' if self.server.tls else '')
+        payload = json.dumps({'ok': True}).encode()
+        self.cache_control = 'no-store'
+        self.send_response(200)
+        self.send_header('Set-Cookie', f'osr_family={val}; {flags}')
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def do_POST(self):
+        if self.path == '/login':
+            return self.login()
         if self.path == '/access':
             return self.permissions()
         if self.path == '/learning':
@@ -512,6 +564,23 @@ class Reader(BaseHTTPRequestHandler):
             self.send_header('Content-Length', '0')
             self.end_headers()
             return
+        if path in ('/icon.svg', '/app.css', '/login.js') and self.server.auth is not None:
+            client = ipaddress.ip_address(self.client_address[0])
+            if not (client.is_private or client.is_loopback):
+                return self.send_error(403)
+            if path == '/icon.svg':
+                return self.send_bytes((STATIC / 'icon.svg').read_bytes(), 'image/svg+xml', cache='private, max-age=3600')
+            if path == '/app.css':
+                return self.send_bytes((STATIC / 'app.css').read_bytes(), 'text/css; charset=utf-8')
+            return self.send_bytes((STATIC / 'login.js').read_bytes(), 'text/javascript; charset=utf-8')
+        if (path == '/' and self.server.auth is not None
+                and 'text/html' in self.headers.get('Accept', '') and not self._has_auth()):
+            client = ipaddress.ip_address(self.client_address[0])
+            if not (client.is_private or client.is_loopback):
+                return self.send_error(403)
+            if self.server.portal and not re.fullmatch(r'(localhost|127\.0\.0\.1)(:[0-9]+)?', self.headers.get('Host', '')):
+                return self.send_error(403)
+            return self.send_bytes((STATIC / 'login.html').read_bytes(), 'text/html; charset=utf-8')
         if not self.authorized():
             return
         if path == '/':

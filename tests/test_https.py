@@ -1,4 +1,4 @@
-from access_helpers import click_manage
+from access_helpers import auth_headers, click_manage, setup_parent
 """Exercise the authenticated TLS reader without installing a test CA on the host."""
 import base64
 from contextlib import ExitStack, redirect_stdout
@@ -89,15 +89,15 @@ class HTTPS(unittest.TestCase):
             '--ignore-certificate-errors-spki-list='+pin, '--no-proxy-server',
             '--host-resolver-rules=MAP '+self.address+' 127.0.0.1'])
         self.stack.callback(browser.close)
-        auth = dict(username='family',password=self.password)
-        parent = browser.new_page(locale='en-US', http_credentials=auth)
+        hdrs = auth_headers(self.password)
+        parent = browser.new_page(locale='en-US', extra_http_headers=hdrs)
         parent.goto(f'http://127.0.0.1:{self.portal.server_port}')
         setup_parent(parent)
         click_manage(parent, '#permissions')
         with parent.expect_response(lambda r:r.url.endswith('/access') and '"recording"' in (r.request.post_data or '')):
             parent.check('#allowRecording')
         for i, (width,height) in enumerate(((390,844),(768,1024)),1):
-            page = browser.new_page(locale='en-US', http_credentials=auth, is_mobile=True, has_touch=True,
+            page = browser.new_page(locale='en-US', extra_http_headers=hdrs, is_mobile=True, has_touch=True,
                                     viewport=dict(width=width,height=height))
             page.set_default_timeout(10000)
             posts, errors = [], []

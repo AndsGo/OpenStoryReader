@@ -1,3 +1,8 @@
+# 1.9.16 · 2026-12-29
+
+- **Warm Paper web login page replacing native browser Basic Auth popup**: added `login.html` / `login.js` matching the Warm Paper Light/Night theme and `POST /login` in `http.py` (issuing the `HttpOnly; SameSite=Lax` `osr_family` session cookie). Shared/LAN/Docker browser access now presents a styled bilingual sign-in card with inline error feedback and password visibility toggle instead of the browser's native Basic Auth prompt, while preserving `Authorization: Basic` compatibility for API clients and `/pair/<token>` QR pairing.
+- **暖纸风格网页登录页替代原生浏览器密码弹窗**：新增符合 Warm Paper 日/夜双主题设计语言的登录页（`login.html` / `login.js`）与 `POST /login` 会话接口（签发与扫码配对一致的 `HttpOnly; SameSite=Lax` Cookie）。局域网共享与 Docker 模式不再弹出浏览器原生 Basic Auth 弹窗，改为中英双语暖纸登录卡片（支持密码显隐切换与行内错误提示），同时保留 API `Authorization: Basic` 与 `/pair/<token>` 扫码免密兼容。
+
 # 1.9.15 · 2026-12-29
 
 - **Out-of-the-box Linux/macOS Whisper transcription (`pywhispercpp`)**: added `_transcribe_pywhispercpp` with cached model loading and zero-subprocess 16 kHz WAV reading in `narration.py`, auto-installation of `pywhispercpp` when downloading Whisper GGML models on systems without `whisper-cli` or FFmpeg's `whisper` filter (`model_download.py`), and Whisper engine detection in `environment.py`. Fresh Ubuntu/Linux deployments now run full 4-stage anchored alignment, per-page listening verification, and environment benchmarks out of the box.

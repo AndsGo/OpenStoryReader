@@ -1,4 +1,4 @@
-from access_helpers import setup_parent
+from access_helpers import auth_headers, setup_parent
 from contextlib import closing, ExitStack
 from io import BytesIO
 from pathlib import Path
@@ -102,7 +102,7 @@ class Parent(unittest.TestCase):
             page.click('#openPlan')
             expect(page.locator('#todayPlan')).to_contain_text('2 / 2 pages')
             phone = browser.new_page(locale='en-US', viewport=dict(width=360,height=780),
-                                     http_credentials=dict(username='family',password=password))
+                                     extra_http_headers=auth_headers(password))
             phone.goto(urls[1])
             phone.click('#openPlan')
             expect(phone.locator('#goalSettings')).to_be_hidden()

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<title>OpenStoryReader</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="loginPage">
+<main class="loginWrap">
+  <section class="loginCard" aria-labelledby="loginTitle">
+    <div class="loginBrand">
+      <img src="/icon.svg" width="56" height="56" alt="OpenStoryReader">
+      <h1 id="loginTitle">OpenStoryReader</h1>
+      <p id="loginSub" class="muted"></p>
+    </div>
+    <form id="loginForm" method="post" action="/login">
+      <label>
+        <span id="userLabel"></span>
+        <input id="username" name="username" type="text" value="family" autocomplete="username" required>
+      </label>
+      <label>
+        <span id="passLabel"></span>
+        <div class="passRow">
+          <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+          <button type="button" id="togglePass" class="subtleBtn"></button>
+        </div>
+      </label>
+      <p id="loginError" class="warn" role="alert" hidden></p>
+      <button type="submit" id="loginSubmit" class="primary loginBtn"></button>
+    </form>
+    <p id="loginHint" class="muted loginHint"></p>
+  </section>
+</main>
+<script src="/login.js"></script>
+</body>
+</html>

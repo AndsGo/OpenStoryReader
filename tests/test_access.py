@@ -1,4 +1,4 @@
-from access_helpers import click_manage
+from access_helpers import auth_headers, click_manage, setup_parent
 from contextlib import ExitStack
 import os
 from pathlib import Path
@@ -8,7 +8,6 @@ import unittest
 
 from playwright.sync_api import expect, sync_playwright
 
-from access_helpers import setup_parent
 from openstoryreader.access import access
 from openstoryreader.http import DEMO, create_server
 
@@ -42,7 +41,7 @@ class Access(unittest.TestCase):
             browser = pw.chromium.launch(channel=os.getenv('OSR_BROWSER'))
             stack.callback(browser.close)
             pc = browser.new_page(locale='en-US')
-            phone = browser.new_page(locale='en-US', http_credentials=dict(username='family', password=password))
+            phone = browser.new_page(locale='en-US', extra_http_headers=auth_headers(password))
             pc.set_default_timeout(7000)
             phone.set_default_timeout(7000)
             pc.goto(urls[0])

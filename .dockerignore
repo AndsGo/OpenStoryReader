@@ -111,6 +111,8 @@
 !src/openstoryreader/static/index.html
 !src/openstoryreader/static/language.js
 !src/openstoryreader/static/learning.js
+!src/openstoryreader/static/login.html
+!src/openstoryreader/static/login.js
 !src/openstoryreader/static/plan.js
 !src/openstoryreader/static/practice.js
 !src/openstoryreader/static/reader.js
