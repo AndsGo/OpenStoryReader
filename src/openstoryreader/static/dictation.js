@@ -5,7 +5,10 @@ const dictation = (() => {
   let pool=[], round=[], missed=[], tiles=[], index, word, hinted, answered, request, sound=0;
   let usedBooks=new Set(), roundNumber=0;
 
-  let scene, target, retry, boundary, playLabel = '';
+  let scene, target, retry, boundary, playLabel = '', sliceUrl = null;
+  function clearSlice() {
+    if (sliceUrl) { URL.revokeObjectURL(sliceUrl); sliceUrl = null; }
+  }
   const isolated=document.createElement('button');
   isolated.className='subtleBtn';
   isolated.textContent=tr('单词合成音');
@@ -35,6 +38,7 @@ const dictation = (() => {
     player.pause();
     player.removeAttribute('src');
     player.load();
+    clearSlice();
   }
   async function play(rate=1,single=false) {
     clearInterval(boundary);
@@ -60,27 +64,41 @@ const dictation = (() => {
       $('dictPlay').textContent=playLabel;
     }
     const src=item?item.audio:'/pronounce/'+word;
-    if (player.getAttribute('src')!==src) {
-      player.src=src;
-      if (clip && player.readyState < 1) {
-        await new Promise(res => {
-          const done = () => { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); res(); };
-          player.addEventListener('loadedmetadata', done);
-          player.addEventListener('error', done);
-        });
-        if (sound!==id) return;
-      }
+    let sliced=null;
+    if (clip && typeof audioClips!=='undefined') {
+      try { sliced=await audioClips.slice(src, clip.from, clip.to); }
+      catch {}
+      if (sound!==id) { if (sliced) URL.revokeObjectURL(sliced); return; }
     }
-    player.currentTime=clip?.from??0;
-    if (clip) {
-      const {to}=clip;
-      boundary=setInterval(()=>{
-        if (!player.seeking && player.currentTime>=to) {
-          player.pause();
-          clearInterval(boundary);
-          setPlaying(false);
+    if (sliced) {
+      clearSlice();
+      sliceUrl=sliced;
+      player.src=sliced;
+      player.currentTime=0;
+    } else {
+      clearSlice();
+      if (player.getAttribute('src')!==src) {
+        player.src=src;
+        if (clip && player.readyState < 1) {
+          await new Promise(res => {
+            const done = () => { player.removeEventListener('loadedmetadata', done); player.removeEventListener('error', done); res(); };
+            player.addEventListener('loadedmetadata', done);
+            player.addEventListener('error', done);
+          });
+          if (sound!==id) return;
         }
-      },35);
+      }
+      player.currentTime=clip?.from??0;
+      if (clip) {
+        const {to}=clip;
+        boundary=setInterval(()=>{
+          if (!player.seeking && player.currentTime>=to) {
+            player.pause();
+            clearInterval(boundary);
+            setPlaying(false);
+          }
+        },35);
+      }
     }
     player.defaultPlaybackRate=player.playbackRate=rate;
     setPlaying(true, rate, single);

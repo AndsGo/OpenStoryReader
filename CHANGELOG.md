@@ -1,3 +1,10 @@
+# 1.9.14 · 2026-12-29
+
+- **Sample-exact Web Audio WAV slicing for VBR MP3 dictation**: added `audioClips.slice()` (`OfflineAudioContext` 44.1 kHz linear decode + LRU buffer cache + in-memory 16-bit WAV `Blob` slicing) in dictation playback, eliminating coarse 100-bucket Xing VBR seek drift (`±0.6s`) that could truncate words when paired with tight `ends` timestamps while preserving pitch-stretched slow playback (`0.72x`).
+- **Adaptive PCM envelope boundary relaxation (`relax_span`) & exact WAV verification**: fixed `speech_ends` snapping in `anchor_align.py`, bridged final stop-consonant closures (`/g/`, `/k/`, `/t/`) so word endings are never shaved off, blocked trailing `"Connections"` outro headers in `says_page`, and switched per-page clip verification to direct PCM WAV slices matching saved `[start, end]` boundaries 1:1.
+- **听写原音采样级零误差切片播放（彻底消除 VBR MP3 跳转偏移）**：前端新增 `audioClips.slice()`（`44.1 kHz` 全流线性解码 + 按书 LRU 缓存 + 内存 WAV 切片播放），彻底根除浏览器 `<audio>` 对动态码率 VBR MP3 执行 `currentTime` 跳转时的 Xing 索引表字节偏移（曾导致后半句被提前掐断），同时完整保留 `0.72x` 慢速重听保调效果。
+- **自适应声波包络收音松弛（`relax_span`）与校验区间 1:1 统一**：修复 `anchor_align.py` 语音段尾点吸附并自动跨越尾塞音（如 `hug` 的 `/g/`）闭塞静音期以保留饱满收音，拦截末页 `"Connections"` 片尾过渡词，并将回听校验改为内存直切 WAV，确保校验区间与最终落盘 `[start, end]` 采样级完全一致。
+
 # 1.9.13 · 2026-12-29
 
 - **4-stage anchored audio-to-page alignment & dual-Whisper clip verification**: added pause-segmented ASR transcription (`segment_align.py`), Smith-Waterman local word-sequence anchoring, `<star>` wildcard CTC forced alignment (`anchor_align.py`) to absorb unprinted intros, sound effects, and outros without shifting subsequent pages, and dual-Whisper per-page clip listening verification with phonetic homophone normalization.

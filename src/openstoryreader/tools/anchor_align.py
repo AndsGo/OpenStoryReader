@@ -256,18 +256,24 @@ def viterbi_star(emission, pages_tokens, windows, blank=0, star_penalty=1.0, wit
     return (spans, float(dp[end])) if with_score else spans
 
 
-def _clip(audio_path, start, end, folder, name='clip.mp3'):
+def _wav_clip(pcm, start, end, folder, rate=16000, name='clip.wav'):
+    import numpy as np
+    import wave
     path = Path(folder) / name
-    subprocess.run([
-        'ffmpeg', '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
-        '-protocol_whitelist', 'file', '-ss', f'{max(0.0, start):.3f}', '-t', f'{max(0.3, end - start):.3f}',
-        '-i', str(Path(audio_path).resolve()), '-c', 'copy', str(path),
-    ], capture_output=True, timeout=60)
+    a = max(0, min(len(pcm) - 1, int(max(0.0, start) * rate)))
+    b = max(a + 1, min(len(pcm), int(max(start + 0.3, end) * rate)))
+    pcm16 = (np.clip(pcm[a:b], -1.0, 1.0) * 32767.0).astype('<i2')
+    with wave.open(str(path), 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(pcm16.tobytes())
     return path
 
 
 SOUND_TAGS = frozenset('music sound sounds cheering applause laughing laughter squeaking squeak barking bark '
                        'meowing chirping buzzing singing whistling bell bells ringing noise'.split())
+OUTRO_WORDS = frozenset('connections connection'.split())
 
 
 def _phonetic(word):
@@ -293,6 +299,8 @@ def _phonetic(word):
 def says_page(target, heard):
     """True when a clip transcript contains the page text and not much else."""
     keep = set(target or ())
+    if any(w in OUTRO_WORDS and w not in keep for w in (heard or ())):
+        return False
     heard = [w for w in heard or [] if w not in SOUND_TAGS or w in keep]
     if not heard or not target:
         return False
@@ -327,9 +335,58 @@ def _snap_start(start, starts, floor):
     return max(floor, onset if onset is not None else start - 0.12)
 
 
-def _snap_end(end, pauses):
-    pause = min((p for p in pauses if end - 0.15 <= p <= end + 0.4), default=None)
-    return pause + 0.12 if pause is not None else end + 0.15
+def _snap_end(end, speech_ends):
+    tail = min((e for e in speech_ends if end - 0.1 <= e <= end + 0.55), default=None)
+    return tail + 0.18 if tail is not None else end + 0.28
+
+
+def relax_span(pcm, start, end, floor, ceiling, rate=16000):
+    """Expand a [start, end] span across consonant onset/release energy without crossing silence into neighbours."""
+    import numpy as np
+    n = len(pcm)
+    if not n:
+        return round(start, 3), round(end, 3)
+    duration = n / rate
+    lo_bound = max(0.0, floor + 0.04)
+    hi_bound = min(duration, ceiling - 0.12)
+    if hi_bound <= lo_bound + 0.25:
+        return round(max(0.0, start), 3), round(min(duration, max(start + 0.25, end)), 3)
+    step = int(0.02 * rate)
+    w_lo = max(0, int(max(lo_bound, start - 0.4) * rate))
+    w_hi = min(n, int(min(hi_bound, end + 0.7) * rate))
+    win_rms = [float(np.sqrt(np.mean(pcm[k:k + step] ** 2))) for k in range(w_lo, max(w_lo + 1, w_hi - step), step)]
+    noise = float(np.percentile(win_rms, 15)) if win_rms else 0.0
+    thresh = max(0.0032, min(0.025, noise * 2.2))
+
+    def rms_at(t):
+        a = max(0, min(n, int(t * rate)))
+        b = max(a, min(n, a + step))
+        return float(np.sqrt(np.mean(pcm[a:b] ** 2))) if b > a else 0.0
+
+    cur_s = max(lo_bound, min(start, hi_bound - 0.2))
+    speech_s, quiet_run, t = cur_s, 0, cur_s - 0.02
+    while t >= max(lo_bound, start - 0.28):
+        if rms_at(t) >= thresh:
+            speech_s, quiet_run = t, 0
+        else:
+            quiet_run += 1
+            if quiet_run >= 3:
+                break
+        t -= 0.02
+    new_start = max(lo_bound, speech_s - 0.08)
+
+    cur_e = min(hi_bound, max(end, new_start + 0.2))
+    speech_e, quiet_run, t = cur_e, 0, cur_e
+    while t <= min(hi_bound - 0.02, end + 0.32):
+        if rms_at(t) >= thresh:
+            speech_e, quiet_run = t + 0.02, 0
+        else:
+            quiet_run += 1
+            if quiet_run >= 7:
+                break
+        t += 0.02
+    new_end = min(hi_bound, max(end, speech_e + 0.16))
+    return round(new_start, 3), round(new_end, 3)
 
 
 def secondary_model(model):
@@ -392,16 +449,16 @@ def align_anchored(texts, audio_path, model, device, transcribe, progress=lambda
     if intro_tokens and wins:
         spans = spans[1:]
     placed = {k: (span[0] / fps, (span[1] + 1) / fps) for k, span in zip(usable, spans) if span is not None}
-    pause_starts = [s for s, _ in segments]
+    speech_ends = [e for _, e in segments]
 
     def refine(raw_start, raw_end, floor, ceiling):
         start = _snap_start(raw_start, starts, floor)
-        end = min(_snap_end(raw_end, pause_starts), ceiling - 0.05, duration)
-        return start, end
+        end = min(_snap_end(raw_end, speech_ends), ceiling - 0.05, duration)
+        return relax_span(audio, start, end, floor, ceiling)
 
     with tempfile.TemporaryDirectory() as folder:
         def check(k, start, end):
-            clip = _clip(audio_path, start - 0.15, end + 0.25, folder)
+            clip = _wav_clip(audio, start, end, folder)
             said = ''
             for listener in (model, second_model):
                 if listener is None or not clip.is_file():

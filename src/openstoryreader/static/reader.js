@@ -56,6 +56,49 @@ function showToast(text) {
   }
 })();
 const url = (id, part) => '/book/' + id + '/' + part;
+const audioClips = (() => {
+  const cache = new Map();
+  async function buffer(src) {
+    if (cache.has(src)) return cache.get(src);
+    if (cache.size >= 4) cache.delete(cache.keys().next().value);
+    const job = fetch(src).then(async res => {
+      if (!res.ok || Number(res.headers.get('Content-Length')) > 32000000) throw Error();
+      const ctx = new OfflineAudioContext(1, 1, 44100);
+      return ctx.decodeAudioData(await res.arrayBuffer());
+    }).catch(err => { cache.delete(src); throw err; });
+    cache.set(src, job);
+    return job;
+  }
+  function mono(decoded) {
+    const ch0 = decoded.getChannelData(0);
+    if (!decoded.numberOfChannels || decoded.numberOfChannels < 2) return ch0;
+    const ch1 = decoded.getChannelData(1), mix = new Float32Array(ch0.length);
+    for (let i = 0; i < ch0.length; i++) mix[i] = (ch0[i] + ch1[i]) * 0.5;
+    return mix;
+  }
+  function toWav(pcm, rate, a, b) {
+    const len = Math.max(1, b - a), buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+    const str = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, len * 2, true);
+    for (let i = 0; i < len; i++) {
+      const x = Math.max(-1, Math.min(1, pcm[a + i]));
+      v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
+    }
+    return new Blob([buf], {type: 'audio/wav'});
+  }
+  async function slice(src, from, to) {
+    const decoded = await buffer(src);
+    const rate = decoded.sampleRate, pcm = mono(decoded);
+    const a = Math.max(0, Math.min(pcm.length - 1, Math.floor((from || 0) * rate)));
+    const endSec = Number.isFinite(to) ? to : pcm.length / rate;
+    const b = Math.max(a + 1, Math.min(pcm.length, Math.ceil(endSec * rate)));
+    return URL.createObjectURL(toWav(pcm, rate, a, b));
+  }
+  return {buffer, slice};
+})();
 const cleanTitle = s => (s || '').replace(/[\ue000-\uf8ff]/g, '').trim();
 const shelfKey = item => item.series ? item.series + (item.level === item.series ? '' : ' · ' + item.level) : item.level;
 const hasCues = item => Boolean(item.hasReadingCues || item.cues);

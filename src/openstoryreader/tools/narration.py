@@ -214,7 +214,8 @@ def _transcribe_cli(cli, audio, model, device):
         try:
             probe = subprocess.run([
                 'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-loglevel', 'info',
-                '-protocol_whitelist', 'file', '-f', 'mp3', '-i', str(audio.resolve()),
+                '-protocol_whitelist', 'file', '-f', 'wav' if audio.suffix.lower() == '.wav' else 'mp3',
+                '-i', str(audio.resolve()),
                 '-af', 'silencedetect=n=-42dB:d=0.32', '-f', 'null', '-',
             ], capture_output=True, timeout=60)
             starts = [float(t) for t in re.findall(rb'silence_end: ([0-9.]+)', probe.stderr or b'')]
@@ -230,10 +231,11 @@ def transcribe(audio, model, device):
     if cli and not _ffmpeg_has_whisper():
         return _transcribe_cli(cli, audio, model, device)
     gpu = device == 'gpu'
+    fmt = 'wav' if audio.suffix.lower() == '.wav' else 'mp3'
     with tempfile.TemporaryDirectory() as work:
         shutil.copyfile(model, Path(work) / 'whisper.bin')
         run = subprocess.run([
-            'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-loglevel', 'debug' if gpu else 'info', '-protocol_whitelist', 'file', '-f', 'mp3', '-i', str(audio.resolve()),
+            'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-loglevel', 'debug' if gpu else 'info', '-protocol_whitelist', 'file', '-f', fmt, '-i', str(audio.resolve()),
             '-af', f'silencedetect=n=-42dB:d=0.32,whisper=model=whisper.bin:language=en:queue=60:use_gpu={str(gpu).lower()}:destination=audio.srt:format=srt',
             '-f', 'null', '-',
         ], cwd=work, capture_output=True)

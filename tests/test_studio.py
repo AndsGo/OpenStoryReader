@@ -93,6 +93,13 @@ class Studio(unittest.TestCase):
             emission[t, token] = -0.05
         spans = viterbi_star(emission, [[1], [2]], [(0, 17), (0, 17)], blank=0, star_penalty=1.0)
         self.assertEqual(spans, [(6, 7), (13, 14)])
+        from openstoryreader.tools.anchor_align import relax_span
+        pcm = np.zeros(16000 * 4, dtype=np.float32)
+        pcm[int(1.0 * 16000):int(1.8 * 16000)] = 0.08  # vowel
+        pcm[int(1.88 * 16000):int(1.98 * 16000)] = 0.03  # plosive release after 80ms stop closure
+        s, e = relax_span(pcm, 1.08, 1.80, 0.2, 3.5)
+        self.assertLessEqual(s, 0.94)
+        self.assertGreaterEqual(e, 2.12)
 
     def test_segment_alignment_skips_extra_narration(self):
         from openstoryreader.tools.segment_align import fill_gaps, match_pages, opening_score
