@@ -1,6 +1,7 @@
 """Local processing preferences. Only server-discovered models can be selected."""
 import asyncio
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import platform
@@ -89,7 +90,7 @@ def detect():
                 memory=round(psutil.virtual_memory().total/2**30,1),
                 gpu=gpu or '未检测到，仍可实测后端', pdf=fitz.VersionBind,
                 windows=windows, tesseract=bool(tessdata()),
-                ffmpeg=bool(filters), whisper=bool(re.search(r'\bwhisper\s+A->A', filters)),
+                ffmpeg=bool(filters), whisper=bool(re.search(r'\bwhisper\s+A->A', filters)) or importlib.util.find_spec('pywhispercpp') is not None,
                 whisperCli=bool(whisper_cli(HOME)),
                 canDownloadWhisperCli=sys.platform == 'win32' and platform.machine().lower() in ('amd64', 'x86_64'),
                 ffprobe=bool(output('ffprobe','-version')),

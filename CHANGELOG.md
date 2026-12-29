@@ -1,3 +1,8 @@
+# 1.9.15 · 2026-12-29
+
+- **Out-of-the-box Linux/macOS Whisper transcription (`pywhispercpp`)**: added `_transcribe_pywhispercpp` with cached model loading and zero-subprocess 16 kHz WAV reading in `narration.py`, auto-installation of `pywhispercpp` when downloading Whisper GGML models on systems without `whisper-cli` or FFmpeg's `whisper` filter (`model_download.py`), and Whisper engine detection in `environment.py`. Fresh Ubuntu/Linux deployments now run full 4-stage anchored alignment, per-page listening verification, and environment benchmarks out of the box.
+- **Linux/macOS 开箱即用 Whisper 引擎支持（`pywhispercpp`）**：在 `narration.py` 新增基于 `pywhispercpp` 的本地转写后端（支持模型实例常驻缓存与 WAV 零进程直读），在 `model_download.py` 下载 GGML 模型时对缺少 `whisper-cli` 或 FFmpeg `whisper` 滤镜的系统自动安装 `pywhispercpp`，并在 `environment.py` 同步识别就绪状态。全新 Ubuntu/Linux 环境无需手动编译 FFmpeg 8 或 `whisper.cpp` 即可直接跑通四阶段锚点对齐、逐页回听校验与环境自检基准测试。
+
 # 1.9.14 · 2026-12-29
 
 - **Sample-exact Web Audio WAV slicing for VBR MP3 dictation**: added `audioClips.slice()` (`OfflineAudioContext` 44.1 kHz linear decode + LRU buffer cache + in-memory 16-bit WAV `Blob` slicing) in dictation playback, eliminating coarse 100-bucket Xing VBR seek drift (`±0.6s`) that could truncate words when paired with tight `ends` timestamps while preserving pitch-stretched slow playback (`0.72x`).

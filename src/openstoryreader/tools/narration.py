@@ -1,6 +1,7 @@
 """Generate, review and publish narration cues for an imported book."""
 import argparse
 import asyncio
+import importlib.util
 import json
 import math
 import os
@@ -10,6 +11,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
+import wave
 
 import pymupdf as fitz
 
@@ -226,10 +229,54 @@ def _transcribe_cli(cli, audio, model, device):
     return spoken, times, starts, 'GPU (whisper-cli)' if gpu else 'CPU (whisper-cli)'
 
 
+_PYWHISPER_LOCK = threading.Lock()
+_PYWHISPER_MODELS = {}
+
+
+def _read_wav_mono_16k(path):
+    import numpy as np
+    with wave.open(str(path), 'rb') as wf:
+        if wf.getnchannels() == 1 and wf.getsampwidth() == 2 and wf.getframerate() == 16000:
+            return np.frombuffer(wf.readframes(wf.getnframes()), dtype='<i2').astype(np.float32) / 32768.0
+    return None
+
+
+def _transcribe_pywhispercpp(audio, model, device):
+    from pywhispercpp.model import Model
+    from .ctc_align import _decode_audio_and_starts
+
+    key = str(Path(model).resolve())
+    with _PYWHISPER_LOCK:
+        engine = _PYWHISPER_MODELS.get(key)
+        if engine is None:
+            engine = Model(key, print_realtime=False, print_progress=False, redirect_whispercpp_logs_to=None)
+            _PYWHISPER_MODELS[key] = engine
+    pcm = _read_wav_mono_16k(audio) if audio.suffix.lower() == '.wav' else None
+    starts = []
+    if pcm is None:
+        pcm, starts = _decode_audio_and_starts(audio)
+    with _PYWHISPER_LOCK:
+        segs = engine.transcribe(pcm, language='en')
+    spoken, times = [], []
+    for seg in segs:
+        tokens = words(seg.text)
+        if not tokens:
+            continue
+        t0, t1 = max(0.0, seg.t0 / 100.0), max(seg.t0 / 100.0, seg.t1 / 100.0)
+        for k, token in enumerate(tokens):
+            spoken.append(token)
+            times.append(t0 + (t1 - t0) * k / len(tokens))
+    if not spoken:
+        raise ValueError('未识别到英文朗读。')
+    return spoken, times, starts, 'CPU (pywhispercpp)'
+
+
 def transcribe(audio, model, device):
     cli = whisper_cli()
     if cli and not _ffmpeg_has_whisper():
         return _transcribe_cli(cli, audio, model, device)
+    if not _ffmpeg_has_whisper() and importlib.util.find_spec('pywhispercpp') is not None:
+        return _transcribe_pywhispercpp(audio, model, device)
     gpu = device == 'gpu'
     fmt = 'wav' if audio.suffix.lower() == '.wav' else 'mp3'
     with tempfile.TemporaryDirectory() as work:

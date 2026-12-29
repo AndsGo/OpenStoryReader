@@ -101,6 +101,49 @@ class Studio(unittest.TestCase):
         self.assertLessEqual(s, 0.94)
         self.assertGreaterEqual(e, 2.12)
 
+    def test_pywhispercpp_transcribe_fallback(self):
+        import types
+        from unittest.mock import patch
+        import numpy as np
+        from openstoryreader.tools.narration import _PYWHISPER_MODELS, transcribe
+        with TemporaryDirectory() as tmp:
+            wav = Path(tmp) / 'clip.wav'
+            import wave
+            with wave.open(str(wav), 'wb') as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(16000)
+                wf.writeframes(np.zeros(1600, dtype='<i2').tobytes())
+            model = Path(tmp) / 'ggml-tiny.en.bin'
+            model.write_bytes(b'lmgg')
+
+            class FakeSeg:
+                t0, t1, text = 0, 120, 'Her hug.'
+
+            class FakeModel:
+                def __init__(self, *a, **kw):
+                    pass
+
+                def transcribe(self, pcm, language='en'):
+                    return [FakeSeg()]
+
+            fake_mod = types.ModuleType('pywhispercpp')
+            fake_sub = types.ModuleType('pywhispercpp.model')
+            fake_sub.Model = FakeModel
+            fake_mod.model = fake_sub
+            _PYWHISPER_MODELS.clear()
+            try:
+                with patch.dict('sys.modules', {'pywhispercpp': fake_mod, 'pywhispercpp.model': fake_sub}), \
+                     patch('openstoryreader.tools.narration.whisper_cli', return_value=None), \
+                     patch('openstoryreader.tools.narration._ffmpeg_has_whisper', return_value=False), \
+                     patch('importlib.util.find_spec', side_effect=lambda n: object() if n == 'pywhispercpp' else None):
+                    spoken, times, _, backend = transcribe(wav, model, 'cpu')
+                    self.assertEqual(spoken, ['her', 'hug'])
+                    self.assertEqual(times, [0.0, 0.6])
+                    self.assertEqual(backend, 'CPU (pywhispercpp)')
+            finally:
+                _PYWHISPER_MODELS.clear()
+
     def test_segment_alignment_skips_extra_narration(self):
         from openstoryreader.tools.segment_align import fill_gaps, match_pages, opening_score
         pages = [['the', 'dog'], ['the', 'pig'], ['the', 'cow']]

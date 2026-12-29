@@ -197,6 +197,12 @@ def install(target, job):
         else:
             # Atomic publication without replacing a concurrently created model.
             os.link(temp, target)
+        if (job['name'] in MODELS and not getattr(sys, 'frozen', False)
+                and importlib.util.find_spec('pywhispercpp') is None):
+            from .tools.narration import _ffmpeg_has_whisper, whisper_cli
+            if not whisper_cli() and not _ffmpeg_has_whisper():
+                subprocess.run([sys.executable, '-m', 'pip', 'install', 'pywhispercpp>=1.2'],
+                               capture_output=True, text=True, timeout=300)
     except (ValueError, BadZipFile) as exc:
         job['error'] = str(exc)
     except (OSError, HTTPException):
