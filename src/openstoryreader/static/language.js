@@ -919,6 +919,7 @@ const english = {
   "已读 ": "Read ",
   "这一组都读完啦！": "You finished every book in this group!",
   "更多操作": "More actions",
+  "播放或暂停朗读": "Play or pause narration",
 
 };
 

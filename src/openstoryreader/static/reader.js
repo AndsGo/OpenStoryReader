@@ -1,7 +1,18 @@
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 let catalog = [], book = null, page = 1, readingPages = [];
-let opening = 0, visibleBooks = [], shelfLimit = 60, groupQueue = [], groupIndex = -1, autoNextTimer = null, autoPlayed = 0, toastTimer = null;
+let opening = 0, openingCard = null, visibleBooks = [], shelfLimit = 60, groupQueue = [], groupIndex = -1, autoNextTimer = null, autoPlayed = 0, toastTimer = null;
+function setOpeningCard(el) {
+  if (openingCard) {
+    openingCard.classList.remove('opening');
+    openingCard.removeAttribute('aria-busy');
+  }
+  openingCard = el || null;
+  if (openingCard) {
+    openingCard.classList.add('opening');
+    openingCard.setAttribute('aria-busy', 'true');
+  }
+}
 let organizing = false, selectedBooks = new Set();
 function canManageShelf() {
   return !!(state?.parent && !state.demo && !state.readOnly && !state.portal);
@@ -11,10 +22,6 @@ function updateBulkBar() {
   if (!bar) return;
   const active = organizing && canManageShelf() && visibleBooks.length > 0;
   bar.hidden = !active;
-  if ($('organizeBtn')) {
-    $('organizeBtn').hidden = !canManageShelf() || !visibleBooks.length;
-    $('organizeBtn').textContent = organizing ? tr('退出整理') : tr('整理绘本');
-  }
   if ($('organizeMenuBtn')) {
     $('organizeMenuBtn').hidden = !canManageShelf() || !visibleBooks.length;
     $('organizeMenuBtn').textContent = organizing ? tr('退出整理') : tr('整理绘本');
@@ -99,7 +106,7 @@ const audioClips = (() => {
   }
   return {buffer, slice};
 })();
-const cleanTitle = s => (s || '').replace(/[\ue000-\uf8ff]/g, '').trim();
+const cleanTitle = s => (s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\ufeff\ue000-\uf8ff\ufffd\ufffe\uffff]+/g, '').replace(/\s+/g, ' ').trim();
 const shelfKey = item => item.series ? item.series + (item.level === item.series ? '' : ' · ' + item.level) : item.level;
 const hasCues = item => Boolean(item.hasReadingCues || item.cues);
 function shelf(keepLimit = false) {
@@ -114,6 +121,7 @@ function shelf(keepLimit = false) {
   $('batchAlignBtn').hidden = !state?.parent || state.demo || state.readOnly || state.portal || !books.some(b => b.hasAudio && !hasCues(b));
   updateBulkBar();
   const shown = books.slice(0, shelfLimit);
+  setOpeningCard(null);
   $('shelf').replaceChildren(...shown.map((item, idx) => {
     const button = document.createElement(organizing ? 'div' : 'button');
     button.className = 'book' + (organizing && selectedBooks.has(item.id) ? ' selected' : '');
@@ -168,6 +176,7 @@ function shelf(keepLimit = false) {
         groupQueue = visibleBooks.slice();
         groupIndex = idx;
         autoPlayed = 0;
+        setOpeningCard(button);
         openBook(item);
       };
     }
@@ -205,6 +214,7 @@ function openContinue() {
   groupIndex = idx;
   autoPlayed = 0;
   const reset = shouldReset(continueTarget);
+  setOpeningCard($('continueCard'));
   openBook(continueTarget, reset).then(() => {
     if (book?.hasAudio) audio.play().catch(() => {});
   });
@@ -230,10 +240,14 @@ function prefetchPages(n) {
     img.src = src;
   });
 }
+$('page').addEventListener('load', () => $('paper')?.classList.remove('loading'));
+$('page').addEventListener('error', () => $('paper')?.classList.remove('loading'));
 function showPage(n) {
   page = n;
   $('page').src = url(book.id, readingPages[n - 1][0]);
-  $('page').alt = book.title + tr(' 第 ') + n + tr(' 页');
+  if (!$('page').complete) $('paper').classList.add('loading');
+  else $('paper').classList.remove('loading');
+  $('page').alt = cleanTitle(book.title) + tr(' 第 ') + n + tr(' 页');
   $('counter').textContent = n + ' / ' + readingPages.length;
   $('prev').disabled = n === 1;
   $('next').disabled = n === readingPages.length;
@@ -276,10 +290,14 @@ async function openBook(item, reset=false) {
     if (!response.ok) throw Error(response.status);
     pages = await response.json();
   } catch {
-    if (request === opening) $('error').textContent = tr('无法加载书页，请重试。');
+    if (request === opening) {
+      setOpeningCard(null);
+      $('error').textContent = tr('无法加载书页，请重试。');
+    }
     return;
   }
   if (request !== opening) return;
+  setOpeningCard(null);
   $('error').textContent = '';
   prefetched.clear();
   readingPages = pages;
@@ -342,7 +360,7 @@ function showNextBanner(fromAudioEnd) {
   const next = groupQueue[groupIndex + 1];
   cancelAutoNext();
   $('nextBookBanner').hidden = false;
-  $('goNextBook').textContent = tr('下一本：') + next.title + ' →';
+  $('goNextBook').textContent = tr('下一本：') + cleanTitle(next.title) + ' →';
   $('goNextBook').onclick = () => { autoPlayed = 0; openGroupIndex(groupIndex + 1, {autoplay: fromAudioEnd && next.hasAudio, reset: true}); };
   if (fromAudioEnd && $('autoNext').checked) {
     const limit = Number($('autoLimit').value) || 0;
@@ -392,7 +410,7 @@ async function openGroupIndex(idx, opts = {}) {
 }
 const groupNav = {
   hasNext: () => groupQueue.length > 1 && groupIndex >= 0 && groupIndex < groupQueue.length - 1 && groupQueue[groupIndex]?.id === book?.id,
-  nextTitle: () => (groupNav.hasNext() ? groupQueue[groupIndex + 1].title : ''),
+  nextTitle: () => (groupNav.hasNext() ? cleanTitle(groupQueue[groupIndex + 1].title) : ''),
   nextPractice: () => {
     if (groupNav.hasNext()) openGroupIndex(groupIndex + 1, {openPractice: true, reset: true});
   },
@@ -554,7 +572,7 @@ async function refresh(id) {
   else if (levels.includes(selected)) $('level').value = selected;
   $('search').value = '';
   shelf();
-  if (item && book) { book = item; $('title').textContent = item.id + ' · ' + item.title; }
+  if (item && book) { book = item; $('title').textContent = item.id + ' · ' + cleanTitle(item.title); }
 }
 let levelsExpanded = false;
 function renderLevelChips() {
@@ -773,7 +791,7 @@ $('exportFull').onclick = () => { if (editing) location.href = '/export/' + enco
 $('exportCues').onclick = () => { if (editing) location.href = '/export/' + encodeURIComponent(editing.id) + '?mode=cues'; };
 async function deleteBookItem(target) {
   if (!target) return;
-  if (!confirm(tr('确定永久删除「{}」吗？此操作无法撤销。', target.title))) return;
+  if (!confirm(tr('确定永久删除「{}」吗？此操作无法撤销。', cleanTitle(target.title)))) return;
   $('details').inert = true;
   try {
     const data = new FormData();
@@ -1198,7 +1216,6 @@ async function init() {
   dlg.onclose = () => clearTimeout(poll);
 })();
 (() => {
-  if ($('organizeBtn')) $('organizeBtn').onclick = () => setOrganizing(!organizing);
   if ($('organizeMenuBtn')) $('organizeMenuBtn').onclick = () => {
     $('manageMenu').open = false;
     setOrganizing(!organizing);

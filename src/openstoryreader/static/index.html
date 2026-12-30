@@ -21,13 +21,13 @@
 <button id="notebook" hidden>生词本</button><button id="openDictation" hidden>听写练习</button><button id="statsButton">阅读统计</button><button id="openPlan" hidden>家长管理</button>
 <span id="syncPill"><span class="muted" id="syncState" role="status">正在连接…</span><button id="syncNow" title="同步记录">↻</button><button id="exportOld" hidden>导出本机旧记录</button><button id="migrate" hidden>迁移本机旧记录</button></span>
 </div>
-<div id="mediaShelf"><div id="continueCard" hidden><img id="continueCover" alt=""><div class="continueInfo"><small id="continueMeta" class="muted"></small><strong id="continueTitle"></strong></div><button type="button" id="continueBtn" class="primary">▶ 继续听读</button></div><div id="shelfHeader"><nav id="views" aria-label="书架视图">
+<div id="mediaShelf"><div id="continueCard" hidden><img id="continueCover" alt=""><div class="continueInfo"><small id="continueMeta" class="muted"></small><strong id="continueTitle"></strong></div><button type="button" id="continueBtn" class="primary">▶ 继续听读</button></div><div id="shelfDock"><div id="shelfHeader"><nav id="views" aria-label="书架视图">
 <button data-view="all" aria-pressed="true"><svg class="ico" data-ico="books" aria-hidden="true"></svg><span>分级书架</span></button>
 <button data-view="recent" aria-pressed="false"><svg class="ico" data-ico="clock" aria-hidden="true"></svg><span>最近阅读</span></button>
 <button data-view="favorites" aria-pressed="false"><svg class="ico" data-ico="star" aria-hidden="true"></svg><span>我的收藏</span></button>
 </nav><span id="levelProgress" class="muted"></span></div>
 <div id="levelBar" hidden><div id="levelChips" role="tablist" aria-label="级别快选"></div><button type="button" id="toggleLevels" hidden>展开全部 ▾</button></div>
-<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><label class="inline"><input type="checkbox" id="unreadOnly"> 仅看未读</label><span id="count" class="muted"></span><button id="organizeBtn" hidden>整理绘本</button><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button></div>
+<div class="toolbar"><label for="level">级别</label><select id="level" aria-label="选择级别"></select><label for="search">找绘本</label><input id="search" type="search" placeholder="跨级搜索编号或书名"><label class="inline"><input type="checkbox" id="unreadOnly"> 仅看未读</label><span id="count" class="muted"></span><div class="shelfActions"><button id="startGroup" hidden class="primary">▶ 连续听读</button><button id="startGroupPractice" hidden>连续跟读</button></div></div></div>
 <div id="bulkBar" class="bulkBar" hidden>
 <div class="controls"><strong id="bulkCount">已选 0 本</strong><button type="button" id="bulkSelectAll">全选当前</button><button type="button" id="bulkClear">清空</button><button type="button" id="bulkExit">退出整理</button></div>
 <div class="controls"><button type="button" id="bulkEditBtn" disabled>调整系列/级别</button><button type="button" id="bulkExportBtn" disabled>导出所选</button><button type="button" id="bulkAlignBtn" disabled>智能对齐</button><button type="button" id="bulkDeleteBtn" class="danger" disabled>删除所选</button></div>
@@ -296,7 +296,8 @@
 <section id="workspace" hidden>
 <div>
 <img id="proof" alt="当前复核页">
-<audio id="track" controls preload="metadata"></audio>
+<div id="trackBar" class="trackPlayer"><button type="button" id="trackPlay" aria-label="播放或暂停朗读">▶ 播放</button><input type="range" id="trackScrubber" min="0" max="100" step="0.05" value="0" aria-label="朗读进度"><span id="trackTime" class="muted">0:00 / 0:00</span></div>
+<audio id="track" preload="metadata" hidden></audio>
 <div class="controls"><button id="preview">试听前后句</button><button id="mark">取当前播放位置</button>
 <label class="inline"><input type="checkbox" id="continuous">切页后自动试听</label></div>
 </div>

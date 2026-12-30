@@ -276,16 +276,21 @@ const dictation = (() => {
     }
     dialog.scrollTop=0;
     const image=$('sceneImage');
-    $('sceneTasks').hidden=true;
+    $('sceneTasks').hidden=false;
+    $('dictRound').dataset.loading='true';
+    $('sceneTasks').inert=true;
     $('dictError').textContent='';
     image.onerror=()=>{
+      delete $('dictRound').dataset.loading;
+      $('sceneTasks').inert=false;
       stop();
       panel('dictSetup');
       $('dictPool').textContent=tr('图片加载失败，请换一页。');
     };
     image.onload=()=>{
       image.style.visibility='visible';
-      $('sceneTasks').hidden=false;
+      delete $('dictRound').dataset.loading;
+      $('sceneTasks').inert=false;
       if (!typed.hidden) typed.focus({preventScroll:true});
       else if (!sentence() && mode.value==='choose') choices.firstElementChild?.focus({preventScroll:true});
       else $('dictPlay').focus({preventScroll:true});
@@ -294,7 +299,7 @@ const dictation = (() => {
     image.src=url(scene.id,scene.route);
   }
   function check(answer) {
-    if (answered || $('sceneTasks').hidden) return;
+    if (answered || $('sceneTasks').hidden || $('dictRound').dataset.loading) return;
     const difference=sentence()?storyDictation.compare(answer,word):'';
     const correct=sentence()?!difference:answer===word;
     const row=[scene.id,scene.route,scene.n,scene.s.key,target];
@@ -449,7 +454,7 @@ const dictation = (() => {
     if (key === 's') { e.preventDefault(); play(.75); return; }
     if (key === 'h' && !$('dictHint').hidden) { e.preventDefault(); $('dictHint').click(); return; }
     if (key === 'k' && !$('dictSkip').hidden) { e.preventDefault(); $('dictSkip').click(); return; }
-    if (!answered && !$('sceneTasks').hidden) {
+    if (!answered && !$('sceneTasks').hidden && !$('dictRound').dataset.loading) {
       const choose = !sentence() && mode.value === 'choose';
       const spell = !sentence() && mode.value === 'tiles';
       if (choose && /^[1-4]$/.test(e.key)) {
@@ -489,6 +494,8 @@ const dictation = (() => {
   dialog.onclose=()=>{
     request?.abort();
     stop();
+    delete $('dictRound').dataset.loading;
+    $('sceneTasks').inert=false;
     typed.value=feedback.textContent=$('dictList').textContent='';
     choices.replaceChildren();
     pool=round=missed=tiles=[];

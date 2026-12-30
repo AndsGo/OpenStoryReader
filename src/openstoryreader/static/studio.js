@@ -1,7 +1,46 @@
 (() => {
   const dialog = $('studio'), track = $('track'), stamp = $('stamp');
+  const trackPlay = $('trackPlay'), trackScrubber = $('trackScrubber'), trackTime = $('trackTime');
   const labels = {pending:tr('待确认'), confirmed:tr('已确认'), unread:tr('未朗读'), unresolved:tr('存疑')};
-  let draft, index, timer, stopAt, dirty, busy;
+  let draft, index, timer, stopAt, dirty, busy, trackDragging = false;
+  function fmtTrackTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const s = Math.floor(sec);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function updateTrackBar() {
+    if (!trackScrubber || !trackTime) return;
+    const dur = Number.isFinite(track.duration) && track.duration > 0 ? track.duration : 0;
+    if (dur > 0) trackScrubber.max = dur;
+    if (!trackDragging) trackScrubber.value = Math.min(dur || 100, track.currentTime || 0);
+    trackTime.textContent = fmtTrackTime(track.currentTime || 0) + ' / ' + fmtTrackTime(dur);
+  }
+  if (trackPlay) {
+    trackPlay.onclick = async () => {
+      if (track.paused) {
+        try { await track.play(); } catch { $('reviewError').textContent = tr('无法播放，请检查音频。'); }
+      } else track.pause();
+    };
+  }
+  if (trackScrubber) {
+    trackScrubber.oninput = () => {
+      trackDragging = true;
+      const dur = Number.isFinite(track.duration) && track.duration > 0 ? track.duration : 0;
+      if (trackTime) trackTime.textContent = fmtTrackTime(Number(trackScrubber.value)) + ' / ' + fmtTrackTime(dur);
+    };
+    trackScrubber.onchange = () => {
+      trackDragging = false;
+      stopAt = null;
+      track.currentTime = Number(trackScrubber.value);
+      updateTrackBar();
+    };
+  }
+  for (const ev of ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked']) {
+    track.addEventListener(ev, updateTrackBar);
+  }
+  track.addEventListener('play', () => { if (trackPlay) trackPlay.textContent = tr('暂停'); });
+  track.addEventListener('pause', () => { if (trackPlay) trackPlay.textContent = tr('▶ 播放'); });
+  track.addEventListener('ended', () => { if (trackPlay) trackPlay.textContent = tr('▶ 播放'); updateTrackBar(); });
 
   function publishState() {
     const rows=draft.pages;
@@ -19,7 +58,7 @@
     publishState();
     const rows = draft.pages, row = rows[index];
     const done = rows.filter(r => r.status !== 'pending').length;
-    $('studioTitle').textContent=tr('逐页复核 · ')+book.title;
+    $('studioTitle').textContent=tr('逐页复核 · ')+cleanTitle(book.title);
     $('completion').max = rows.length;
     $('completion').value = done;
     $('reviewNote').textContent = tr('已复核 ') + done + ' / ' + rows.length +
@@ -88,8 +127,12 @@
     dirty = false;
     stopAt = null;
     $('startReview').hidden = $('workspace').hidden = true;
-    $('studioTitle').textContent=tr('制作朗读 · ')+book.title;
+    $('studioTitle').textContent=tr('制作朗读 · ')+cleanTitle(book.title);
     $('reviewNote').textContent = tr('正在读取复核进度…');
+    trackDragging = false;
+    if (trackPlay) trackPlay.textContent = tr('▶ 播放');
+    if (trackScrubber) { trackScrubber.value = 0; trackScrubber.max = 100; }
+    if (trackTime) trackTime.textContent = '0:00 / 0:00';
     track.src = url(book.id,'audio');
     dialog.showModal();
     request('review');

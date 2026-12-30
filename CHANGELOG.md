@@ -1,3 +1,14 @@
+# 1.9.18 · 2026-12-30
+
+- **Shelf Navigation Dock & control deduplication**: grouped shelf view tabs, collapsible level chips, and the search/action toolbar inside a unified Warm Paper `#shelfDock` container with right-aligned group reading actions; visually hid the duplicate desktop level dropdown via `.sr-only` (keeping the dropdown fallback on narrow mobile screens and full accessibility), and moved the Organize Books entry exclusively into **⚙ Manage**.
+- **Instant `<0.4s` opening feedback & reader loading state**: added immediate `.opening` / `aria-busy` border highlight and corner spinner on clicked book and Continue Reading cards, plus a gentle warm-paper loading state on `#paper` while uncached book pages load.
+- **Stable dictation modal layout**: added a responsive minimum placeholder height on `#sceneFrame` and used a dimmed `inert` loading state (`data-loading="true"`) instead of collapsing `#sceneTasks` between questions, eliminating dialog jump/flicker while preventing premature submissions.
+- **Cover depth, title sanitization & Warm Paper studio audio bar**: added subtle book-cover drop shadows and padding for print-like depth (tuned for both Light and Warm Night themes), expanded `cleanTitle()` to strip `\ufffd` replacement glyphs and control/zero-width characters across reader/shelf/history views, and replaced the browser-native `<audio controls>` bar in the alignment review dialog with a custom Warm Paper player matching the reader.
+- **书架导航坞与控件减法**：将视图标签、可折叠级别胶囊与搜索/连播工具栏收拢为统一的暖纸 `#shelfDock` 分组容器（连续听读/跟读右对齐推开）；桌面端通过 `.sr-only` 视觉隐藏重复的级别下拉框（窄屏手机自动保留下拉框降级并兼顾无障碍），并将「整理绘本」收敛至右上角 **⚙ 管理** 菜单。
+- **0ms 点击瞬时反馈与翻页加载态**：点击绘本卡片或「继续听读」瞬间呈现松绿高亮描边与右上角微旋转加载指示，阅读画布 `#paper` 在未命中缓存翻页时呈现柔和暖纸加载过渡，消除弱网等待空白感。
+- **听写切题布局稳态**：为 `#sceneFrame` 增加响应式最小高度占位，切题等待原图期间不再折叠 `#sceneTasks`，改为半透明锁定态（`data-loading="true"` + `inert`），彻底消除弹窗上下闪跳。
+- **封面质感、书名清洗与复核播放器暖纸化**：为书架封面与续读缩略图增加微内边距与立体书页投影（日/夜双主题适配），扩展 `cleanTitle()` 过滤 `\ufffd` 替换符方框及控制/零宽字符，并将智能对齐复核弹窗内的原生灰底 `<audio controls>` 替换为与阅读页一致的暖纸定制进度条播放器。
+
 # 1.9.17 · 2026-12-29
 
 - **Warm Paper input field styling & embedded password toggle**: unified all text/password/number/search inputs in `app.css` with Warm Paper surface tokens, 10–12px rounded corners, 42–46px touch height, and pine-green focus rings (supporting both Light and Warm Night themes), and embedded the Show/Hide toggle cleanly inside the login password input.

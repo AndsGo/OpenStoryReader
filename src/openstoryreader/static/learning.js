@@ -248,7 +248,7 @@ const learning = (() => {
     const titles=new Map(catalog.map(b=>[b.id,b.title]));
     $('practiceHistory').replaceChildren(...history.map(([day,id,n,count])=>{
       const row=document.createElement('li');
-      row.textContent=day+' · '+(titles.get(id)||id)+tr(' · 第 ')+n+tr(' 页 · ')+count+tr(' 次');
+      row.textContent=day+' · '+cleanTitle(titles.get(id)||id)+tr(' · 第 ')+n+tr(' 页 · ')+count+tr(' 次');
       return row;
     }));
     $('statistics').showModal();
